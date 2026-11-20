@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, TypeVar
@@ -29,6 +29,8 @@ from .binding import AccountBindings, roles_from_apps
 from .schemas import WarEchoesView, EfGachaView
 from .gacha import group_endfield_records
 from .raw_roster import project_card
+from .recruitment import RecruitmentPoolCache, box_potentials, calculate_recruitment, normalize_tags
+from .schemas.arknights.recruitment import RecruitmentSnapshot, RecruitmentView
 from .sanity import sanity_state
 from .sanity import sanity_state
 
@@ -63,6 +65,43 @@ class SklandService:
     def __init__(self, store: SklandStore) -> None:
         self.store = store
         self.bindings = AccountBindings(store)
+        self._recruitment_cache = RecruitmentPoolCache()
+
+    async def recruitment_pool(self) -> RecruitmentSnapshot:
+        return await self._recruitment_cache.get(SklandAPI.get_recruitment_pool)
+
+    async def recruitment(
+        self, owner_id: str, tags: str | Sequence[str], *, identity: int | None = None,
+        include_all: bool = False,
+    ) -> RecruitmentView:
+        snapshot = await self.recruitment_pool()
+        names = normalize_tags(tags, snapshot.pool)
+        potentials, nickname, server_name = None, "", ""
+        # Explicit role selection retains normal validation instead of silently
+        # falling back to another role or a generic result for an invalid index.
+        roles = await self.store.get_characters(owner_id, ARKNIGHTS)
+        role = None
+        if identity is not None:
+            if type(identity) is not int or identity < 1 or identity > len(roles):
+                raise ValueError("角色序号无效，请查看 /sk char")
+            role = roles[identity - 1]
+        else:
+            role = next((item for item in roles if item.isdefault), None)
+        if role is not None:
+            try:
+                account = await self.require_account(owner_id, role.account_id)
+                raw = await self._with_refresh(account, lambda cred: SklandAPI.ark_card_raw(cred, role.uid))
+                potentials = box_potentials(raw)
+                nickname, server_name = role.nickname, role.display_server
+            except (ValueError, RequestException, LoginException, UnauthorizedException) as exc:
+                logger.warning("公招 BOX 暂时不可用，使用基础索引结果：%s", type(exc).__name__)
+        return RecruitmentView(
+            tags=names,
+            groups=calculate_recruitment(snapshot.pool, names, potentials=potentials, include_all=include_all),
+            fetched_at=snapshot.fetched_at, stale=snapshot.stale,
+            nickname=nickname, server_name=server_name,
+            box_available=potentials is not None, include_all=include_all,
+        )
 
     async def _ensure_operator_catalog(self, characters: list[Character]) -> None:
         if (

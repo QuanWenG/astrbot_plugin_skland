@@ -46,6 +46,7 @@ def test_all_source_shortcuts_are_registered():
         "ef",
         "zmd",
         "方舟干员",
+        "公招识别",
         "理智订阅", "理智取消", "理智订阅状态", "理智提醒测试",
     }
     assert expected <= registered

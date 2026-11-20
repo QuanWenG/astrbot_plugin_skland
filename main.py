@@ -21,6 +21,7 @@ from .skland.cards import (
     render_ef_gacha_history,
     render_gacha_history,
     render_operator_roster,
+    render_recruitment,
     render_rogue_card,
     render_rogue_info,
     render_garrison_history,
@@ -40,13 +41,15 @@ from .skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT
 from .skland.service import ARKNIGHTS, ENDFIELD, SklandService
 from .skland.background import resolve_background, background_bytes
 from .skland.commands import take_role, take_option, validate_shortcut
+from .skland.recruitment_image import resolve_recruitment_image
+from .skland.recruitment_ocr import recruitment_ocr
 from .skland.interactions import wait_choice, react, send_images
 from .skland.schemas import Clue, RogueData
 from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.7.29"
+PLUGIN_VERSION = "2.7.35"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -62,6 +65,7 @@ HELP = """森空岛助手（sk / skland）
 战争回响：/sk efwar [-s 赛季] [-w 轮换] [-r 角色]（负数赛季回溯）
 其他：/sk clue｜/sk background（支持引用查询图片）｜资源更新｜/sk help｜/sk version（部署检查）
 干员：方舟干员 [@用户] [筛选词...]｜/sk box [筛选词] [页码]
+公招：公招识别 [TAG...] [--all] [-r 序号]｜/sk recruit（附带或引用截图；默认高价值组合）
 管理员：全体签到｜全体签到详情｜终末地全体签到｜全体角色更新
 动态快捷指令：/sk shortcut add <名称> <子命令及参数>｜list｜remove <名称>"""
 
@@ -69,7 +73,7 @@ BUILTIN_COMMANDS = {
     "sk", "skland", "bind", "qrcode", "unbind", "char", "card", "efcard", "box", "clue",
     "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help",
     "sanity", "理智订阅", "理智取消", "理智订阅状态", "理智提醒测试",
-    "version", "版本",
+    "version", "版本", "recruit", "公招识别",
     "森空岛绑定", "扫码绑定", "扫码登录", "森空岛解绑", "明日方舟签到", "签到详情", "全体签到", "全体签到详情",
     "终末地签到", "终末地签到详情", "终末地全体签到", "终末地全体签到详情", "角色更新", "全体角色更新", "资源更新",
     "方舟抽卡记录", "导入抽卡记录", "终末地抽卡记录", "终末地抽卡更新", "ef", "zmd", "战绩详情", "方舟干员", "收藏战绩详情",
@@ -351,6 +355,11 @@ class SklandPlugin(Star):
         async for result in self._run(event, ["box", *shlex.split(str(args))]):
             yield result
 
+    @filter.command("公招识别")
+    async def shortcut_recruitment(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["recruit", *shlex.split(str(args))]):
+            yield result
+
     @filter.command("收藏战绩详情")
     async def shortcut_rginfo_favored(self, event: AstrMessageEvent, args: GreedyStr):
         async for result in self._run(event, ["rginfo", *shlex.split(str(args)), "-f"]):
@@ -445,7 +454,7 @@ class SklandPlugin(Star):
                     await self.store.remember_private_session(owner_id, str(event.unified_msg_origin))
             command = argv[0].lower() if argv else "card"
             role_index = None
-            if command in {"card", "efcard", "rogue", "garrison", "box", "gacha", "efgacha", "efwar", "import", "clue", "rginfo", "arksign", "efsign"}:
+            if command in {"card", "efcard", "rogue", "garrison", "box", "recruit", "gacha", "efgacha", "efwar", "import", "clue", "rginfo", "arksign", "efsign"}:
                 role_index, remainder = take_role(argv[1:])
                 argv = [command, *remainder]
             await react(event, "processing")
@@ -511,6 +520,20 @@ class SklandPlugin(Star):
                                   if event.get_platform_name() == "qq_official" else {})
                 await send_images(event, await render_garrison_history(history, char.nickname, **render_options),
                                   prepare=image_output.prepare, title=f"{char.nickname} · 卫戍协议")
+            elif command == "recruit":
+                args = argv[1:]
+                include_all = "--all" in args
+                tags = [arg for arg in args if arg != "--all"]
+                if any(arg.startswith("-") for arg in tags):
+                    raise ValueError("用法：/公招识别 [TAG...] [--all] [-r 角色序号]，也可附带或引用截图。")
+                if not tags:
+                    path = await resolve_recruitment_image(event, Image, Reply)
+                    snapshot = await self.service.recruitment_pool()
+                    tags = await recruitment_ocr.recognize(path, snapshot.pool)
+                view = await self.service.recruitment(owner_id, tags, identity=role_index, include_all=include_all)
+                if view.stale:
+                    yield event.plain_result(f"公招索引暂时无法刷新，使用 {view.cache_time} 的缓存。")
+                await send_images(event, await render_recruitment(view), prepare=image_output.prepare, title="公招识别")
             elif command == "box":
                 target_owner, args = self._box_target_owner(event, argv[1:])
                 self._check_role_target(event, target_owner, role_index)

@@ -1,5 +1,7 @@
 from .card import ArkCard as ArkCard
 from .card import CharInfo as CharInfo
+from .recruitment import RecruitmentPool as RecruitmentPool
+from .recruitment import RecruitmentView as RecruitmentView
 from .gacha import GachaCate as GachaCate
 from .gacha import GachaGroup as GachaGroup
 from .gacha import GachaInfo as GachaInfo

@@ -1,0 +1,4190 @@
+{
+  "page": "https://www.skland.com/h/ak/recruit-calculator",
+  "calculator": {
+    "url": "https://web.hycdn.cn/skland/site/4228.af5d34.js",
+    "module": 27393,
+    "sha256": "298434af7d4ccf2c8b80ee3ce79c53721910f5879f157f74f7fd3086070f9494"
+  },
+  "professions": {
+    "url": "https://web.hycdn.cn/skland/site/3354.626906.js",
+    "modules": [
+      63354,
+      77975
+    ]
+  },
+  "cases": [
+    {
+      "tags": [
+        "高级资深干员",
+        "群攻",
+        "防护",
+        "减速",
+        "位移"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "高级资深干员",
+            "群攻",
+            "防护"
+          ],
+          "character_ids": [
+            "char_426_billro"
+          ]
+        },
+        {
+          "tags": [
+            "高级资深干员",
+            "位移"
+          ],
+          "character_ids": [
+            "char_400_weedy"
+          ]
+        },
+        {
+          "tags": [
+            "高级资深干员",
+            "减速"
+          ],
+          "character_ids": [
+            "char_248_mgllan",
+            "char_358_lisa"
+          ]
+        },
+        {
+          "tags": [
+            "高级资深干员",
+            "群攻"
+          ],
+          "character_ids": [
+            "char_134_ifrit",
+            "char_213_mostma",
+            "char_426_billro"
+          ]
+        },
+        {
+          "tags": [
+            "高级资深干员",
+            "防护"
+          ],
+          "character_ids": [
+            "char_293_thorns",
+            "char_136_hsguma",
+            "char_202_demkni",
+            "char_311_mudrok",
+            "char_416_zumama",
+            "char_423_blemsh",
+            "char_426_billro"
+          ]
+        },
+        {
+          "tags": [
+            "高级资深干员"
+          ],
+          "character_ids": [
+            "char_112_siege",
+            "char_222_bpipe",
+            "char_362_saga",
+            "char_479_sleach",
+            "char_010_chen",
+            "char_017_huang",
+            "char_172_svrash",
+            "char_188_helage",
+            "char_263_skadi",
+            "char_264_f12yin",
+            "char_293_thorns",
+            "char_350_surtr",
+            "char_485_pallas",
+            "char_136_hsguma",
+            "char_202_demkni",
+            "char_311_mudrok",
+            "char_416_zumama",
+            "char_423_blemsh",
+            "char_103_angel",
+            "char_197_poca",
+            "char_332_archet",
+            "char_340_shwaz",
+            "char_134_ifrit",
+            "char_2013_cerber",
+            "char_213_mostma",
+            "char_426_billro",
+            "char_472_pasngr",
+            "char_003_kalts",
+            "char_147_shining",
+            "char_179_cgbird",
+            "char_248_mgllan",
+            "char_358_lisa",
+            "char_225_haak",
+            "char_250_phatom",
+            "char_400_weedy",
+            "char_437_mizuki"
+          ]
+        },
+        {
+          "tags": [
+            "防护",
+            "位移"
+          ],
+          "character_ids": [
+            "char_201_moeshd"
+          ]
+        },
+        {
+          "tags": [
+            "群攻",
+            "防护"
+          ],
+          "character_ids": [
+            "char_344_beewax"
+          ]
+        },
+        {
+          "tags": [
+            "减速",
+            "位移"
+          ],
+          "character_ids": [
+            "char_241_panda"
+          ]
+        },
+        {
+          "tags": [
+            "位移"
+          ],
+          "character_ids": [
+            "char_201_moeshd",
+            "char_173_slchan",
+            "char_241_panda",
+            "char_236_rope",
+            "char_277_sqrrel"
+          ]
+        },
+        {
+          "tags": [
+            "群攻",
+            "减速"
+          ],
+          "character_ids": [
+            "char_118_yuki",
+            "char_253_greyy"
+          ]
+        },
+        {
+          "tags": [
+            "减速"
+          ],
+          "character_ids": [
+            "char_218_cuttle",
+            "char_164_nightm",
+            "char_195_glassb",
+            "char_326_glacus",
+            "char_241_panda",
+            "char_193_frostl",
+            "char_118_yuki",
+            "char_133_mm",
+            "char_302_glaze",
+            "char_253_greyy",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid"
+          ]
+        },
+        {
+          "tags": [
+            "群攻"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_294_ayer",
+            "char_356_broca",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_379_sesa",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_127_estell",
+            "char_118_yuki",
+            "char_440_pinecn",
+            "char_109_fmout",
+            "char_253_greyy",
+            "char_281_popka",
+            "char_282_catap",
+            "char_121_lava"
+          ]
+        },
+        {
+          "tags": [
+            "防护"
+          ],
+          "character_ids": [
+            "char_274_astesi",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_344_beewax",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_237_gravel",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_4093_frston"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "资深干员",
+        "近卫",
+        "输出",
+        "生存",
+        "支援"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "资深干员",
+            "近卫",
+            "支援"
+          ],
+          "character_ids": [
+            "char_308_swire"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "支援",
+            "输出"
+          ],
+          "character_ids": [
+            "char_308_swire"
+          ]
+        },
+        {
+          "tags": [
+            "支援",
+            "生存"
+          ],
+          "character_ids": [
+            "char_343_tknogi"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "支援",
+            "生存"
+          ],
+          "character_ids": [
+            "char_343_tknogi"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "近卫",
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "输出",
+            "生存"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_215_mantic",
+            "char_478_kirara"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "支援"
+          ],
+          "character_ids": [
+            "char_115_headbr",
+            "char_401_elysm",
+            "char_308_swire",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "近卫",
+            "输出"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_343_tknogi",
+            "char_215_mantic",
+            "char_478_kirara"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "近卫"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara"
+          ]
+        },
+        {
+          "tags": [
+            "资深干员"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara"
+          ]
+        },
+        {
+          "tags": [
+            "支援",
+            "输出"
+          ],
+          "character_ids": [
+            "char_308_swire",
+            "char_130_doberm"
+          ]
+        },
+        {
+          "tags": [
+            "近卫",
+            "支援",
+            "输出"
+          ],
+          "character_ids": [
+            "char_308_swire",
+            "char_130_doberm"
+          ]
+        },
+        {
+          "tags": [
+            "近卫",
+            "支援"
+          ],
+          "character_ids": [
+            "char_308_swire",
+            "char_130_doberm",
+            "char_286_cast3"
+          ]
+        },
+        {
+          "tags": [
+            "支援"
+          ],
+          "character_ids": [
+            "char_115_headbr",
+            "char_401_elysm",
+            "char_308_swire",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi",
+            "char_130_doberm",
+            "char_385_finlpp",
+            "char_484_robrta",
+            "char_286_cast3",
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "近卫",
+            "输出",
+            "生存"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_475_akafyu",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_208_melan"
+          ]
+        },
+        {
+          "tags": [
+            "近卫",
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        },
+        {
+          "tags": [
+            "输出",
+            "生存"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_235_jesica",
+            "char_208_melan"
+          ]
+        },
+        {
+          "tags": [
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_343_tknogi",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_235_jesica",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        },
+        {
+          "tags": [
+            "近卫",
+            "输出"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_208_melan",
+            "char_283_midn"
+          ]
+        },
+        {
+          "tags": [
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        },
+        {
+          "tags": [
+            "近卫"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_286_cast3"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "支援机械",
+        "医疗",
+        "治疗",
+        "远程位",
+        "支援"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "医疗",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_385_finlpp"
+          ]
+        },
+        {
+          "tags": [
+            "治疗",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_385_finlpp"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "远程位",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_385_finlpp"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "治疗",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_385_finlpp"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "治疗",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_385_finlpp"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi",
+            "char_385_finlpp",
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "支援"
+          ],
+          "character_ids": [
+            "char_115_headbr",
+            "char_401_elysm",
+            "char_308_swire",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi",
+            "char_130_doberm",
+            "char_385_finlpp",
+            "char_484_robrta",
+            "char_286_cast3",
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "支援机械",
+            "支援"
+          ],
+          "character_ids": [
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "支援机械",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "远程位",
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "支援机械",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "支援机械",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "支援机械",
+            "支援"
+          ],
+          "character_ids": [
+            "char_286_cast3",
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "医疗"
+          ],
+          "character_ids": [
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "远程位"
+          ],
+          "character_ids": [
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "医疗",
+            "远程位",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_164_nightm",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_258_podego",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "治疗"
+          ],
+          "character_ids": [
+            "char_148_nearl",
+            "char_226_hmau",
+            "char_164_nightm",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_151_myrtle",
+            "char_196_sunbr",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_258_podego",
+            "char_284_spot",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "远程位"
+          ],
+          "character_ids": [
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_452_bstalk",
+            "char_118_yuki",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_109_fmout",
+            "char_141_nights",
+            "char_253_greyy",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_282_catap",
+            "char_121_lava",
+            "char_210_stward",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_278_orchid",
+            "char_503_rang",
+            "char_009_12fce",
+            "char_501_durin",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "新手",
+        "近战位",
+        "防护",
+        "治疗",
+        "输出"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "治疗",
+            "输出"
+          ],
+          "character_ids": [
+            "char_164_nightm"
+          ]
+        },
+        {
+          "tags": [
+            "输出",
+            "防护"
+          ],
+          "character_ids": [
+            "char_274_astesi",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "输出",
+            "防护"
+          ],
+          "character_ids": [
+            "char_274_astesi",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest"
+          ]
+        },
+        {
+          "tags": [
+            "新手",
+            "近战位"
+          ],
+          "character_ids": [
+            "char_502_nblade",
+            "char_500_noirc"
+          ]
+        },
+        {
+          "tags": [
+            "新手"
+          ],
+          "character_ids": [
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_503_rang",
+            "char_009_12fce",
+            "char_501_durin"
+          ]
+        },
+        {
+          "tags": [
+            "治疗",
+            "防护"
+          ],
+          "character_ids": [
+            "char_148_nearl",
+            "char_226_hmau",
+            "char_196_sunbr",
+            "char_284_spot"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "治疗",
+            "防护"
+          ],
+          "character_ids": [
+            "char_148_nearl",
+            "char_226_hmau",
+            "char_196_sunbr",
+            "char_284_spot"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "治疗"
+          ],
+          "character_ids": [
+            "char_148_nearl",
+            "char_226_hmau",
+            "char_151_myrtle",
+            "char_196_sunbr",
+            "char_284_spot"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn"
+          ]
+        },
+        {
+          "tags": [
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "防护"
+          ],
+          "character_ids": [
+            "char_274_astesi",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_237_gravel",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_4093_frston"
+          ]
+        },
+        {
+          "tags": [
+            "防护"
+          ],
+          "character_ids": [
+            "char_274_astesi",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_344_beewax",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_237_gravel",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_4093_frston"
+          ]
+        },
+        {
+          "tags": [
+            "治疗"
+          ],
+          "character_ids": [
+            "char_148_nearl",
+            "char_226_hmau",
+            "char_164_nightm",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_151_myrtle",
+            "char_196_sunbr",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_258_podego",
+            "char_284_spot",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        },
+        {
+          "tags": [
+            "近战位"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "元素",
+        "辅助",
+        "削弱",
+        "远程位",
+        "输出"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "辅助",
+            "输出"
+          ],
+          "character_ids": [
+            "char_195_glassb"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_195_glassb"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "削弱"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_254_vodfox"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位",
+            "削弱"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_254_vodfox"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "削弱"
+          ],
+          "character_ids": [
+            "char_219_meteo",
+            "char_379_sesa",
+            "char_174_slbell",
+            "char_254_vodfox",
+            "char_126_shotst",
+            "char_141_nights",
+            "char_4227_gallus"
+          ]
+        },
+        {
+          "tags": [
+            "削弱"
+          ],
+          "character_ids": [
+            "char_219_meteo",
+            "char_379_sesa",
+            "char_174_slbell",
+            "char_254_vodfox",
+            "char_243_waaifu",
+            "char_126_shotst",
+            "char_141_nights",
+            "char_4227_gallus"
+          ]
+        },
+        {
+          "tags": [
+            "输出",
+            "削弱"
+          ],
+          "character_ids": [
+            "char_126_shotst",
+            "char_141_nights"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "输出",
+            "削弱"
+          ],
+          "character_ids": [
+            "char_126_shotst",
+            "char_141_nights"
+          ]
+        },
+        {
+          "tags": [
+            "元素"
+          ],
+          "character_ids": [
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "元素"
+          ],
+          "character_ids": [
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "元素"
+          ],
+          "character_ids": [
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位",
+            "元素"
+          ],
+          "character_ids": [
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        },
+        {
+          "tags": [
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid",
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "辅助"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_484_robrta",
+            "char_278_orchid",
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "远程位"
+          ],
+          "character_ids": [
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_452_bstalk",
+            "char_118_yuki",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_109_fmout",
+            "char_141_nights",
+            "char_253_greyy",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_282_catap",
+            "char_121_lava",
+            "char_210_stward",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_278_orchid",
+            "char_503_rang",
+            "char_009_12fce",
+            "char_501_durin",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "特种",
+        "快速复活",
+        "生存",
+        "近战位",
+        "控场"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "特种",
+            "控场"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka"
+          ]
+        },
+        {
+          "tags": [
+            "控场",
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位",
+            "控场"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "控场",
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "控场",
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "生存"
+          ],
+          "character_ids": [
+            "char_215_mantic",
+            "char_478_kirara"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位",
+            "生存"
+          ],
+          "character_ids": [
+            "char_215_mantic",
+            "char_478_kirara"
+          ]
+        },
+        {
+          "tags": [
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_237_gravel",
+            "char_272_strong"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_237_gravel",
+            "char_272_strong"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_237_gravel",
+            "char_272_strong"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位",
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_237_gravel",
+            "char_272_strong"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "控场"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_144_red",
+            "char_214_kafka",
+            "char_4188_confes"
+          ]
+        },
+        {
+          "tags": [
+            "控场"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_242_otter",
+            "char_326_glacus",
+            "char_144_red",
+            "char_214_kafka",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_4188_confes"
+          ]
+        },
+        {
+          "tags": [
+            "特种"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        },
+        {
+          "tags": [
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_343_tknogi",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_235_jesica",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        },
+        {
+          "tags": [
+            "近战位"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "先锋",
+        "费用回复",
+        "近战位",
+        "输出",
+        "生存"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "先锋",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_192_falco"
+          ]
+        },
+        {
+          "tags": [
+            "费用回复",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_192_falco"
+          ]
+        },
+        {
+          "tags": [
+            "先锋",
+            "近战位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_192_falco"
+          ]
+        },
+        {
+          "tags": [
+            "先锋",
+            "费用回复",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_192_falco"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "费用回复",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_192_falco"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "输出",
+            "生存"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_208_melan"
+          ]
+        },
+        {
+          "tags": [
+            "输出",
+            "生存"
+          ],
+          "character_ids": [
+            "char_155_tiger",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_235_jesica",
+            "char_208_melan"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "费用回复"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern"
+          ]
+        },
+        {
+          "tags": [
+            "先锋",
+            "近战位",
+            "费用回复"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern"
+          ]
+        },
+        {
+          "tags": [
+            "费用回复"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_452_bstalk",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern"
+          ]
+        },
+        {
+          "tags": [
+            "先锋",
+            "费用回复"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_452_bstalk",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        },
+        {
+          "tags": [
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_343_tknogi",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_235_jesica",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn"
+          ]
+        },
+        {
+          "tags": [
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        },
+        {
+          "tags": [
+            "先锋",
+            "近战位"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_502_nblade",
+            "char_4188_confes"
+          ]
+        },
+        {
+          "tags": [
+            "先锋"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_452_bstalk",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_502_nblade",
+            "char_4188_confes"
+          ]
+        },
+        {
+          "tags": [
+            "近战位"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "召唤",
+        "辅助",
+        "远程位",
+        "减速",
+        "支援"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "辅助",
+            "召唤"
+          ],
+          "character_ids": [
+            "char_242_otter"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位",
+            "召唤"
+          ],
+          "character_ids": [
+            "char_242_otter"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位",
+            "支援"
+          ],
+          "character_ids": [
+            "char_343_tknogi"
+          ]
+        },
+        {
+          "tags": [
+            "召唤"
+          ],
+          "character_ids": [
+            "char_242_otter",
+            "char_452_bstalk"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "召唤"
+          ],
+          "character_ids": [
+            "char_242_otter",
+            "char_452_bstalk"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "支援"
+          ],
+          "character_ids": [
+            "char_343_tknogi",
+            "char_484_robrta"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "支援"
+          ],
+          "character_ids": [
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi",
+            "char_385_finlpp",
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "支援"
+          ],
+          "character_ids": [
+            "char_115_headbr",
+            "char_401_elysm",
+            "char_308_swire",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi",
+            "char_130_doberm",
+            "char_385_finlpp",
+            "char_484_robrta",
+            "char_286_cast3",
+            "char_4000_jnight"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "减速"
+          ],
+          "character_ids": [
+            "char_195_glassb",
+            "char_326_glacus",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位",
+            "减速"
+          ],
+          "character_ids": [
+            "char_195_glassb",
+            "char_326_glacus",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid"
+          ]
+        },
+        {
+          "tags": [
+            "远程位",
+            "减速"
+          ],
+          "character_ids": [
+            "char_218_cuttle",
+            "char_164_nightm",
+            "char_195_glassb",
+            "char_326_glacus",
+            "char_118_yuki",
+            "char_133_mm",
+            "char_302_glaze",
+            "char_253_greyy",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid"
+          ]
+        },
+        {
+          "tags": [
+            "减速"
+          ],
+          "character_ids": [
+            "char_218_cuttle",
+            "char_164_nightm",
+            "char_195_glassb",
+            "char_326_glacus",
+            "char_241_panda",
+            "char_193_frostl",
+            "char_118_yuki",
+            "char_133_mm",
+            "char_302_glaze",
+            "char_253_greyy",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid"
+          ]
+        },
+        {
+          "tags": [
+            "辅助",
+            "远程位"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid",
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "辅助"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_484_robrta",
+            "char_278_orchid",
+            "char_4136_phonor"
+          ]
+        },
+        {
+          "tags": [
+            "远程位"
+          ],
+          "character_ids": [
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_452_bstalk",
+            "char_118_yuki",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_109_fmout",
+            "char_141_nights",
+            "char_253_greyy",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_282_catap",
+            "char_121_lava",
+            "char_210_stward",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_278_orchid",
+            "char_503_rang",
+            "char_009_12fce",
+            "char_501_durin",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "爆发",
+        "特种",
+        "支援机械",
+        "近战位",
+        "输出"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "爆发",
+            "输出"
+          ],
+          "character_ids": [
+            "char_158_milu",
+            "char_301_cutter"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "输出"
+          ],
+          "character_ids": [
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_272_strong"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_272_strong"
+          ]
+        },
+        {
+          "tags": [
+            "爆发"
+          ],
+          "character_ids": [
+            "char_158_milu",
+            "char_373_lionhd",
+            "char_301_cutter",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "爆发",
+            "输出"
+          ],
+          "character_ids": [
+            "char_301_cutter"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "爆发"
+          ],
+          "character_ids": [
+            "char_301_cutter",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "爆发"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "支援机械",
+            "爆发"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位",
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "近战位",
+            "爆发"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "特种",
+            "支援机械",
+            "爆发"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "支援机械",
+            "爆发"
+          ],
+          "character_ids": [
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor",
+            "char_376_therex"
+          ]
+        },
+        {
+          "tags": [
+            "近战位",
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn"
+          ]
+        },
+        {
+          "tags": [
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        },
+        {
+          "tags": [
+            "近战位"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "位移"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "位移"
+          ],
+          "character_ids": [
+            "char_201_moeshd",
+            "char_173_slchan",
+            "char_241_panda",
+            "char_236_rope",
+            "char_277_sqrrel"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "群攻"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "群攻"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_294_ayer",
+            "char_356_broca",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_379_sesa",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_127_estell",
+            "char_118_yuki",
+            "char_440_pinecn",
+            "char_109_fmout",
+            "char_253_greyy",
+            "char_281_popka",
+            "char_282_catap",
+            "char_121_lava"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "支援机械"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "支援机械"
+          ],
+          "character_ids": [
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "新手"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "新手"
+          ],
+          "character_ids": [
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_503_rang",
+            "char_009_12fce",
+            "char_501_durin"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "高级资深干员"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "高级资深干员"
+          ],
+          "character_ids": [
+            "char_112_siege",
+            "char_222_bpipe",
+            "char_362_saga",
+            "char_479_sleach",
+            "char_010_chen",
+            "char_017_huang",
+            "char_172_svrash",
+            "char_188_helage",
+            "char_263_skadi",
+            "char_264_f12yin",
+            "char_293_thorns",
+            "char_350_surtr",
+            "char_485_pallas",
+            "char_136_hsguma",
+            "char_202_demkni",
+            "char_311_mudrok",
+            "char_416_zumama",
+            "char_423_blemsh",
+            "char_103_angel",
+            "char_197_poca",
+            "char_332_archet",
+            "char_340_shwaz",
+            "char_134_ifrit",
+            "char_2013_cerber",
+            "char_213_mostma",
+            "char_426_billro",
+            "char_472_pasngr",
+            "char_003_kalts",
+            "char_147_shining",
+            "char_179_cgbird",
+            "char_248_mgllan",
+            "char_358_lisa",
+            "char_225_haak",
+            "char_250_phatom",
+            "char_400_weedy",
+            "char_437_mizuki"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "资深干员"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "资深干员"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "先锋"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "先锋"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_452_bstalk",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_502_nblade",
+            "char_4188_confes"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "近卫"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "近卫"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_286_cast3"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "重装"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "重装"
+          ],
+          "character_ids": [
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_500_noirc",
+            "char_4093_frston"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "狙击"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "狙击"
+          ],
+          "character_ids": [
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_118_yuki",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_282_catap",
+            "char_503_rang",
+            "char_4000_jnight"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "术师"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "术师"
+          ],
+          "character_ids": [
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_109_fmout",
+            "char_141_nights",
+            "char_253_greyy",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_121_lava",
+            "char_210_stward",
+            "char_009_12fce",
+            "char_501_durin",
+            "char_4227_gallus"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "医疗"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "医疗"
+          ],
+          "character_ids": [
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "辅助"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "辅助"
+          ],
+          "character_ids": [
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_484_robrta",
+            "char_278_orchid",
+            "char_4136_phonor"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "特种"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "特种"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "近战位"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "近战位"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_356_broca",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_144_red",
+            "char_173_slchan",
+            "char_214_kafka",
+            "char_215_mantic",
+            "char_241_panda",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_127_estell",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_236_rope",
+            "char_237_gravel",
+            "char_272_strong",
+            "char_277_sqrrel",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern",
+            "char_208_melan",
+            "char_281_popka",
+            "char_283_midn",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_502_nblade",
+            "char_500_noirc",
+            "char_4188_confes",
+            "char_286_cast3",
+            "char_4093_frston",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "远程位"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "远程位"
+          ],
+          "character_ids": [
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_219_meteo",
+            "char_279_excu",
+            "char_346_aosta",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_379_sesa",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_344_beewax",
+            "char_373_lionhd",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_174_slbell",
+            "char_195_glassb",
+            "char_242_otter",
+            "char_254_vodfox",
+            "char_326_glacus",
+            "char_343_tknogi",
+            "char_452_bstalk",
+            "char_118_yuki",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_109_fmout",
+            "char_141_nights",
+            "char_253_greyy",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_282_catap",
+            "char_121_lava",
+            "char_210_stward",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_278_orchid",
+            "char_503_rang",
+            "char_009_12fce",
+            "char_501_durin",
+            "char_4000_jnight",
+            "char_4227_gallus",
+            "char_285_medic2",
+            "char_4136_phonor"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "控场"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "控场"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_242_otter",
+            "char_326_glacus",
+            "char_144_red",
+            "char_214_kafka",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_4188_confes"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "爆发"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "爆发"
+          ],
+          "character_ids": [
+            "char_158_milu",
+            "char_373_lionhd",
+            "char_301_cutter",
+            "char_376_therex"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "治疗"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "治疗"
+          ],
+          "character_ids": [
+            "char_148_nearl",
+            "char_226_hmau",
+            "char_164_nightm",
+            "char_108_silent",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_436_whispr",
+            "char_473_mberry",
+            "char_151_myrtle",
+            "char_196_sunbr",
+            "char_117_myrrh",
+            "char_181_flower",
+            "char_298_susuro",
+            "char_385_finlpp",
+            "char_258_podego",
+            "char_284_spot",
+            "char_120_hibisc",
+            "char_212_ansel",
+            "char_285_medic2"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "支援"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "支援"
+          ],
+          "character_ids": [
+            "char_115_headbr",
+            "char_401_elysm",
+            "char_308_swire",
+            "char_128_plosis",
+            "char_171_bldsk",
+            "char_343_tknogi",
+            "char_130_doberm",
+            "char_385_finlpp",
+            "char_484_robrta",
+            "char_286_cast3",
+            "char_4000_jnight"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "费用回复"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "费用回复"
+          ],
+          "character_ids": [
+            "char_102_texas",
+            "char_115_headbr",
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_401_elysm",
+            "char_149_scave",
+            "char_151_myrtle",
+            "char_290_vigna",
+            "char_452_bstalk",
+            "char_123_fang",
+            "char_192_falco",
+            "char_240_wyvern"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "输出"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "输出"
+          ],
+          "character_ids": [
+            "char_261_sddrag",
+            "char_349_chiave",
+            "char_155_tiger",
+            "char_274_astesi",
+            "char_294_ayer",
+            "char_308_swire",
+            "char_415_flint",
+            "char_421_crow",
+            "char_475_akafyu",
+            "char_107_liskam",
+            "char_163_hpsts",
+            "char_378_asbest",
+            "char_129_bluep",
+            "char_145_prove",
+            "char_158_milu",
+            "char_204_platnm",
+            "char_218_cuttle",
+            "char_363_toddi",
+            "char_365_aprl",
+            "char_367_swllow",
+            "char_164_nightm",
+            "char_306_leizi",
+            "char_338_iris",
+            "char_195_glassb",
+            "char_173_slchan",
+            "char_215_mantic",
+            "char_455_nothin",
+            "char_478_kirara",
+            "char_149_scave",
+            "char_290_vigna",
+            "char_130_doberm",
+            "char_137_brownb",
+            "char_185_frncat",
+            "char_193_frostl",
+            "char_271_spikes",
+            "char_289_gyuki",
+            "char_301_cutter",
+            "char_337_utage",
+            "char_347_jaksel",
+            "char_126_shotst",
+            "char_133_mm",
+            "char_190_clour",
+            "char_235_jesica",
+            "char_302_glaze",
+            "char_366_acdrop",
+            "char_440_pinecn",
+            "char_141_nights",
+            "char_328_cammou",
+            "char_469_indigo",
+            "char_272_strong",
+            "char_192_falco",
+            "char_208_melan",
+            "char_283_midn",
+            "char_124_kroos",
+            "char_211_adnach",
+            "char_210_stward"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "生存"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "生存"
+          ],
+          "character_ids": [
+            "char_143_ghost",
+            "char_155_tiger",
+            "char_356_broca",
+            "char_475_akafyu",
+            "char_163_hpsts",
+            "char_343_tknogi",
+            "char_215_mantic",
+            "char_478_kirara",
+            "char_127_estell",
+            "char_289_gyuki",
+            "char_337_utage",
+            "char_235_jesica",
+            "char_208_melan",
+            "char_281_popka"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "防护"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "防护"
+          ],
+          "character_ids": [
+            "char_274_astesi",
+            "char_107_liskam",
+            "char_148_nearl",
+            "char_163_hpsts",
+            "char_201_moeshd",
+            "char_226_hmau",
+            "char_378_asbest",
+            "char_344_beewax",
+            "char_150_snakek",
+            "char_196_sunbr",
+            "char_199_yak",
+            "char_381_bubble",
+            "char_484_robrta",
+            "char_237_gravel",
+            "char_122_beagle",
+            "char_284_spot",
+            "char_4093_frston"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "减速"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "减速"
+          ],
+          "character_ids": [
+            "char_218_cuttle",
+            "char_164_nightm",
+            "char_195_glassb",
+            "char_326_glacus",
+            "char_241_panda",
+            "char_193_frostl",
+            "char_118_yuki",
+            "char_133_mm",
+            "char_302_glaze",
+            "char_253_greyy",
+            "char_183_skgoat",
+            "char_258_podego",
+            "char_278_orchid"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "削弱"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "削弱"
+          ],
+          "character_ids": [
+            "char_219_meteo",
+            "char_379_sesa",
+            "char_174_slbell",
+            "char_254_vodfox",
+            "char_243_waaifu",
+            "char_126_shotst",
+            "char_141_nights",
+            "char_4227_gallus"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "快速复活"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "快速复活"
+          ],
+          "character_ids": [
+            "char_144_red",
+            "char_214_kafka",
+            "char_243_waaifu",
+            "char_455_nothin",
+            "char_237_gravel",
+            "char_272_strong"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "召唤"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "召唤"
+          ],
+          "character_ids": [
+            "char_242_otter",
+            "char_452_bstalk"
+          ]
+        }
+      ]
+    },
+    {
+      "tags": [
+        "元素"
+      ],
+      "groups": [
+        {
+          "tags": [
+            "元素"
+          ],
+          "character_ids": [
+            "char_4136_phonor"
+          ]
+        }
+      ]
+    }
+  ]
+}

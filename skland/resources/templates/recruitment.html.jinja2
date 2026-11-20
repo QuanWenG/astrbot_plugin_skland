@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=706, initial-scale=1">
+  <title>公开招募识别</title>
+  <style>
+    @font-face { font-family: 'Bender'; src: url('../fonts/Bender.otf') format('opentype'); font-weight: 400; }
+    @font-face { font-family: 'Bender'; src: url('../fonts/Bender-Bold.otf') format('opentype'); font-weight: 700; }
+    @font-face { font-family: 'Akrobat'; src: url('../fonts/Akrobat-Bold.otf') format('opentype'); font-weight: 700; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 706px; }
+    body { background: #111; color: #fbfbf3; font-family: 'Bender', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    .canvas { width: 706px; padding: 12px; background: linear-gradient(145deg, #454545, #303030 550px); }
+    .header { position: relative; height: 64px; margin-bottom: 8px; }
+    .header::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 4px; background: linear-gradient(to right, #a4a4a4 0 24px, #b9ec3b 24px 48px, #18d1ff 48px); }
+    h1 { margin: 0; font-size: 26px; line-height: 32px; letter-spacing: 2px; color: #fff; }
+    .detected { margin: 4px 0 0; font-size: 14px; line-height: 22px; color: #fbfbf3; }
+    .detected strong { color: #fbfbf3b3; font-weight: 400; }
+    .groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .group { min-width: 0; padding: 6px; align-self: start; border: 1px solid #ffffff24; border-radius: 8px; background: #08080866; box-shadow: inset 0 1px 0 #ffffff0a, 0 4px 6px #0003; }
+    .group-heading { height: 26px; margin-bottom: 4px; display: flex; align-items: center; }
+    .tags { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .tag { padding: 2px 6px; border-radius: 5px; background: #01cc9d66; color: #fff; font-family: 'Akrobat', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; font-size: 13px; font-weight: 700; line-height: 20px; white-space: nowrap; box-shadow: 0 2px 1px #00000017, 0 4px 2px #00000017; }
+    .tag.senior { color: #ffe9af; background: #b38e3566; }
+    .operators { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 6px; }
+    .operator { height: 102px; min-width: 0; overflow: hidden; text-align: center; border-top: 2px solid var(--rarity); background: #08080873; border-radius: 4px; box-shadow: 0 3px 5px #0003; }
+    .with-box .operator { height: 116px; }
+    .portrait-frame { position: relative; height: 70px; background: linear-gradient(135deg, #ffffff12, #ffffff03); }
+    .portrait { height: 70px; width: 70px; display: block; object-fit: cover; margin: 0 auto; background: #3f3f3f; }
+    .stars { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 3px; height: 12px; line-height: 12px; font-size: 10px; color: var(--rarity); letter-spacing: 1px; white-space: nowrap; background: #080808b3; border-radius: 3px 3px 0 0; }
+    .name { height: 30px; padding: 0 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; overflow-wrap: anywhere; background: #1b1b1bcc; font-family: 'Akrobat', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; font-size: 12px; font-weight: 700; line-height: 15px; color: #fff; text-shadow: 0 1px 4px #000; }
+    .potential { height: 14px; line-height: 14px; font-size: 11px; color: #fbfbf3b3; background: #08080866; }
+    .potential.new { color: #b9ec3b; font-weight: bold; }
+    .potential.full { color: #ffe9af; }
+    .empty { grid-column: span 6; min-height: 100px; padding: 20px 12px; color: #fbfbf3b3; font-size: 14px; line-height: 26px; background: #08080866; border: 1px solid #ffffff24; border-radius: 8px; }
+  </style>
+</head>
+<body>
+<main class="canvas{% if view.box_available %} with-box{% endif %}">
+  <header class="header">
+    <h1>公开招募</h1>
+    <p class="detected"><strong>识别结果：</strong>{{ view.tags | join('　') }}</p>
+  </header>
+  <div class="groups">
+  {% for section in sections %}
+  <section class="group" data-columns="{{ section.columns }}" style="grid-column: span {{ section.columns }}; --columns: {{ section.columns }}">
+    <div class="group-heading">
+      <div class="tags">
+        {% for tag in section.group.tags %}<span class="tag{% if tag in ['高级资深干员', '资深干员'] %} senior{% endif %}">{{ tag }}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="operators">
+      {% for op in section.group.operators %}
+      <article class="operator" style="--rarity: {{ rarity_colors[op.rarity] }}">
+        <div class="portrait-frame">
+          <img class="portrait" src="{{ op.char_id | recruitment_avatar }}" alt="" onerror="this.onerror=null;this.src='{{ placeholder }}'">
+          <div class="stars">{{ '★' * op.rarity }}</div>
+        </div>
+        <div class="name">{{ op.name }}</div>
+        {% if view.box_available %}<div class="potential{% if op.owned is sameas false %} new{% elif op.potential == 6 %} full{% endif %}">{% if op.owned is sameas false %}未持有{% elif op.potential == 6 %}满潜{% elif op.potential is not none %}{{ op.potential }} 潜{% endif %}</div>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div class="empty">{% if view.include_all %}当前 TAG 没有可匹配的公招组合。{% else %}当前 TAG 没有四星及以上或支援机械组合。<br>使用 /公招识别 --all 加截图或 TAG 查看全部组合。{% endif %}</div>
+  {% endfor %}
+  </div>
+</main>
+</body>
+</html>

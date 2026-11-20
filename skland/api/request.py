@@ -13,6 +13,7 @@ from pydantic import TypeAdapter
 
 from ..exception import LoginException, RequestException, UnauthorizedException
 from ..models import Character
+from ..schemas.arknights.recruitment import RecruitmentPool
 from . import server_clock
 from ..schemas import (
     CRED,
@@ -47,6 +48,23 @@ class SklandAPI:
     }
 
     _header_for_sign = {"platform": "", "timestamp": "", "dId": "", "vName": ""}
+
+    @classmethod
+    async def get_recruitment_pool(cls) -> RecruitmentPool:
+        """Fetch the public current recruitment pool; no account headers are sent."""
+        url = "https://zonai.skland.com/h5/v1/game/recruit/character"
+        try:
+            async with httpx.AsyncClient(timeout=20) as client:
+                response = await client.get(url, headers={"Accept": "application/json"})
+                response.raise_for_status()
+                payload = response.json()
+            if not isinstance(payload, dict) or type(payload.get("code")) is not int or payload["code"] != 0:
+                raise RequestException("森空岛公招索引返回错误，请稍后重试。")
+            return RecruitmentPool.from_api(payload.get("data"))
+        except httpx.HTTPError as exc:
+            raise RequestException("森空岛公招索引网络请求失败，请稍后重试。") from exc
+        except ValueError as exc:
+            raise RequestException("森空岛公招索引数据格式无效，请稍后重试。") from exc
 
     @classmethod
     async def get_binding(cls, cred: CRED) -> list[BindingApp]:

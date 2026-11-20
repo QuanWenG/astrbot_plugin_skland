@@ -43,6 +43,8 @@ from .garrison import BOND_COLUMNS, GRID_COLUMNS, IMAGE_WIDTH, MAX_IMAGE_HEIGHT,
 from .garrison_assets import resolve_band_resources, resolve_bond_resources, resolve_equipment_resources
 from .schemas.arknights.garrison import GarrisonHistory
 from .renderer import template_to_pic
+from .recruitment import recruitment_sections
+from .schemas.arknights.recruitment import RecruitmentView
 from .schemas import (
     EfGachaView, BoundRolesCard, WarEchoesView,
     ArkCard,
@@ -55,6 +57,24 @@ from .schemas import (
     RogueData,
     Status,
 )
+
+
+async def render_recruitment(view: RecruitmentView) -> list[bytes]:
+    image = await template_to_pic(
+        template_path=str(TEMPLATES_DIR),
+        template_name="recruitment.html.jinja2",
+        templates={
+            "view": view, "sections": recruitment_sections(view),
+            "placeholder": (RES_DIR / "images/garrison/operator_empty.svg").as_uri(),
+            "rarity_colors": {1: "#aeb9bd", 2: "#a9d169", 3: "#75c5ec", 4: "#c1a5f1", 5: "#efd083", 6: "#ffa264"},
+        },
+        filters={"recruitment_avatar": garrison_avatar_url},
+        pages={"viewport": {"width": 706, "height": 1}},
+        device_scale_factor=1.5, readiness="resources",
+        type="jpeg", quality=config.roster_jpeg_quality,
+        screenshot_timeout=config.render_timeout,
+    )
+    return [image]
 
 
 async def render_operator_roster(

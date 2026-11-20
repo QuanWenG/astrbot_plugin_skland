@@ -24,6 +24,8 @@ from skland.models import Character
 from skland.operator_snapshot import build_operator_snapshot
 from skland.background import resolve_background, background_bytes
 from skland.box_pagination import parse_box_page_arguments
+from skland.recruitment_image import resolve_recruitment_image
+from skland.recruitment_ocr import recruitment_ocr
 from skland.qq_message import send_with_receipt, send_private_text
 from skland.interactions import wait_choice, react, send_images
 from skland.qrcode_card import fetch_user_avatar, render_qrcode_card
@@ -37,8 +39,11 @@ class Plain:
 
 
 class Image:
-    def __init__(self, data):
-        self.data = data
+    def __init__(self, data=None, *, file=None, url=""):
+        self.data = data if data is not None else file
+        self.file, self.url = file or data, url
+    async def convert_to_file_path(self):
+        return self.url or self.file
     fromBytes = classmethod(lambda cls, data: cls(data))
     fromURL = fromBytes
     fromBase64 = fromBytes
@@ -51,8 +56,9 @@ class At:
 
 
 class Reply:
-    def __init__(self, message_id):
+    def __init__(self, message_id, chain=None):
         self.id = message_id
+        self.chain = chain or []
 
 
 class MessageChain:

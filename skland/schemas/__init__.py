@@ -1,4 +1,6 @@
 from .arknights import ArkCard as ArkCard
+from .arknights import RecruitmentPool as RecruitmentPool
+from .arknights import RecruitmentView as RecruitmentView
 from .arknights import ArkSignResponse as ArkSignResponse
 from .arknights import ArkSignResult as ArkSignResult
 from .arknights import AssistChar as AssistChar
