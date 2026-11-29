@@ -62,7 +62,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.7.51"
+PLUGIN_VERSION = "2.8.0"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）

@@ -2,7 +2,7 @@
 
 将 [`nonebot-plugin-skland`](https://github.com/FrostN0v0/nonebot-plugin-skland) 的森空岛能力移植到 AstrBot。当前版本直接使用 AstrBot 的插件生命周期、事件、权限和数据目录，不依赖 NoneBot 运行时。
 
-当前版本 **v2.7.51**，对应上游提交 `a33bf84199f2511ed0716fa4eb80cf89dbce9f45`。
+当前版本 **v2.8.0**，对应上游提交 `a33bf84199f2511ed0716fa4eb80cf89dbce9f45`。
 此前 v2.4.0 的变更、数据库升级及验证结果见 [中文更新报告](UPDATE_REPORT.md)；v2.5.0 的订阅与升级行为见下文。
 
 ## 功能
@@ -61,6 +61,8 @@ WebUI 可配置自动签到时间、Chromium/Edge 可执行文件、抽卡/Box �
 ```bash
 playwright install chromium
 ```
+
+v2.8.0 汇总卫戍协议群榜、总榜和指定策略胜率榜。奖杯榜优先使用森空岛返回的赛季总杯数。现有 SQLite 数据库升级至 v12，升级前自动备份。
 
 v2.7.47 修复卫戍战绩中精锐棋子金色底纹与头像下沿之间的断缝。
 
