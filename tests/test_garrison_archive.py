@@ -117,8 +117,9 @@ async def test_operator_details_survive_partial_responses_and_keep_all_equipment
     assert saved.records[0].chessSquad[0].equips is None
     assert saved.records[0].chessSquad[0].chessInfo.charLevel is None
     full = GarrisonHistory.model_validate({"records": [{"id": "old", "completeState": 1,
-        "chessSquad": [{"chessId": "chess_pasngr", "charId": "char_472_pasngr", "mergeLevel": 1,
-                        "chessInfo": {"chessLevel": 4, "charLevel": 60, "evolvePhase": 2},
+        "chessSquad": [{"chessId": "chess_pasngr_b", "charId": "char_472_pasngr", "mergeLevel": 1,
+                        "chessInfo": {"chessLevel": 4, "charLevel": 60, "evolvePhase": 2,
+                                      "id": "chess_pasngr_b", "goldenChessId": "chess_pasngr_b"},
                         "equips": [{"equipId": f"chess_item_{i}"} for i in range(4)]}]}]})
     saved = await store.merge_garrison_history("bot:u", roles[0].id, full)
     assert saved.new_count == 0 and len(saved.records[0].chessSquad[0].equips) == 4
@@ -128,6 +129,8 @@ async def test_operator_details_survive_partial_responses_and_keep_all_equipment
     unit = saved.records[0].chessSquad[0]
     assert unit.chessInfo.charLevel == 60 and unit.chessInfo.chessLevel == 6
     assert unit.mergeLevel == 1 and len(unit.equips) == 4
+    assert unit.chessInfo.id == unit.chessInfo.goldenChessId == "chess_pasngr_b"
+    assert unit.is_promoted
     # An explicit empty list is a real equipment removal.
     partial.records[0].chessSquad[0].equips = []
     saved = await store.merge_garrison_history("bot:u", roles[0].id, partial)
@@ -217,9 +220,9 @@ async def test_v5_upgrade_preserves_accounts_and_subscriptions_and_backs_up(tmp_
     subscriptions = await store.list_sanity_subscriptions("bot:u")
     assert len(subscriptions) == 1 and subscriptions[0].revision == 7
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 6
+        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         assert db.execute("SELECT COUNT(*) FROM garrison_records").fetchone()[0] == 0
-    backups = list(tmp_path.glob("*.pre-v6-*.bak"))
+    backups = list(tmp_path.glob(f"*.pre-v{SCHEMA_VERSION}-*.bak"))
     assert len(backups) == 1
     with sqlite3.connect(backups[0]) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == 5

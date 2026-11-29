@@ -8,8 +8,23 @@ from skland import config as paths
 from skland.filters import (garrison_band_icon, garrison_bond_icon, garrison_decoration, garrison_trophy_icon,
                             garrison_equipment_icon, garrison_portrait_url, garrison_operator_badge)
 from skland.garrison_assets import (BAND_ICON_BASE, BOND_ICON_BASE, TROPHY_ICON_BASE, DECORATION_FILES,
-                                   resolve_band_icon_urls, resolve_bond_resources, trophy_icon_id, resolve_equipment_resources)
+                                   resolve_band_icon_urls, resolve_bond_resources, trophy_icon_id,
+                                   resolve_equipment_resources, resolve_garrison_strategy)
 from skland.image_cache import collect_missing_images, write_cached_image
+
+
+def test_strategy_selector_uses_official_names_ids_and_reports_ambiguity(monkeypatch):
+    for value in ("众志合一", "阿米娅", "band_amiya", " BAND_AMIYA "):
+        assert resolve_garrison_strategy(value) == "band_amiya"
+    assert resolve_garrison_strategy("band_in_archive_only") == "band_in_archive_only"
+    with pytest.raises(ValueError, match="未找到该策略"):
+        resolve_garrison_strategy("不存在的策略")
+
+    monkeypatch.setattr("skland.garrison_assets.read_band_resources", lambda: {
+        "band_a": {"name": "同名"}, "band_b": {"initiatorName": "同名"},
+    })
+    with pytest.raises(ValueError, match="多个同名策略"):
+        resolve_garrison_strategy("同名")
 
 
 def test_reported_strategy_has_its_actual_official_icon():
@@ -45,6 +60,7 @@ def test_strategy_urls_and_cache_paths_remain_within_expected_locations(tmp_path
     monkeypatch.setattr(paths, "CACHE_DIR", tmp_path / "cache")
     with collect_missing_images() as pending:
         assert garrison_band_icon("../../escape") == ""
+        assert garrison_band_icon("band_local_only", local_only=True) == ""
         assert garrison_band_icon("band_new", "https://localhost/image.png") == f"{BAND_ICON_BASE}band_new.png"
     assert pending == {(f"{BAND_ICON_BASE}band_new.png", paths.CACHE_DIR / "garrison/band/band_new.png")}
 

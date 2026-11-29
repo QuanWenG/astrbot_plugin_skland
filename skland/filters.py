@@ -121,7 +121,7 @@ def charId_to_avatarUrl(charId: str) -> str:
     return img_path.as_uri()
 
 
-def garrison_band_icon(band_id: str, icon_url: str = "") -> str:
+def garrison_band_icon(band_id: str, icon_url: str = "", *, local_only: bool = False) -> str:
     """Use the real strategy image, downloading missing icons into the cache."""
     if not valid_band_id(band_id):
         return ""
@@ -132,6 +132,8 @@ def garrison_band_icon(band_id: str, icon_url: str = "") -> str:
     bundled = root / "band" / f"{band_id}.png"
     if bundled.is_file():
         return bundled.as_uri()
+    if local_only:
+        return ""
     url = icon_url if valid_band_icon_url(icon_url) else f"{BAND_ICON_BASE}{band_id}.png"
     register_missing_image(url, cached)
     return url

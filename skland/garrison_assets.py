@@ -8,6 +8,7 @@ import re
 from contextlib import suppress
 from pathlib import Path
 from time import time
+from unicodedata import normalize
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -148,6 +149,43 @@ def _read_resources(path: Path, kind: str) -> dict[str, dict]:
         return {}
 
 
+def _read_local_resources(bundled: Path, cached: Path, kind: str) -> dict[str, dict]:
+    resources = _read_resources(bundled, kind)
+    for key, item in _read_resources(cached, kind).items():
+        resources[key] = resources.get(key, {}) | item
+    return resources
+
+
+def read_band_resources() -> dict[str, dict]:
+    """Read strategy metadata without requesting game data or images."""
+    return _read_local_resources(
+        paths.RES_DIR / "images/garrison/strategies.json",
+        paths.CACHE_DIR / "garrison/strategies.json",
+        "strategies",
+    )
+
+
+def resolve_garrison_strategy(value: str) -> str:
+    value = normalize("NFKC", value).strip()
+    key = value.casefold()
+    resources = read_band_resources()
+    for strategy_id in resources:
+        if strategy_id.casefold() == key:
+            return strategy_id
+    if valid_band_id(value):
+        return value
+    matches = [
+        strategy_id for strategy_id, item in resources.items()
+        if any(isinstance(label, str) and normalize("NFKC", label).strip().casefold() == key
+               for label in (item.get("name"), item.get("initiatorName")))
+    ]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError("找到多个同名策略，请使用策略 ID")
+    raise ValueError("未找到该策略，请使用策略名、发起干员名或策略 ID")
+
+
 async def _resolve_resources(keys: set[str], kind: str) -> dict[str, dict]:
     """Reuse local metadata; refresh the public resource only for missing images."""
     directory, validate_id = {
@@ -157,9 +195,7 @@ async def _resolve_resources(keys: set[str], kind: str) -> dict[str, dict]:
     root = paths.RES_DIR / "images/garrison"
     cache_root = paths.CACHE_DIR / "garrison"
     metadata = cache_root / f"{kind}.json"
-    resources = _read_resources(root / f"{kind}.json", kind)
-    for key, item in _read_resources(metadata, kind).items():
-        resources[key] = resources.get(key, {}) | item
+    resources = _read_local_resources(root / f"{kind}.json", metadata, kind)
     missing = {key for key in keys if validate_id(key)
                and not (cache_root / directory / f"{key}.png").is_file()
                and not (root / directory / f"{key}.png").is_file()}

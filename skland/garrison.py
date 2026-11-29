@@ -21,10 +21,20 @@ OVERVIEW_HEIGHT = 268  # A 244px overview row and the gap below it.
 RECORD_GAP = 20
 PREFERENCE_LIMIT = 5
 ROMAN_LEVELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI"}
-MODE_LABELS = {"MULTI": "联合模拟", "SINGLE": "单人模拟"}
+MODE_LABELS = {"MULTI": "联合模拟", "SINGLE": "单人模拟", "LOCAL": "本地模拟"}
 DIFFICULTY_LABELS = {
     "MULTI": {"FUNNY": "标准模拟", "NORMAL": "险境模拟", "HARD": "绝境模拟", "ABYSS": "终极模拟"},
     "SINGLE": {"FUNNY": "规程等级 1–4", "NORMAL": "规程等级 5–8", "HARD": "规程等级 9–14", "ABYSS": "规程等级 15–20"},
+}
+SPECIAL_DIFFICULTY_LABELS = {"FAST": "极速模拟", "TRAINING": "入门协议"}
+# V3_1 modeDataDict.modeColor, applied to the game's original icon silhouettes.
+DIFFICULTY_COLORS = {
+    "TRAINING": "#4ed8af",
+    "FUNNY": "#f6a329",
+    "FAST": "#e85a1a",
+    "NORMAL": "#e85a1a",
+    "HARD": "#e73118",
+    "ABYSS": "#ff0024",
 }
 
 
@@ -55,6 +65,22 @@ def relative_time(timestamp: int, now: int) -> str:
 
 def _percentage(numerator: int, denominator: int) -> int:
     return (200 * numerator + denominator) // (2 * denominator) if denominator else 0
+
+
+def format_garrison_win_rate(completed: int, total: int, *, precise: bool = False) -> str:
+    if not total:
+        return "—"
+    if not precise:
+        return f"{_percentage(completed, total)}%"
+    percentage = _percentage(completed * 100, total) / 100
+    return f"{percentage:.2f}".rstrip("0").rstrip(".") + "%"
+
+
+def format_garrison_duration(seconds: int | None) -> str:
+    if seconds is None:
+        return "—"
+    hours, minutes = divmod(seconds // 60, 60)
+    return f"{hours}小时{minutes:02d}分" if hours else f"{minutes}分钟"
 
 
 def build_garrison_overview(history: GarrisonHistory) -> dict:
@@ -88,18 +114,20 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
             item["max_layer"] = max(item["max_layer"], layer)
     for strategy in strategies.values():
         strategy["win_rate"] = _percentage(strategy["wins"], strategy["count"])
-    hours, minutes = divmod(duration_seconds // 60, 60)
-    duration = f"{hours}小时{minutes:02d}分" if hours else f"{minutes}分钟"
+    duration = duration_seconds if duration_known else None
+    trophies = history.total_trophies
+    if trophies is None:
+        trophies = records[0].trophyAfter if records else 0
     return {
         "total": len(records),
         "is_archived": history.is_archived,
-        "trophies": records[0].trophyAfter if records else 0,
+        "trophies": trophies,
         "completed": completed,
-        "completion_rate": f"{_percentage(completed, len(records))}%" if records else "—",
+        "completion_rate": format_garrison_win_rate(completed, len(records)),
         "boss_kills": boss_kills,
         "hidden_boss_kills": hidden_boss_kills,
-        "duration_seconds": duration_seconds if duration_known else None,
-        "duration": duration if duration_known else "—",
+        "duration_seconds": duration,
+        "duration": format_garrison_duration(duration),
         # Stable ties show the most recently used entry first.
         "strategies": sorted(strategies.values(), key=lambda item: -item["count"])[:PREFERENCE_LIMIT],
         "bonds": sorted((item for item in bonds.values() if item["max_layer"] > 0),
@@ -118,15 +146,19 @@ def build_garrison_pages(
     recent = sorted(history.records, key=lambda item: item.gameEndTs, reverse=True)[:HISTORY_LIMIT]
     for index, record in enumerate(recent, 1):
         state = record.completeState
+        difficulty = record.modeDifficulty.upper()
+        difficulty_label = (
+            SPECIAL_DIFFICULTY_LABELS.get(difficulty)
+            or DIFFICULTY_LABELS.get(record.modeType, {}).get(difficulty)
+        )
+        difficulty_color = DIFFICULTY_COLORS.get(difficulty)
         squad = [
             {
                 "char_id": chess.character_id,
                 "name": chess.chessInfo.charName or chess.character_id or "未知棋子",
                 "level": chess.chessInfo.chessLevel,
                 "badge": ROMAN_LEVELS.get(chess.chessInfo.chessLevel, str(chess.chessInfo.chessLevel)),
-                "char_level": chess.chessInfo.charLevel,
-                "evolve_phase": chess.chessInfo.evolvePhase,
-                "merge_level": chess.mergeLevel,
+                "promoted": chess.is_promoted,
                 "equips": [{"id": equip.equipId} for equip in chess.equips if equip.equipId][:2]
                           if chess.equips is not None else None,
             }
@@ -140,9 +172,10 @@ def build_garrison_pages(
             "success": state == 1,
             "time": relative_time(record.gameEndTs, now),
             "mode": MODE_LABELS.get(record.modeType, record.modeType or "模式未知"),
-            "team_count": 4 if record.modeType == "MULTI" else 1 if record.modeType == "SINGLE" else 0,
-            "difficulty": DIFFICULTY_LABELS.get(record.modeType, {}).get(record.modeDifficulty, record.modeDifficulty or "难度未知"),
-            "difficulty_key": record.modeDifficulty.lower() if record.modeDifficulty.lower() in {"abyss", "hard", "normal", "fast", "funny", "training"} else "",
+            "team_count": 4 if record.modeType == "MULTI" else 1 if record.modeType in ("SINGLE", "LOCAL") else 0,
+            "difficulty": difficulty_label or record.modeDifficulty or "难度未知",
+            "difficulty_key": difficulty.lower() if difficulty_color else "",
+            "difficulty_color": difficulty_color,
             "band_id": record.bandId,
             "squad": squad,
             "unit_height": UNIT_HEIGHT,

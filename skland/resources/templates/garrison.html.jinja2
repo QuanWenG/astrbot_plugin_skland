@@ -120,9 +120,9 @@
     .team { display: flex; gap: 2px; align-items: flex-end; flex-shrink: 0; height: 24px; color: #a8b9b7; }
     .team span { position: relative; width: 7px; height: 14px; background: currentColor; border-radius: 2px 2px 0 0; }
     .team span::before { content: ""; position: absolute; left: 1px; top: -6px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-    .difficulty { color: #d7b970; }
-    .difficulty img { flex-shrink: 0; width: 26px; height: 26px; object-fit: contain;
-      filter: sepia(1) saturate(4) hue-rotate(345deg) drop-shadow(0 0 3px #dfa33e); }
+    .difficulty { color: var(--difficulty-color, #a9beb7); font-weight: 600; text-shadow: 0 1px 2px #000; }
+    .difficulty-icon { flex: 0 0 26px; width: 26px; height: 26px;
+      background-color: currentColor; mask: var(--difficulty-icon) center / contain no-repeat; }
     .band { display: flex; align-items: center; justify-content: center; flex: 0 0 64px; width: 64px; height: 64px;
       border-radius: 50%; background: radial-gradient(circle, #28d6ad18, #28d6ad09 50%, transparent 72%); }
     .band-icon { display: block; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 0 8px #34d7bd8c); }
@@ -133,19 +133,13 @@
       width: 420px; margin: 16px auto 0; align-content: center; }
     .unit, .empty { position: relative; width: 76px; height: var(--unit-height); }
     .unit { border: 1px solid #909d98; background: #323b3b; box-shadow: 0 2px 5px #0008; }
-    .unit.promoted { border-color: #b79b57; }
     .unit::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
       background: linear-gradient(180deg, transparent 50%, #09161575); }
+    .unit.promoted { border-color: #e9c36a; background: linear-gradient(145deg, #d8ad50, #8a6429 63%, #b48939); }
+    /* Clip the sprite's bottom fade so the gold tint reaches the frame. */
+    .unit.promoted::after { background: #ffcf62;
+      mask: url('../images/garrison/operator/char_avatar_gold_gradient.png') center calc(100% + 4px) / 100% auto no-repeat; }
     .unit-avatar { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .operator-level { position: absolute; z-index: 3; top: 20px; left: -7px; width: 23px; height: 28px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-      border: 1px solid #56615c; border-radius: 12px; background: #101816; color: #f7fffa;
-      font-size: 14px; line-height: 14px; font-weight: 600; box-shadow: 0 1px 4px #0008; }
-    .promoted .operator-level { border-color: #a5955e; text-shadow: 0 0 4px #e9d59e; }
-    .operator-phase { position: relative; flex: 0 0 10px; width: 10px; height: 10px; }
-    .operator-phase img { position: absolute; width: 20px; height: 20px; top: 50%; left: 50%;
-      transform: translate(-50%, -50%); object-fit: contain; }
-    .operator-level-label { color: #91a39b; font-size: 8px; line-height: 10px; }
     .equipment-list { position: absolute; z-index: 2; bottom: calc(-1px - var(--equipment-overhang));
       left: 50%; width: 59px; transform: translateX(-50%);
       display: grid; grid-template-columns: repeat(2, 26px); gap: 7px; }
@@ -158,7 +152,7 @@
     .badge { position: absolute; z-index: 4; top: -4px; left: -7px; min-width: 23px; height: 23px;
       border: 1px solid currentColor; border-radius: 4px 4px 0 0; padding: 0 1px; background: #111a1b;
       font: 700 14px/21px Georgia, serif; text-align: center; text-shadow: 0 0 5px currentColor; }
-    /* The 37px artwork has a 7px transparent inset: align its visible edge with the level pill. */
+    /* The 37px artwork has a 7px transparent inset, like the text fallback's offset. */
     .level-icon { position: absolute; z-index: 4; top: -11px; left: -14px; width: 37px !important; height: 37px !important; object-fit: contain !important; }
     .level-1, .level-2 { color: #e6e8e5; }
     .level-3 { color: #20c7a6; }
@@ -270,16 +264,11 @@
       </div>
       <div class="squad" style="--unit-height: {{ record.unit_height }}px; --squad-row-gap: {{ record.squad_row_gap }}px; --equipment-overhang: {{ record.equipment_overhang }}px">
         {% for unit in record.squad %}
-        <div class="unit{% if unit.merge_level is not none and unit.merge_level >= 1 %} promoted{% endif %}" title="{{ unit.name }} · {{ unit.badge }} · Lv.{{ unit.char_level if unit.char_level is not none else '—' }}">
+        <div class="unit{% if unit.promoted %} promoted{% endif %}" title="{{ unit.name }} · {{ unit.badge }}{% if unit.promoted %} · 精锐化{% endif %}">
           <img class="unit-avatar" src="{{ unit.char_id | garrison_avatar_url if unit.char_id else placeholder }}" alt="{{ unit.name }}" data-fallback="{{ placeholder }}" onerror="this.onerror=null;this.src=this.dataset.fallback">
           {% if 1 <= unit.level <= 6 %}
           <img class="level-icon" src="../images/garrison/level/img_chess_level_{{ unit.level }}.png" alt="{{ unit.badge }}">
           {% else %}<span class="badge level-{{ unit.level }}">{{ unit.badge }}</span>{% endif %}
-          {% set operator_badge = unit.evolve_phase | garrison_operator_badge(unit.merge_level) %}
-          <div class="operator-level" title="干员等级 · {{ unit.char_level if unit.char_level is not none else '未知' }}">
-            {% if operator_badge %}<span class="operator-phase"><img src="{{ operator_badge }}" alt="精英 {{ unit.evolve_phase }}"></span>{% else %}<span class="operator-level-label">Lv</span>{% endif %}
-            <span class="operator-level-value">{{ unit.char_level if unit.char_level is not none else '—' }}</span>
-          </div>
           {% if unit.equips is none %}<span class="equipment-unknown">装备未知</span>
           {% elif unit.equips %}<div class="equipment-list">
             {% for equip in unit.equips %}
@@ -310,8 +299,8 @@
           <span>{{ record.mode }}</span>
         </div>
         <i class="sep"></i>
-        <div class="difficulty">
-          {% if record.difficulty_key %}<img src="../images/garrison/mode/mode_{{ record.difficulty_key }}_icon.png" alt="">{% endif %}
+        <div class="difficulty"{% if record.difficulty_key %} style="--difficulty-color: {{ record.difficulty_color }}; --difficulty-icon: url('../images/garrison/mode/mode_{{ record.difficulty_key }}_icon.png')"{% endif %}>
+          {% if record.difficulty_key %}<span class="difficulty-icon" aria-hidden="true"></span>{% endif %}
           <span>{{ record.difficulty }}</span>
         </div>
         <span class="record-index">#{{ record.index }}</span>
