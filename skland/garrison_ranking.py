@@ -1,0 +1,266 @@
+"""Rank the current season's role archives from a single SQLite snapshot."""
+from dataclasses import dataclass
+from enum import StrEnum
+from fractions import Fraction
+
+import aiosqlite
+
+from .garrison import format_garrison_duration, format_garrison_win_rate
+from .schemas.arknights.garrison import GARRISON_SEASON
+
+
+WIN_RATE_MIN_TROPHIES = 100
+STRATEGY_MIN_MATCHES = 10
+FAVORITE_STRATEGY_LIMIT = 3
+
+
+class GarrisonRankMetric(StrEnum):
+    TROPHIES = "trophies"
+    WIN_RATE = "winrate"
+    DURATION = "duration"
+    BOSS_KILLS = "boss"
+    HIDDEN_BOSS_KILLS = "hidden"
+
+    @property
+    def label(self) -> str:
+        return {
+            self.TROPHIES: "奖杯",
+            self.WIN_RATE: "胜率",
+            self.DURATION: "游戏时长",
+            self.BOSS_KILLS: "BOSS 击杀",
+            self.HIDDEN_BOSS_KILLS: "隐秘 BOSS 击杀",
+        }[self]
+
+
+@dataclass(frozen=True)
+class GarrisonGroupMember:
+    platform_id: str
+    group_id: str
+    nickname: str
+
+
+@dataclass(frozen=True)
+class GarrisonStrategyStats:
+    strategy_id: str
+    matches: int
+    wins: int
+
+    @property
+    def win_rate(self) -> str:
+        return format_garrison_win_rate(self.wins, self.matches, precise=True)
+
+
+@dataclass(frozen=True)
+class GarrisonRankRow:
+    rank: int
+    member_name: str
+    doctor_name: str
+    trophies: int | None
+    win_rate: str
+    duration: str
+    boss_kills: int
+    hidden_boss_kills: int
+    favorite_strategies: tuple[GarrisonStrategyStats, ...] = ()
+    strategy_stats: GarrisonStrategyStats | None = None
+
+
+@dataclass(frozen=True)
+class GarrisonRanking:
+    rows: list[GarrisonRankRow]
+    total: int
+    recorded_only: bool
+    personal: bool
+    pinned_row: GarrisonRankRow | None = None
+    metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES
+    overall: bool = False
+    strategy_id: str | None = None
+
+    @property
+    def title(self) -> str:
+        if self.overall:
+            return f"{self.metric.label}总榜"
+        if self.personal:
+            return "我的群排名" if self.metric == GarrisonRankMetric.TROPHIES else f"我的群{self.metric.label}排名"
+        return f"本群{self.metric.label}排行"
+
+
+async def _role_candidates(db: aiosqlite.Connection, owners: list[str] | None) -> list[aiosqlite.Row]:
+    batches = [None] if owners is None else [owners[i:i + 400] for i in range(0, len(owners), 400)]
+    candidates = []
+    for batch in batches:
+        scope = "" if batch is None else " AND c.owner_id IN (" + ",".join("?" for _ in batch) + ")"
+        candidates.extend(await (await db.execute(f"""
+            SELECT c.id,c.owner_id,c.nickname,COALESCE(d.character_id=c.id,0) AS preferred,
+                COALESCE(t.trophies, (SELECT json_extract(r.payload,'$.trophyAfter') FROM garrison_records r
+                    WHERE r.character_id=c.id AND r.season_id=?
+                    ORDER BY r.game_end_ts DESC,r.record_key DESC LIMIT 1)) AS trophies
+            FROM characters c LEFT JOIN character_defaults d ON d.owner_id=c.owner_id AND d.app_code=c.app_code
+            LEFT JOIN garrison_season_trophies t ON t.character_id=c.id AND t.season_id=?
+            WHERE c.app_code='arknights' AND c.is_available=1 AND (t.trophies>0 OR EXISTS (
+                SELECT 1 FROM garrison_records r WHERE r.character_id=c.id AND r.season_id=?
+            )) {scope}
+        """, (GARRISON_SEASON, GARRISON_SEASON, GARRISON_SEASON, *(batch or ())))).fetchall())
+    return candidates
+
+
+async def _rank_totals(db: aiosqlite.Connection, role_ids: list[int]) -> dict[int, aiosqlite.Row]:
+    totals = {}
+    for offset in range(0, len(role_ids), 400):
+        chunk = role_ids[offset:offset + 400]
+        places = ",".join("?" for _ in chunk)
+        rows = await (await db.execute(f"""
+            SELECT character_id, COUNT(record_key) AS matches,
+                SUM(CASE WHEN json_extract(payload,'$.completeState')=1 THEN 1 ELSE 0 END) AS wins,
+                CASE WHEN MIN(CASE WHEN start_ts>0 AND game_end_ts>=start_ts THEN 1 ELSE 0 END)=1
+                     THEN SUM(game_end_ts-start_ts) END AS seconds,
+                SUM((SELECT COUNT(*) FROM json_each(payload,'$.acBossInfo') b
+                     WHERE json_extract(b.value,'$.isKilled')=1)) AS boss_kills,
+                SUM((SELECT COUNT(*) FROM json_each(payload,'$.acBossInfo') b
+                     WHERE json_extract(b.value,'$.isKilled')=1 AND json_extract(b.value,'$.isHidden')=1))
+                     AS hidden_boss_kills
+            FROM (SELECT c.id AS character_id,r.record_key,r.game_end_ts,r.payload,
+                         json_extract(r.payload,'$.gameStartTs') AS start_ts
+                  FROM characters c LEFT JOIN garrison_records r ON r.character_id=c.id AND r.season_id=?
+                  WHERE c.id IN ({places}))
+            GROUP BY character_id
+        """, (GARRISON_SEASON, *chunk))).fetchall()
+        totals.update((row["character_id"], row) for row in rows)
+    return totals
+
+
+async def _rank_strategies(
+    db: aiosqlite.Connection, role_ids: list[int], strategy_id: str | None = None,
+) -> dict[int, list[GarrisonStrategyStats]]:
+    results = {}
+    band_filter = "band_id=?" if strategy_id is not None else "typeof(band_id)='text' AND trim(band_id)<>''"
+    band_params = (strategy_id,) if strategy_id is not None else ()
+    for offset in range(0, len(role_ids), 400):
+        chunk = role_ids[offset:offset + 400]
+        places = ",".join("?" for _ in chunk)
+        rows = await (await db.execute(f"""
+            SELECT character_id, band_id, COUNT(*) AS matches,
+                SUM(CASE WHEN outcome=1 THEN 1 ELSE 0 END) AS wins, MAX(game_end_ts) AS last_played
+            FROM (SELECT character_id, game_end_ts, json_extract(payload,'$.bandId') AS band_id,
+                         json_extract(payload,'$.completeState') AS outcome
+                  FROM garrison_records WHERE season_id=? AND character_id IN ({places}))
+            WHERE {band_filter}
+            GROUP BY character_id, band_id
+            ORDER BY character_id, matches DESC, last_played DESC, band_id
+        """, (GARRISON_SEASON, *chunk, *band_params))).fetchall()
+        for row in rows:
+            results.setdefault(row["character_id"], []).append(
+                GarrisonStrategyStats(row["band_id"], row["matches"], row["wins"]))
+    return results
+
+
+def _rank_score(metric: GarrisonRankMetric, totals: aiosqlite.Row) -> int | Fraction | None:
+    if not totals["matches"]:
+        return None
+    if metric == GarrisonRankMetric.WIN_RATE:
+        return Fraction(totals["wins"], totals["matches"])
+    if metric == GarrisonRankMetric.DURATION:
+        return totals["seconds"]
+    if metric == GarrisonRankMetric.BOSS_KILLS:
+        return totals["boss_kills"]
+    return totals["hidden_boss_kills"]
+
+
+@dataclass(frozen=True)
+class _ScoredRole:
+    role: aiosqlite.Row
+    score: int | Fraction
+
+    @property
+    def preference(self) -> tuple[int | Fraction, int, int]:
+        return self.score, self.role["preferred"], -self.role["id"]
+
+
+async def read_garrison_ranking(
+    db: aiosqlite.Connection, names: dict[str, str] | None, *,
+    limit: int = 10, personal_owner: str | None = None, pin_personal: bool = False,
+    metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, recorded_only: bool = False,
+    strategy_id: str | None = None,
+) -> GarrisonRanking:
+    """Rank the supplied group members, or all locally archived users when names is None."""
+    if not 1 <= limit <= 30:
+        raise ValueError("排行人数必须在 1–30 之间")
+    by_strategy = strategy_id is not None
+    metric = GarrisonRankMetric.WIN_RATE if by_strategy else GarrisonRankMetric(metric)
+    if not db.in_transaction:
+        await db.execute("BEGIN")
+    overall = names is None
+    roles = await _role_candidates(db, None if overall else list(names))
+    by_win_rate = metric == GarrisonRankMetric.WIN_RATE
+    if by_win_rate:
+        roles = [role for role in roles if role["trophies"] is not None and role["trophies"] >= WIN_RATE_MIN_TROPHIES]
+    # Cup and strategy rankings only need the combined statistics for visible rows.
+    by_cups = metric == GarrisonRankMetric.TROPHIES
+    role_ids = [role["id"] for role in roles]
+    needs_totals_to_rank = not (by_cups or by_strategy)
+    totals = await _rank_totals(db, role_ids) if needs_totals_to_rank else {}
+    target_stats = {}
+    if by_strategy:
+        strategies = await _rank_strategies(db, role_ids, strategy_id)
+        target_stats = {
+            role_id: stats[0] for role_id, stats in strategies.items()
+            if stats[0].matches >= STRATEGY_MIN_MATCHES
+        }
+    qq_keys = {}
+    if overall:
+        async with db.execute("SELECT owner_id,platform_id,union_key FROM garrison_qq_identities") as cursor:
+            async for item in cursor:
+                qq_keys[item["owner_id"]] = (item["platform_id"], item["union_key"])
+    requester = qq_keys.get(personal_owner, personal_owner)
+    best = {}
+    for role in roles:
+        if by_strategy:
+            stat = target_stats.get(role["id"])
+            if stat is None:
+                continue
+            value = Fraction(stat.wins, stat.matches)
+        else:
+            value = role["trophies"] if by_cups else _rank_score(metric, totals[role["id"]])
+        if value is None:
+            continue
+        owner = qq_keys.get(role["owner_id"], role["owner_id"])
+        candidate = _ScoredRole(role, value)
+        previous = best.get(owner)
+        if previous is None or candidate.preference > previous.preference:
+            best[owner] = candidate
+
+    ordered = sorted(best.items(), key=lambda item: (-item[1].score, item[1].role["id"]))
+    personal_only = personal_owner is not None and not pin_personal
+    selected = []
+    rank = 0
+    previous_value = None
+    for position, (owner, candidate) in enumerate(ordered, 1):
+        if candidate.score != previous_value:
+            rank = position
+            previous_value = candidate.score
+        is_owner = owner == requester
+        listed = is_owner if personal_only else position <= limit
+        if listed or (pin_personal and is_owner):
+            selected.append((rank, candidate.role, listed, is_owner))
+
+    visible_ids = [role["id"] for _, role, _, _ in selected]
+    if not needs_totals_to_rank:
+        totals = await _rank_totals(db, visible_ids)
+    favorites = await _rank_strategies(db, visible_ids)
+    rows = []
+    pinned_row = None
+    for rank, role, listed, is_owner in selected:
+        role_id = role["id"]
+        stats = totals[role_id]
+        row = GarrisonRankRow(
+            rank, "" if overall else names[role["owner_id"]], role["nickname"], role["trophies"],
+            format_garrison_win_rate(stats["wins"], stats["matches"], precise=by_win_rate),
+            format_garrison_duration(stats["seconds"]),
+            stats["boss_kills"], stats["hidden_boss_kills"],
+            tuple(favorites.get(role_id, ())[:FAVORITE_STRATEGY_LIMIT]),
+            target_stats.get(role_id),
+        )
+        if listed:
+            rows.append(row)
+        if pin_personal and is_owner:
+            pinned_row = row
+    return GarrisonRanking(rows, len(ordered), recorded_only, personal_only, pinned_row, metric, overall, strategy_id)

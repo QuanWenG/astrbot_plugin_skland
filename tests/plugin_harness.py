@@ -5,6 +5,7 @@ import shlex
 from collections.abc import AsyncGenerator
 from contextlib import suppress
 from datetime import datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -14,9 +15,16 @@ import pydantic
 from skland import cards
 from skland import config as paths
 from skland import service
+from skland.garrison_assets import resolve_garrison_strategy
 from skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT, sanity_details, format_sanity_time, recovered_data_error
 from skland.support_integration import import_support_after_login
-from skland.commands import take_role, take_option, validate_shortcut
+from skland.commands import (
+    GARRISON_EXACT_COMMANDS, match_garrison_command, parse_garrison_rank, take_option, take_role, validate_shortcut,
+)
+from skland.garrison_members import (
+    QqRosterDiagnostics, garrison_group_sender_id, garrison_member_names, garrison_sender_name, garrison_sender_union_openid,
+)
+from skland.garrison_ranking import GarrisonGroupMember
 from skland.exception import SklandError
 from skland.renderer import RenderError
 from skland.image_output import image_output, ImageDeliveryError
@@ -26,7 +34,7 @@ from skland.background import resolve_background, background_bytes
 from skland.box_pagination import parse_box_page_arguments
 from skland.recruitment_image import resolve_recruitment_image
 from skland.recruitment_ocr import recruitment_ocr
-from skland.qq_message import send_with_receipt, send_private_text
+from skland.qq_message import QQ_OFFICIAL_PLATFORMS, send_with_receipt, send_private_text
 from skland.interactions import wait_choice, react, send_images
 from skland.qrcode_card import fetch_user_avatar, render_qrcode_card
 from skland.schemas import Clue, RogueData

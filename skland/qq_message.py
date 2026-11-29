@@ -41,24 +41,27 @@ def _exception_code(exc):
     return None
 
 
-async def _qq_private_request(http, route, payload):
-    # botpy's response handler drops QQ's business error code when raising an
-    # HTTP error. Reuse its authenticated session but read the response here so
-    # "no friend relationship" and "user refused" can pause delivery reliably.
+async def qq_json_request(http, route, **kwargs):
+    """Read JSON from botpy's authenticated session before it drops business error codes."""
     check_session = getattr(http, "check_session", None)
     if not callable(check_session):
-        return await http.request(route, json=payload)
+        return None, await http.request(route, **kwargs)
     await check_session()
     route.is_sandbox = getattr(http, "is_sandbox", False)
     async with http._session.request(method=route.method, url=route.url,
-                                     headers=http._headers, json=payload) as response:
+                                     headers=http._headers, **kwargs) as response:
         try:
             result = await response.json(content_type=None)
         except (ValueError, TypeError):
-            raise _private_error(None) from None
-        if response.status not in {200, 201, 202}:
-            raise _private_error(result.get("code") if isinstance(result, dict) else None)
-        return result
+            result = None
+        return response.status, result
+
+
+async def _qq_private_request(http, route, payload):
+    status, result = await qq_json_request(http, route, json=payload)
+    if status not in {None, 200, 201, 202}:
+        raise _private_error(result.get("code") if isinstance(result, dict) else None)
+    return result
 
 
 async def send_private_text(context, private_umo: str, content: str) -> None:

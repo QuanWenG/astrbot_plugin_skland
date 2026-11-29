@@ -343,9 +343,11 @@ class SklandAPI:
                         raise RequestException("卫戍协议战绩响应解码失败") from exc
                 if not isinstance(data, dict) or "history" not in data:
                     raise RequestException("卫戍协议战绩响应缺少 history 数据")
+                career = data.get("career")
+                total_trophies = career.get("totalTrophyCnt") if isinstance(career, dict) else None
                 history = data["history"]
                 if history is None:
-                    return GarrisonHistory()
+                    return GarrisonHistory(total_trophies=total_trophies)
                 if not isinstance(history, dict):
                     raise RequestException("卫戍协议战绩 history 格式无效")
                 records = []
@@ -364,7 +366,7 @@ class SklandAPI:
                             records.append(record)
                         if key:
                             seen.add(key)
-                return GarrisonHistory.model_validate({"records": records})
+                return GarrisonHistory(records=records, total_trophies=total_trophies)
             except httpx.HTTPStatusError as exc:
                 raise RequestException(f"获取卫戍协议战绩失败（HTTP {exc.response.status_code}）") from exc
             except httpx.HTTPError as exc:
