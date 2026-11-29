@@ -1,6 +1,5 @@
 """Optional public integration; this module never imports the support plugin."""
 
-
 async def import_support_after_login(context, *, owner_id: str, group_umo: str,
                                      platform_id: str, group_id: str,
                                      group_name: str, member_nickname: str) -> str | dict | None:

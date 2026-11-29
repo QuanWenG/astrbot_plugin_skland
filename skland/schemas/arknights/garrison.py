@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 GARRISON_SEASON = "act3autochess"
 
 class GarrisonChessInfo(BaseModel):
+    id: str | None = None
+    goldenChessId: str | None = None
     charId: str = ""
     charName: str = ""
     chessLevel: int = 0
@@ -26,6 +28,14 @@ class GarrisonChess(BaseModel):
     @property
     def character_id(self) -> str:
         return self.charId or self.chessInfo.charId
+
+    @property
+    def is_promoted(self) -> bool:
+        chess_id = self.chessInfo.id or self.chessId
+        golden_id = self.chessInfo.goldenChessId
+        if chess_id and golden_id:
+            return chess_id == golden_id
+        return self.mergeLevel is not None and self.mergeLevel >= 1
 
 
 class GarrisonBond(BaseModel):
@@ -57,5 +67,6 @@ class GarrisonRecord(BaseModel):
 
 class GarrisonHistory(BaseModel):
     records: list[GarrisonRecord] = Field(default_factory=list)
+    total_trophies: int | None = Field(default=None, ge=0)
     is_archived: bool = False
     new_count: int = 0

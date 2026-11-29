@@ -16,7 +16,6 @@ from .filters import (
     garrison_avatar_url,
     garrison_portrait_url,
     garrison_equipment_icon,
-    garrison_operator_badge,
     garrison_band_icon,
     garrison_bond_icon,
     garrison_trophy_icon,
@@ -39,8 +38,11 @@ from .filters import (
     time_to_next_monday_4am,
 )
 from .models import Character
-from .garrison import BOND_COLUMNS, GRID_COLUMNS, IMAGE_WIDTH, MAX_IMAGE_HEIGHT, build_garrison_pages
-from .garrison_assets import resolve_band_resources, resolve_bond_resources, resolve_equipment_resources
+from .garrison import (
+    BOND_COLUMNS, GRID_COLUMNS, IMAGE_WIDTH, MAX_IMAGE_HEIGHT, build_garrison_pages, format_garrison_win_rate,
+)
+from .garrison_assets import read_band_resources, resolve_band_resources, resolve_bond_resources, resolve_equipment_resources
+from .garrison_ranking import GarrisonRanking
 from .schemas.arknights.garrison import GarrisonHistory
 from .renderer import template_to_pic
 from .recruitment import recruitment_sections
@@ -196,7 +198,6 @@ async def render_garrison_history(
                        "equipment_resources": equipment},
             filters={"garrison_avatar_url": garrison_avatar_url,
                      "garrison_portrait_url": garrison_portrait_url,
-                     "garrison_operator_badge": garrison_operator_badge,
                      "garrison_equipment_icon": lambda item_id: garrison_equipment_icon(item_id, equipment.get(item_id, {}).get("iconUrl", "")),
                      "garrison_trophy_icon": garrison_trophy_icon,
                      "garrison_decoration": garrison_decoration,
@@ -207,6 +208,43 @@ async def render_garrison_history(
             readiness="resources",
         ))
     return images
+
+
+async def render_garrison_ranking(board: GarrisonRanking) -> bytes:
+    width = 920 if board.strategy_id else 1040
+    if board.personal:
+        width = 680
+    rows = [board.pinned_row, *board.rows] if board.pinned_row else board.rows
+    strategy_ids = {stat.strategy_id for row in rows for stat in row.favorite_strategies}
+    if board.strategy_id:
+        strategy_ids.add(board.strategy_id)
+    avatar_placeholder = (RES_DIR / "images/garrison/operator_empty.svg").as_uri()
+    strategy_avatars = {
+        strategy_id: garrison_band_icon(strategy_id, local_only=True) or avatar_placeholder
+        for strategy_id in strategy_ids
+    }
+    strategy_names = {
+        strategy_id: name.strip()
+        for strategy_id, resource in read_band_resources().items()
+        if isinstance(name := resource.get("name"), str) and name.strip()
+    }
+    title = board.title
+    if board.strategy_id is not None:
+        if board.overall:
+            title = "策略胜率总榜"
+        elif board.personal:
+            title = "我的群策略胜率排名"
+        else:
+            title = "本群策略胜率排行"
+    return await template_to_pic(
+        template_path=str(TEMPLATES_DIR), template_name="garrison_ranking.html.jinja2",
+        templates={"board": board, "width": width, "title": title, "strategy_names": strategy_names,
+                   "strategy_avatars": strategy_avatars, "avatar_placeholder": avatar_placeholder},
+        filters={"garrison_decoration": garrison_decoration, "garrison_trophy_icon": garrison_trophy_icon,
+                 "garrison_win_rate": format_garrison_win_rate},
+        pages={"viewport": {"width": width, "height": 1}}, device_scale_factor=1.5,
+        readiness="resources", screenshot_timeout=config.render_timeout,
+    )
 
 
 async def render_rogue_info(

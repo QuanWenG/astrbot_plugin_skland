@@ -4,6 +4,7 @@ from pathlib import Path
 from collections.abc import AsyncGenerator
 from contextlib import suppress
 from datetime import datetime, timedelta
+from hashlib import sha256
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent, MessageChain, filter
@@ -25,22 +26,34 @@ from .skland.cards import (
     render_rogue_card,
     render_rogue_info,
     render_garrison_history,
+    render_garrison_ranking,
 )
 from .skland.box_pagination import parse_box_page_arguments
 from .skland.config import RES_DIR, configure_paths
 from .skland.config import config as runtime_config
 from .skland.exception import SklandError
 from .skland.gacha import group_arknights_records, group_endfield_records
+from .skland.garrison_assets import resolve_garrison_strategy
+from .skland.garrison_members import (
+    QqRosterDiagnostics,
+    garrison_group_sender_id,
+    garrison_member_names,
+    garrison_sender_name,
+    garrison_sender_union_openid,
+)
+from .skland.garrison_ranking import GarrisonGroupMember
 from .skland.renderer import RenderError, renderer
 from .skland.image_output import ImageDeliveryError, image_output
 from .skland.operator_snapshot import build_operator_snapshot
 from .skland.resourcesync import game_data, sync_images
 from .skland.qrcode_card import fetch_user_avatar, render_qrcode_card
-from .skland.qq_message import send_with_receipt, send_private_text
+from .skland.qq_message import QQ_OFFICIAL_PLATFORMS, send_with_receipt, send_private_text
 from .skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT, sanity_details, format_sanity_time, recovered_data_error
 from .skland.service import ARKNIGHTS, ENDFIELD, SklandService
 from .skland.background import resolve_background, background_bytes
-from .skland.commands import take_role, take_option, validate_shortcut
+from .skland.commands import (
+    GARRISON_EXACT_COMMANDS, match_garrison_command, parse_garrison_rank, take_option, take_role, validate_shortcut,
+)
 from .skland.recruitment_image import resolve_recruitment_image
 from .skland.recruitment_ocr import recruitment_ocr
 from .skland.interactions import wait_choice, react, send_images
@@ -49,7 +62,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.7.35"
+PLUGIN_VERSION = "2.7.51"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -60,13 +73,19 @@ HELP = """森空岛助手（sk / skland）
 签到：明日方舟签到｜签到详情｜终末地签到｜终末地签到详情
 肉鸽：树海/界园/萨卡兹/萨米/水月/傀影肉鸽｜战绩详情 <序号> [-f]
 卫戍协议：卫戍协议 [-r 角色序号]｜/sk garrison [-r 角色序号]（赛季统计、最近 20 条，每行 4 个）
+群榜：卫戍协议排行 [1–30 或 我] [指标]｜/sk garrison rank [人数或 --me] [--by 指标]
+总榜：卫戍协议总榜 [指标]｜/sk garrison rank --global [--by 指标]（前 10 名及自己）
+排行指标：奖杯（默认）、胜率（100 杯起）、游戏时长、BOSS击杀、隐秘BOSS击杀
+策略胜率榜：群榜或总榜加「策略 <策略名、发起干员名或策略 ID>」（100 杯及 10 场起）
+卫戍拼音：/weishuxieyi｜/weishuxieyipaihang｜/weishuxieyizongbang，支持同音字
+排行更新：自动刷新本群已绑定成员的战绩，冷却 24 小时，随时可查榜
 抽卡：方舟抽卡记录 [-b 起始] [-l 结束]｜导入抽卡记录 <URL>
       终末地抽卡记录 [-b 起始] [-l 结束]（自动更新，可用负数切片）
 战争回响：/sk efwar [-s 赛季] [-w 轮换] [-r 角色]（负数赛季回溯）
 其他：/sk clue｜/sk background（支持引用查询图片）｜资源更新｜/sk help｜/sk version（部署检查）
 干员：方舟干员 [@用户] [筛选词...]｜/sk box [筛选词] [页码]
 公招：公招识别 [TAG...] [--all] [-r 序号]｜/sk recruit（附带或引用截图；默认高价值组合）
-管理员：全体签到｜全体签到详情｜终末地全体签到｜全体角色更新
+管理员：全体签到｜全体签到详情｜终末地全体签到｜全体角色更新｜卫戍协议强制刷新
 动态快捷指令：/sk shortcut add <名称> <子命令及参数>｜list｜remove <名称>"""
 
 BUILTIN_COMMANDS = {
@@ -77,7 +96,7 @@ BUILTIN_COMMANDS = {
     "森空岛绑定", "扫码绑定", "扫码登录", "森空岛解绑", "明日方舟签到", "签到详情", "全体签到", "全体签到详情",
     "终末地签到", "终末地签到详情", "终末地全体签到", "终末地全体签到详情", "角色更新", "全体角色更新", "资源更新",
     "方舟抽卡记录", "导入抽卡记录", "终末地抽卡记录", "终末地抽卡更新", "ef", "zmd", "战绩详情", "方舟干员", "收藏战绩详情",
-    "树海肉鸽", "界园肉鸽", "萨卡兹肉鸽", "萨米肉鸽", "水月肉鸽", "傀影肉鸽", "战争回响", "卫戍协议", "森空岛角色", "切换方舟角色", "切换终末地角色", "线索",
+    "树海肉鸽", "界园肉鸽", "萨卡兹肉鸽", "萨米肉鸽", "水月肉鸽", "傀影肉鸽", "战争回响", "卫戍协议", "卫戍协议排行", "卫戍协议排名", "卫戍协议总榜", "卫戍协议强制刷新", "森空岛角色", "切换方舟角色", "切换终末地角色", "线索",
 }
 
 
@@ -418,7 +437,33 @@ class SklandPlugin(Star):
 
     @filter.command("卫戍协议")
     async def shortcut_garrison(self, event: AstrMessageEvent, args: GreedyStr):
-        async for result in self._run(event, ["garrison", *shlex.split(str(args))]):
+        match = match_garrison_command(f"卫戍协议 {args}")
+        assert match is not None
+        async for result in self._run_garrison_entry(event, *match):
+            yield result
+
+    @filter.command("卫戍协议排行", alias={"卫戍协议排名"})
+    async def shortcut_garrison_rank(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, ("garrison", "rank"), str(args)):
+            yield result
+
+    @filter.command("卫戍协议总榜")
+    async def shortcut_garrison_total(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, ("garrison", "rank", "--global"), str(args)):
+            yield result
+
+    @filter.command("卫戍协议强制刷新")
+    async def shortcut_garrison_refresh(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, ("garrison", "rank", "--force"), str(args)):
+            yield result
+
+    async def _run_garrison_entry(self, event, command: tuple[str, ...], args: str):
+        try:
+            options = shlex.split(args)
+        except ValueError:
+            yield event.plain_result("卫戍指令参数格式无效，请检查引号和转义。")
+            return
+        async for result in self._run(event, [*command, *options]):
             yield result
 
     @filter.command("background")
@@ -433,10 +478,19 @@ class SklandPlugin(Star):
 
     @filter.event_message_type(filter.EventMessageType.ALL)
     async def dynamic_shortcut(self, event: AstrMessageEvent):
+        await self._remember_garrison_sender(event)
         if not event.is_at_or_wake_command:
             return
+        message = event.get_message_str().strip()
+        if not message or message.split(maxsplit=1)[0] in GARRISON_EXACT_COMMANDS:
+            return
+        if match := match_garrison_command(message):
+            async for result in self._run_garrison_entry(event, *match):
+                yield result
+            event.stop_event()
+            return
         try:
-            argv = shlex.split(event.get_message_str().strip())
+            argv = shlex.split(message)
         except ValueError:
             return
         if argv and argv[0] in self._shortcuts and argv[0] not in BUILTIN_COMMANDS:
@@ -449,12 +503,14 @@ class SklandPlugin(Star):
     async def _run(self, event: AstrMessageEvent, argv: list[str]) -> AsyncGenerator:
         owner_id = self._owner_id(event)
         try:
+            await self._remember_garrison_sender(event)
             if not event.get_group_id():
                 async with self._sanity_monitor.owner_lock(owner_id):
                     await self.store.remember_private_session(owner_id, str(event.unified_msg_origin))
             command = argv[0].lower() if argv else "card"
             role_index = None
-            if command in {"card", "efcard", "rogue", "garrison", "box", "recruit", "gacha", "efgacha", "efwar", "import", "clue", "rginfo", "arksign", "efsign"}:
+            rank_query = command == "garrison" and argv[1:2] == ["rank"]
+            if not rank_query and command in {"card", "efcard", "rogue", "garrison", "box", "recruit", "gacha", "efgacha", "efwar", "import", "clue", "rginfo", "arksign", "efsign"}:
                 role_index, remainder = take_role(argv[1:])
                 argv = [command, *remainder]
             await react(event, "processing")
@@ -475,6 +531,7 @@ class SklandPlugin(Star):
                     else:
                         saved = await self._qrcode_login(event, owner_id)
                 if saved:
+                    await self._remember_garrison_sender(event)
                     await self._import_support_after_login(event, owner_id)
             elif command == "unbind":
                 async with self.service.bindings.exclusive(owner_id):
@@ -512,10 +569,18 @@ class SklandPlugin(Star):
                 background = await resolve_background(topic=data.topic)
                 await self._send_context_image(event, await render_rogue_card(data, background, server_name=char.display_server), "rogue",
                     {"rogue": {"data": data.model_dump(mode="json"), "role_id": char.id}, "background": {"uri": background}})
+            elif rank_query:
+                notice = await self._garrison_rank_command(event, owner_id, argv[2:])
+                if notice:
+                    yield event.plain_result(notice)
             elif command == "garrison":
                 if len(argv) != 1:
                     raise ValueError("用法：卫戍协议 [-r 角色序号] 或 /sk garrison [-r 角色序号]")
-                char, history = await self.service.garrison_history(owner_id, role_index)
+                group_id = str(event.get_group_id() or "").strip()
+                group = None
+                if group_id and garrison_group_sender_id(event):
+                    group = GarrisonGroupMember(str(event.get_platform_id()), group_id, garrison_sender_name(event))
+                char, history = await self.service.garrison_history(owner_id, role_index, group=group)
                 render_options = ({"max_height": runtime_config.qq_image_max_side}
                                   if event.get_platform_name() == "qq_official" else {})
                 await send_images(event, await render_garrison_history(history, char.nickname, **render_options),
@@ -655,6 +720,95 @@ class SklandPlugin(Star):
         except Exception as exc:
             logger.exception("Skland command failed")
             yield event.plain_result(f"森空岛请求失败：{type(exc).__name__}: {exc}")
+
+    async def _remember_garrison_sender(self, event):
+        if event.get_platform_name() not in QQ_OFFICIAL_PLATFORMS:
+            return
+        platform_id = str(event.get_platform_id())
+        group_id = str(event.get_group_id() or "").strip()
+        sender = str(event.get_sender_id() or "").strip()
+        if not platform_id or not sender or (group_id and not garrison_group_sender_id(event)):
+            return
+        try:
+            if identity := garrison_sender_union_openid(event):
+                await self.store.remember_garrison_qq_identity(platform_id, f"{platform_id}:{sender}", identity)
+        except Exception as exc:
+            logger.warning("记录 QQ 绑定身份失败：%s", type(exc).__name__)
+
+    async def _garrison_rank_command(self, event, owner_id, args):
+        query = parse_garrison_rank(args)
+        strategy_id = resolve_garrison_strategy(query.strategy) if query.strategy is not None else None
+        if query.overall:
+            sender = str(event.get_sender_id() or "").strip()
+            if sender and (identity := garrison_sender_union_openid(event)):
+                platform_id = str(event.get_platform_id())
+                aliases = await self.store.garrison_qq_aliases(platform_id, {sender: identity})
+                if sender in aliases:
+                    owner_id = f"{platform_id}:{aliases[sender]}"
+            board = await self.store.garrison_total_ranking(owner_id, query.metric, strategy_id=strategy_id)
+            title = "卫戍协议总榜"
+            empty = "卫戍协议总榜暂无符合条件的该策略战绩。" if strategy_id else "卫戍协议总榜暂无可排名的战绩。"
+        else:
+            board = await self._garrison_group_rank(event, owner_id, query, strategy_id=strategy_id)
+            title = "卫戍协议排行"
+            empty = "你在本群暂未入榜。" if query.personal else "本群暂无可排名的卫戍战绩。"
+            if strategy_id and not query.personal:
+                empty = "本群暂无符合条件的该策略战绩。"
+        if not board.rows:
+            return empty
+        await send_images(event, [await render_garrison_ranking(board)], prepare=image_output.prepare, title=title)
+        return None
+
+    async def _garrison_group_rank(self, event, owner_id, query, *, strategy_id: str | None = None):
+        platform_id, group_id = str(event.get_platform_id()), str(event.get_group_id() or "").strip()
+        if not group_id:
+            raise ValueError("请在群聊中使用卫戍协议排行")
+        if query.force:
+            self._require_admin(event)
+        platform = event.get_platform_name()
+        diagnostics = QqRosterDiagnostics() if platform in QQ_OFFICIAL_PLATFORMS else None
+        identities = {}
+        members = await garrison_member_names(event, union_ids=identities, diagnostics=diagnostics)
+        complete_roster = members is not None
+        refresh = complete_roster or query.force
+        sender = garrison_group_sender_id(event)
+        recorded_only = False
+        if members is None:
+            members = {}
+            if diagnostics is not None and sender:
+                members = await self.store.garrison_group_query_members(platform_id, group_id)
+                diagnostics.source = "本群卫戍查询记录"
+                recorded_only = refresh = True
+            elif sender:
+                members[sender] = garrison_sender_name(event)
+        if sender in members and (identity := garrison_sender_union_openid(event)):
+            identities[sender] = identity
+        candidate_count = len(members)
+        identities = {member: identities[member] for member in members if member in identities}
+        aliases = await self.store.garrison_qq_aliases(platform_id, identities)
+        if aliases:
+            members = dict(members)
+            for member, bound_id in aliases.items():
+                members.setdefault(bound_id, members.pop(member))
+            if sender in aliases:
+                owner_id = f"{platform_id}:{aliases[sender]}"
+        if diagnostics is not None:
+            group_key = sha256(f"{platform_id}:{group_id}".encode()).hexdigest()[:12]
+            try:
+                bound_count = await self.store.count_garrison_bound_members(platform_id, members)
+            except Exception as exc:
+                bound_count = f"统计失败({type(exc).__name__})"
+            source = diagnostics.source or ("完整名单" if complete_roster else "无名单")
+            logger.info("[卫戍群榜] 群=%s 平台=%s 名单来源=%s QQ名单请求=%s 完整页=%d 名单成员=%d "
+                        "候选成员=%d 跨群标识=%d 跨群匹配=%d 方舟绑定=%s",
+                        group_key, platform, source, diagnostics.list_result, diagnostics.pages,
+                        diagnostics.listed_members, candidate_count, len(identities), len(aliases), bound_count)
+        board = await self.service.group_garrison_ranking(platform_id, group_id, members,
+            limit=query.limit, requester=owner_id, personal=query.personal, force=query.force, refresh=refresh,
+            metric=query.metric, recorded_only=recorded_only, strategy_id=strategy_id)
+        if diagnostics is not None:
+            logger.info("[卫戍群榜] 群=%s 指标=%s 入榜=%d 榜单条目=%d", group_key, query.metric, board.total, len(board.rows))
+        return board
 
     async def _card_result(self, event, owner_id, command, args, *, role_index=None):
         game = ARKNIGHTS if command == "card" else ENDFIELD

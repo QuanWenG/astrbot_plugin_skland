@@ -14,7 +14,11 @@ from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
 
 
-SOURCE = "https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/cn/assets/dyn/ui/autochess/[uc]autochesscommon/"
+SOURCE = "https://raw.githubusercontent.com/ArknightsAssets/ArknightsAssets2/cn/assets/dyn/ui/autochess/"
+COMMON = "[uc]autochesscommon/"
+PROMOTED_AVATAR_GRADIENT = (
+    "[uc]autochessbattle/playerdetail/autochess_player_detail_chess_item/char_avatar_gold_gradient.png"
+)
 ROOT = Path(__file__).resolve().parents[1] / "skland/resources/images/garrison"
 RESOURCE_URL = "https://zonai.skland.com/api/v1/game/garrison/guide/resource?seasonId=act3autochess"
 FILES = [
@@ -102,11 +106,14 @@ FILES = [
     "chess/common_chess_level/img_chess_level_4.png",
     "chess/common_chess_level/img_chess_level_5.png",
     "chess/common_chess_level/img_chess_level_6.png",
+    PROMOTED_AVATAR_GRADIENT,
 ]
 
 
 def fetch(path: str) -> None:
-    if path.startswith("arts/bandicon/icon_"):
+    if path == PROMOTED_AVATAR_GRADIENT:
+        name = "operator/" + Path(path).name
+    elif path.startswith("arts/bandicon/icon_"):
         name = "band/band_" + Path(path).stem.removeprefix("icon_") + ".png"
     elif path.startswith("arts/modeicon/"):
         name = "mode/" + Path(path).name
@@ -114,7 +121,8 @@ def fetch(path: str) -> None:
         name = "level/" + Path(path).name
     target = ROOT / name
     target.parent.mkdir(parents=True, exist_ok=True)
-    url = SOURCE + quote(path, safe="/")
+    source_path = path if path == PROMOTED_AVATAR_GRADIENT else COMMON + path
+    url = SOURCE + quote(source_path, safe="/")
     with urlopen(url, timeout=30) as response:
         content = response.read()
     if not content.startswith(bytes([137, 80, 78, 71, 13, 10, 26, 10])):

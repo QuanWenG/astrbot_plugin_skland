@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, TypeVar
+from weakref import WeakValueDictionary
 
 import httpx
 from pydantic import TypeAdapter
@@ -28,6 +29,7 @@ from .store import SklandStore
 from .binding import AccountBindings, roles_from_apps
 from .schemas import WarEchoesView, EfGachaView
 from .gacha import group_endfield_records
+from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric
 from .raw_roster import project_card
 from .recruitment import RecruitmentPoolCache, box_potentials, calculate_recruitment, normalize_tags
 from .schemas.arknights.recruitment import RecruitmentSnapshot, RecruitmentView
@@ -66,6 +68,9 @@ class SklandService:
         self.store = store
         self.bindings = AccountBindings(store)
         self._recruitment_cache = RecruitmentPoolCache()
+        self._garrison_group_locks = WeakValueDictionary()
+        self._garrison_owner_locks = WeakValueDictionary()
+        self._garrison_refresh_slots = asyncio.Semaphore(2)
 
     async def recruitment_pool(self) -> RecruitmentSnapshot:
         return await self._recruitment_cache.get(SklandAPI.get_recruitment_pool)
@@ -453,13 +458,59 @@ class SklandService:
         return TypeAdapter(RogueData).validate_python(payload)
 
     async def garrison_history(
-        self, owner_id: str, identity: int | None = None
+        self, owner_id: str, identity: int | None = None, *, group: GarrisonGroupMember | None = None,
     ) -> tuple[Character, GarrisonHistory]:
-        char = await self.require_character(owner_id, ARKNIGHTS, identity)
-        account = await self.require_account(owner_id, char.account_id)
-        history = await self._with_refresh(account, lambda cred: SklandAPI.garrison_history(cred, char.uid))
-        history = await self.store.merge_garrison_history(owner_id, char.id, history)
-        return char, history
+        lock = self._garrison_owner_locks.setdefault(owner_id, asyncio.Lock())
+        async with lock:
+            char = await self.require_character(owner_id, ARKNIGHTS, identity)
+            account = await self.require_account(owner_id, char.account_id)
+            return char, await self._sync_garrison_role(char, account, group=group)
+
+    async def _sync_garrison_role(
+        self, role: Character, account: Account, *, group: GarrisonGroupMember | None = None,
+        refresh_scope: tuple[str, str] | None = None,
+    ) -> GarrisonHistory:
+        history = await self._with_refresh(account, lambda cred: SklandAPI.garrison_history(cred, role.uid))
+        return await self.store.merge_garrison_history(role.owner_id, role.id, history, group=group, refresh_scope=refresh_scope)
+
+    async def _refresh_garrison_owner(self, platform_id: str, group_id: str, owner_id: str) -> None:
+        lock = self._garrison_owner_locks.setdefault(owner_id, asyncio.Lock())
+        async with lock, self._garrison_refresh_slots:
+            for role in await self.store.get_characters(owner_id, ARKNIGHTS):
+                account = await self.store.garrison_refresh_account(platform_id, group_id, role)
+                if account is None:
+                    continue
+                try:
+                    await asyncio.wait_for(
+                        self._sync_garrison_role(role, account, refresh_scope=(platform_id, group_id)), timeout=180,
+                    )
+                except Exception as exc:
+                    logger.warning("卫戍排行单个角色刷新失败，保留已有档案：%s", type(exc).__name__)
+
+    async def group_garrison_ranking(
+        self, platform_id: str, group_id: str, members: dict[str, str] | None, *, limit: int, requester: str, personal: bool,
+        force: bool = False, refresh: bool = True, metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES,
+        recorded_only: bool = False, strategy_id: str | None = None,
+    ) -> GarrisonRanking:
+        if not platform_id or not group_id:
+            raise ValueError("请在群聊中使用卫戍协议排行")
+        if not 1 <= limit <= 30:
+            raise ValueError("排行人数必须在 1–30 之间")
+        lock = self._garrison_group_locks.setdefault((platform_id, group_id), asyncio.Lock())
+        async with lock:
+            owners = await self.store.claim_garrison_refresh(platform_id, group_id, members,
+                force=force, recorded_only=recorded_only) if refresh else []
+            tasks = [asyncio.create_task(self._refresh_garrison_owner(platform_id, group_id, owner)) for owner in owners]
+            try:
+                await asyncio.gather(*tasks)
+            finally:
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+            return await self.store.garrison_ranking(platform_id, group_id, members,
+                limit=limit, personal_owner=requester, pin_personal=not personal, metric=metric,
+                recorded_only=recorded_only, strategy_id=strategy_id)
 
     async def arknights_gacha(
         self, owner_id: str, identity: int | None = None

@@ -145,6 +145,19 @@ async def test_import_failure_does_not_undo_login_or_expose_exception(plugin):
     assert "sensitive-token" not in messages
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("platform", ["qq_official", "qq_official_webhook"])
+async def test_official_group_binding_does_not_count_as_a_personal_garrison_query(plugin, platform):
+    obj, ns = plugin
+    await prepare_login(obj, ns)
+    await run(obj, Event(group="B", name=platform), ["bind", "x" * 32])
+    assert await obj.store.list_accounts("bot:u")
+    assert await obj.store.claim_garrison_refresh("bot", "B", None) == []
+    assert await obj.store.garrison_group_query_members("bot", "B") == {}
+    async with obj.store.connection() as db:
+        assert (await (await db.execute("SELECT COUNT(*) FROM garrison_records")).fetchone())[0] == 0
+
+
 
 @pytest.mark.asyncio
 async def test_private_login_never_calls_optional_plugin(plugin):

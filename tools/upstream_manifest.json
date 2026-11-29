@@ -22,11 +22,11 @@
     "skland/filters.py": "5a7a1166e34753a8bce969362db279f57ad2d9ab46b74e1bda13dcfdbf9b4228",
     "skland/gacha.py": "77a6d841fee6402512c18734ae6d3f165d46215ac9dcbf89ee49159ee662e2bc",
     "skland/image_cache.py": "75065a654f45caadace183f85f6f8843ce3917a800fceb90eb055638188a7530",
-    "skland/image_output.py": "7dc3a8a062f0148dea8beda399807b254ab83eff8daee85c0feb36346384a2f0",
+    "skland/image_output.py": "a5d17a20fc46c1ede85a1df7c434eada5e97c92f3e52679b312ec162775ca02a",
     "skland/interactions.py": "6b8d96b5b172aec059b538a2ec04d922fda906264757ef012d8252884454b52c",
     "skland/models.py": "56dbab86ad798757c1346b65255aa1b0594dcc07eae77a9110d4861fa4a8e286",
     "skland/operator_snapshot.py": "2b538ccf7dbbc452935e78c56cc8c2cbbc40c6571376cf1e0a2451511d2a258c",
-    "skland/qq_message.py": "80b09fee5d318d6a2e91ebfc379b258f09d6b1cb54c9a750116c518bb6ad9e99",
+    "skland/qq_message.py": "31e63b44455afa6ee22373e4d6235bfd19a406fec03c80f9e83bb61452cdb52b",
     "skland/qrcode_card.py": "44f5f739bafd566e9d7ef3004e7301cc298ebfa867c6c290ddb7c3f507647cd4",
     "skland/render.py": "26e42830c776bf60a80584af413d79ffa6bbd9699da1d0c611aaf11eb1f3a253",
     "skland/renderer.py": "e642cfe3b3d74b6f4058b24d9116ea418c2997ff70b34cf08d9ef49084ae47ce",
@@ -102,8 +102,11 @@
     "skland/schemas/sign.py": "4a6785ea5883d9cd857070b4b0cf8dc90adf96b974774b5757b3a63eebc28e63",
     "skland/service.py": "1d6ea7e040bf6b9f1b557dd8e983533c3ed48be549083a421609c44b860a5381",
     "skland/store.py": "16b1906c70a0ec8ad4fc050f6abeb24be5a20981b7d4ff70ed03d5569ca36ad1",
-    "skland/support_integration.py": "e9f81ba263c3012203cf4ff039317c565ac8dc419c903a5eb23f677892edd440",
-    "skland/raw_roster.py": "9d2ea9cb87756ce3098f284b13a30f32c1900eddc25de4902ae1754dc8193a37"
+    "skland/support_integration.py": "a6731887585c258f614a33b4dd4a5e0b145d9b23957fee9e4c37b4a14c4008ad",
+    "skland/raw_roster.py": "9d2ea9cb87756ce3098f284b13a30f32c1900eddc25de4902ae1754dc8193a37",
+    "skland/garrison_members.py": "eea402f09e25dc864afdcae4959201c246cab9f24a1ee176119d4b84ff228d2b",
+    "skland/garrison_ranking.py": "f57501c8a049679b56fac9dada23d1ae7f93199bcdce944639c530f979a17b9c",
+    "skland/resources/templates/garrison_ranking.html.jinja2": "b2bcb0469e51153bc752eb344a9792782e82ecfc8af074bc55b22efaf1ff6d86"
   },
   "assets": {
     "skland/resources/fonts": {

@@ -10,11 +10,13 @@ from pathlib import Path
 
 import aiosqlite
 
+from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric, read_garrison_ranking
 from .models import Account, Character, GachaRecord, SanitySubscription
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 12
+GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 DDL = (
     """CREATE TABLE accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL,
     access_token TEXT, cred TEXT NOT NULL, cred_token TEXT NOT NULL, user_id TEXT, UNIQUE(owner_id,user_id))""",
@@ -62,6 +64,39 @@ GARRISON_DDL = (
     game_end_ts INTEGER NOT NULL, first_seen INTEGER NOT NULL, updated_at INTEGER NOT NULL,
     PRIMARY KEY(character_id,season_id,record_key))""",
 )
+
+
+GARRISON_RANK_DDL = (
+    """CREATE TABLE garrison_group_members (
+    platform_id TEXT NOT NULL, group_id TEXT NOT NULL, owner_id TEXT NOT NULL, nickname TEXT NOT NULL,
+    PRIMARY KEY(platform_id,group_id,owner_id))""",
+    "CREATE INDEX garrison_latest ON garrison_records(character_id,season_id,game_end_ts DESC,record_key DESC)",
+    "CREATE INDEX garrison_owners ON characters(owner_id,app_code,is_available)",
+)
+
+
+GARRISON_REFRESH_DDL = (
+    """CREATE TABLE garrison_refresh_windows (
+    platform_id TEXT NOT NULL, group_id TEXT NOT NULL, season_id TEXT NOT NULL, next_refresh_at INTEGER NOT NULL,
+    PRIMARY KEY(platform_id,group_id,season_id))""",
+)
+
+
+GARRISON_QQ_IDENTITY_DDL = (
+    """CREATE TABLE garrison_qq_identities (
+    platform_id TEXT NOT NULL, owner_id TEXT NOT NULL, union_key TEXT NOT NULL,
+    PRIMARY KEY(platform_id,owner_id))""",
+    "CREATE INDEX garrison_qq_union_key ON garrison_qq_identities(platform_id,union_key)",
+)
+
+GARRISON_GROUP_QUERY_DDL = """CREATE TABLE garrison_group_queries (
+    platform_id TEXT NOT NULL, group_id TEXT NOT NULL, owner_id TEXT NOT NULL, nickname TEXT NOT NULL,
+    PRIMARY KEY(platform_id,group_id,owner_id))"""
+
+GARRISON_SEASON_TROPHIES_DDL = """CREATE TABLE garrison_season_trophies (
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    season_id TEXT NOT NULL, trophies INTEGER NOT NULL CHECK(trophies>=0),
+    PRIMARY KEY(character_id,season_id))"""
 
 
 def _merge_garrison_record(previous: dict | None, incoming: dict) -> dict:
@@ -114,7 +149,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -144,11 +179,52 @@ class SklandStore:
                     await self._migrate(db, old)
             if version in (0, 3, 4):
                 await self._upgrade_subscriptions(db)
-            for statement in GARRISON_DDL:
-                await db.execute(statement)
+            if version < 6:
+                for statement in GARRISON_DDL:
+                    await db.execute(statement)
+            if version < 7:
+                for statement in GARRISON_RANK_DDL:
+                    await db.execute(statement)
+            if version < 8:
+                for statement in GARRISON_REFRESH_DDL:
+                    await db.execute(statement)
+            if version < 9:
+                await db.execute("DROP TABLE IF EXISTS garrison_refresh_grants")
+            if version < 10:
+                for statement in GARRISON_QQ_IDENTITY_DDL:
+                    await db.execute(statement)
+            if version < 11:
+                await db.execute(GARRISON_GROUP_QUERY_DDL)
+                if version in (7, 8):
+                    await db.execute("""INSERT INTO garrison_group_queries
+                        SELECT platform_id,group_id,owner_id,nickname FROM garrison_group_members""")
+                elif version >= 9:
+                    await self._restore_garrison_group_queries(db)
+            await db.execute(GARRISON_SEASON_TROPHIES_DDL)
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
+
+    async def _restore_garrison_group_queries(self, db) -> None:
+        """Recover personal-query entries from the latest backup before rosters were mixed in."""
+        backups = [path for target in (8, 9, 10)
+                   for path in self.path.parent.glob(f"{self.path.name}.pre-v{target}-*.bak")]
+        for path in sorted(backups, key=lambda path: path.name.rsplit("-", 1)[1], reverse=True):
+            try:
+                async with aiosqlite.connect(path.absolute().as_uri() + "?mode=ro", uri=True) as backup:
+                    version = (await (await backup.execute("PRAGMA user_version")).fetchone())[0]
+                    if version not in (7, 8):
+                        continue
+                    rows = await (await backup.execute("""SELECT m.platform_id,m.group_id,m.owner_id,m.nickname,a.id,a.user_id
+                        FROM garrison_group_members m JOIN accounts a ON a.owner_id=m.owner_id""")).fetchall()
+            except aiosqlite.Error as exc:
+                logger.warning("读取旧版卫戍查询记录备份失败：%s", type(exc).__name__)
+                continue
+            await db.executemany("""INSERT OR IGNORE INTO garrison_group_queries
+                SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM accounts WHERE id=? AND owner_id=? AND user_id IS ?)""",
+                [(platform, group, owner, name, account_id, owner, user_id)
+                 for platform, group, owner, name, account_id, user_id in rows])
+            return
 
     async def _upgrade_subscriptions(self, db) -> None:
         await db.execute("DROP TABLE IF EXISTS credential_groups")
@@ -331,6 +407,9 @@ class SklandStore:
             await db.execute("DELETE FROM rogue_cache WHERE owner_id=?", (owner_id,))
             if not await (await db.execute("SELECT 1 FROM accounts WHERE owner_id=?", (owner_id,))).fetchone():
                 await db.execute("DELETE FROM unresolved_records WHERE owner_id=?", (owner_id,))
+                await db.execute("DELETE FROM garrison_group_members WHERE owner_id=?", (owner_id,))
+                await db.execute("DELETE FROM garrison_group_queries WHERE owner_id=?", (owner_id,))
+                await db.execute("DELETE FROM garrison_qq_identities WHERE owner_id=?", (owner_id,))
             await self._bump(db, owner_id)
             return cursor.rowcount > 0
 
@@ -477,6 +556,7 @@ class SklandStore:
 
     async def merge_garrison_history(
         self, owner_id: str, character_id: int, history: GarrisonHistory, *, season_id: str = GARRISON_SEASON,
+        group: GarrisonGroupMember | None = None, refresh_scope: tuple[str, str] | None = None,
     ) -> GarrisonHistory:
         """Atomically merge overlapping server windows without deleting older matches."""
         async with self.connection() as db:
@@ -486,6 +566,22 @@ class SklandStore:
                 (character_id, owner_id),
             )).fetchone():
                 raise ValueError("角色已变化或解绑，请重新查询卫戍协议")
+            if refresh_scope is not None and not await (await db.execute(
+                "SELECT 1 FROM garrison_group_members WHERE platform_id=? AND group_id=? AND owner_id=?",
+                (*refresh_scope, owner_id),
+            )).fetchone():
+                raise ValueError("该成员已不在本群排行更新范围内")
+            total_trophies = history.total_trophies
+            if total_trophies is None:
+                snapshot = await (await db.execute(
+                    "SELECT trophies FROM garrison_season_trophies WHERE character_id=? AND season_id=?",
+                    (character_id, season_id),
+                )).fetchone()
+                total_trophies = snapshot["trophies"] if snapshot is not None else None
+            else:
+                await db.execute("""INSERT INTO garrison_season_trophies VALUES (?,?,?)
+                    ON CONFLICT(character_id,season_id) DO UPDATE SET trophies=excluded.trophies""",
+                    (character_id, season_id, total_trophies))
             rows = await (await db.execute(
                 "SELECT record_key,payload FROM garrison_records WHERE character_id=? AND season_id=?",
                 (character_id, season_id),
@@ -516,9 +612,150 @@ class SklandStore:
                      canonical.gameEndTs, now, now))
                 added += previous is None
                 saved[key] = merged
-            records = [GarrisonRecord.model_validate(payload) for payload in saved.values()]
-            records.sort(key=lambda item: (item.gameEndTs, item.id), reverse=True)
-            return GarrisonHistory(records=records, is_archived=True, new_count=added)
+            records = [GarrisonRecord.model_validate(saved[key]) for key in sorted(
+                saved, key=lambda key: (saved[key].get("gameEndTs", 0), key), reverse=True)]
+            if group is not None:
+                await db.execute("""INSERT INTO garrison_group_queries(platform_id,group_id,owner_id,nickname)
+                    VALUES (?,?,?,?) ON CONFLICT(platform_id,group_id,owner_id) DO UPDATE SET nickname=excluded.nickname""",
+                    (group.platform_id, group.group_id, owner_id, group.nickname))
+            return GarrisonHistory(
+                records=records, total_trophies=total_trophies, is_archived=True, new_count=added,
+            )
+
+    async def garrison_group_query_members(self, platform_id: str, group_id: str, *, db=None) -> dict[str, str]:
+        """Read members who made a personal Garrison query in this group."""
+        if db is None:
+            async with self.connection() as connection:
+                return await self.garrison_group_query_members(platform_id, group_id, db=connection)
+        prefix = platform_id + ":"
+        rows = await (await db.execute("""SELECT q.owner_id,q.nickname FROM garrison_group_queries q
+            WHERE q.platform_id=? AND q.group_id=? AND EXISTS (
+                SELECT 1 FROM characters c WHERE c.owner_id=q.owner_id AND c.app_code='arknights' AND c.is_available=1)""",
+            (platform_id, group_id))).fetchall()
+        return {row["owner_id"][len(prefix):]: row["nickname"] for row in rows if row["owner_id"].startswith(prefix)}
+
+    @staticmethod
+    async def _save_garrison_qq_identities(db, platform_id: str, keys_by_owner: dict[str, str]) -> None:
+        await db.executemany("""INSERT INTO garrison_qq_identities(platform_id,owner_id,union_key)
+            SELECT ?,?,? WHERE EXISTS (
+                SELECT 1 FROM characters WHERE owner_id=? AND app_code='arknights' AND is_available=1)
+            ON CONFLICT(platform_id,owner_id) DO UPDATE SET union_key=excluded.union_key
+            WHERE garrison_qq_identities.union_key<>excluded.union_key""",
+            [(platform_id, owner, key, owner) for owner, key in keys_by_owner.items()])
+
+    async def remember_garrison_qq_identity(self, platform_id: str, owner_id: str, union_openid: str) -> None:
+        """Associate an authenticated QQ sender with its Ark binding for ranking only."""
+        union_key = hashlib.sha256(union_openid.encode()).hexdigest()
+        async with self.connection() as db:
+            await self._save_garrison_qq_identities(db, platform_id, {owner_id: union_key})
+
+    async def garrison_qq_aliases(self, platform_id: str, union_ids: dict[str, str]) -> dict[str, str]:
+        """Remember verified identities and match members without a direct Ark binding."""
+        if not union_ids:
+            return {}
+        prefix = platform_id + ":"
+        hashes = {member: hashlib.sha256(identity.encode()).hexdigest() for member, identity in union_ids.items()}
+        owners_by_key: dict[str, set[str]] = {}
+        async with self.connection() as db:
+            direct = await self._available_garrison_owners(db, [prefix + member for member in hashes])
+            if direct:
+                await self._save_garrison_qq_identities(db, platform_id, {owner: hashes[owner[len(prefix):]] for owner in direct})
+            unmatched = {member: key for member, key in hashes.items() if prefix + member not in direct}
+            keys = list(dict.fromkeys(unmatched.values()))
+            for offset in range(0, len(keys), 400):
+                chunk = keys[offset:offset + 400]
+                placeholders = ",".join("?" for _ in chunk)
+                rows = await (await db.execute(f"""SELECT q.union_key,q.owner_id FROM garrison_qq_identities q
+                    WHERE q.platform_id=? AND q.union_key IN ({placeholders}) AND EXISTS (
+                        SELECT 1 FROM characters c WHERE c.owner_id=q.owner_id AND c.app_code='arknights' AND c.is_available=1)
+                """, (platform_id, *chunk))).fetchall()
+                for row in rows:
+                    owner = row["owner_id"]
+                    if owner.startswith(prefix):
+                        owners_by_key.setdefault(row["union_key"], set()).add(owner[len(prefix):])
+        return {member: next(iter(owners_by_key[key])) for member, key in unmatched.items()
+                if len(owners_by_key.get(key, ())) == 1}
+
+    @staticmethod
+    async def _available_garrison_owners(db, candidates: list[str]) -> set[str]:
+        bound = set()
+        for offset in range(0, len(candidates), 400):
+            chunk = candidates[offset:offset + 400]
+            placeholders = ",".join("?" for _ in chunk)
+            rows = await (await db.execute(f"""SELECT DISTINCT owner_id FROM characters
+                WHERE owner_id IN ({placeholders}) AND app_code='arknights' AND is_available=1""", chunk)).fetchall()
+            bound.update(row[0] for row in rows)
+        return bound
+
+    async def count_garrison_bound_members(self, platform_id: str, members: dict[str, str]) -> int:
+        """Count confirmed ranking members with an available Arknights role."""
+        async with self.connection() as db:
+            return len(await self._available_garrison_owners(db, [f"{platform_id}:{member}" for member in members]))
+
+    async def claim_garrison_refresh(
+        self, platform_id: str, group_id: str, members: dict[str, str] | None, *, force: bool = False,
+        recorded_only: bool = False,
+    ) -> list[str]:
+        """Reserve a 24-hour refresh; an administrator may bypass the current window."""
+        if not platform_id or not group_id or (members is None and not recorded_only):
+            return []
+        scope = (platform_id, group_id, GARRISON_SEASON)
+        async with self.connection() as db:
+            await db.execute("BEGIN IMMEDIATE")
+            if recorded_only:
+                members = await self.garrison_group_query_members(platform_id, group_id, db=db)
+            names = {f"{platform_id}:{sender_id}": nickname for sender_id, nickname in (members or {}).items()}
+            bound = await self._available_garrison_owners(db, list(names))
+            owners = [owner for owner in names if owner in bound]
+            # Only owners selected for this refresh can be fetched by its workers.
+            await db.execute("DELETE FROM garrison_group_members WHERE platform_id=? AND group_id=?", (platform_id, group_id))
+            await db.executemany("INSERT INTO garrison_group_members VALUES (?,?,?,?)",
+                [(platform_id, group_id, owner, names[owner]) for owner in owners])
+            now = int(time.time())
+            window = await (await db.execute("""SELECT next_refresh_at FROM garrison_refresh_windows
+                WHERE platform_id=? AND group_id=? AND season_id=?""", scope)).fetchone()
+            if window and now < window[0] and not force:
+                return []
+            if owners:
+                await db.execute("""INSERT INTO garrison_refresh_windows VALUES (?,?,?,?)
+                    ON CONFLICT(platform_id,group_id,season_id) DO UPDATE SET next_refresh_at=excluded.next_refresh_at""",
+                    (*scope, now + GARRISON_REFRESH_INTERVAL))
+            return owners
+
+    async def garrison_refresh_account(
+        self, platform_id: str, group_id: str, role: Character,
+    ) -> Account | None:
+        async with self.connection() as db:
+            row = await (await db.execute("""SELECT a.* FROM garrison_group_members member
+                JOIN characters c ON c.owner_id=member.owner_id JOIN accounts a ON a.id=c.account_id AND a.owner_id=c.owner_id
+                WHERE member.platform_id=? AND member.group_id=? AND member.owner_id=?
+                AND c.id=? AND c.account_id=? AND c.uid=? AND c.app_code='arknights' AND c.is_available=1""",
+                (platform_id, group_id, role.owner_id, role.id, role.account_id, role.uid))).fetchone()
+            return Account(**dict(row)) if row else None
+
+    async def garrison_ranking(
+        self, platform_id: str, group_id: str, members: dict[str, str] | None, *,
+        limit: int = 10, personal_owner: str | None = None, pin_personal: bool = False,
+        metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, recorded_only: bool = False,
+        strategy_id: str | None = None,
+    ) -> GarrisonRanking:
+        if not platform_id or not group_id:
+            raise ValueError("请在群聊中使用卫戍协议排行")
+        async with self.connection() as db:
+            if recorded_only:
+                await db.execute("BEGIN")
+                members = await self.garrison_group_query_members(platform_id, group_id, db=db)
+            names = {f"{platform_id}:{sender_id}": nickname for sender_id, nickname in (members or {}).items()}
+            return await read_garrison_ranking(db, names, limit=limit, personal_owner=personal_owner,
+                pin_personal=pin_personal, metric=metric, recorded_only=recorded_only or members is None,
+                strategy_id=strategy_id)
+
+    async def garrison_total_ranking(
+        self, owner_id: str, metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, *, strategy_id: str | None = None,
+    ) -> GarrisonRanking:
+        async with self.connection() as db:
+            return await read_garrison_ranking(db, None, personal_owner=owner_id, pin_personal=True, metric=metric,
+                strategy_id=strategy_id)
 
     async def save_context(self, owner, session, kind, payload, *, message_id="", ttl=300):
         async with self.connection() as db:

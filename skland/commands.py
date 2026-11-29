@@ -1,4 +1,15 @@
 """Argument handling shared by command aliases and the AstrBot entry point."""
+from dataclasses import dataclass
+from functools import lru_cache
+
+try:
+    from pypinyin import Style, pinyin
+except ModuleNotFoundError:
+    pinyin = None  # Manual overlays can still load before installing the new dependency.
+
+from .garrison_ranking import GarrisonRankMetric
+
+
 ROLE_FLAGS = {"-r", "--role"}
 BOX_OPTIONS = {"-o", "--ownership", "ownership", "--rarity", "rarity", "-p", "--profession", "profession",
     "-b", "--branch", "branch", "--position", "position", "--gender", "gender", "-f", "--faction", "faction",
@@ -38,10 +49,123 @@ def take_role(args):
     return value, remaining
 
 
+@dataclass(frozen=True)
+class GarrisonRankQuery:
+    limit: int
+    personal: bool
+    overall: bool
+    force: bool
+    metric: GarrisonRankMetric
+    strategy: str | None = None
+
+
+_GARRISON_METRICS = {
+    **{metric.value: metric for metric in GarrisonRankMetric},
+    "奖杯": GarrisonRankMetric.TROPHIES,
+    "杯数": GarrisonRankMetric.TROPHIES,
+    "胜率": GarrisonRankMetric.WIN_RATE,
+    "综合胜率": GarrisonRankMetric.WIN_RATE,
+    "归档胜率": GarrisonRankMetric.WIN_RATE,
+    "win-rate": GarrisonRankMetric.WIN_RATE,
+    "时长": GarrisonRankMetric.DURATION,
+    "游戏时长": GarrisonRankMetric.DURATION,
+    "归档时长": GarrisonRankMetric.DURATION,
+    "boss击杀": GarrisonRankMetric.BOSS_KILLS,
+    "boss击杀数": GarrisonRankMetric.BOSS_KILLS,
+    "隐秘击杀": GarrisonRankMetric.HIDDEN_BOSS_KILLS,
+    "隐秘boss击杀": GarrisonRankMetric.HIDDEN_BOSS_KILLS,
+    "隐秘boss击杀数": GarrisonRankMetric.HIDDEN_BOSS_KILLS,
+}
+
+
+def _garrison_metric(value: str) -> GarrisonRankMetric | None:
+    key = "".join(value.casefold().split()).removeprefix("按").removesuffix("排行")
+    return _GARRISON_METRICS.get(key)
+
+
+def parse_garrison_rank(args: list[str]) -> GarrisonRankQuery:
+    usage = ("用法：卫戍协议排行 [1–30 或 我] [奖杯｜胜率｜游戏时长｜BOSS击杀｜隐秘BOSS击杀｜策略 <名称或 ID>]。"
+             "总榜用 卫戍协议总榜 [指标或策略 <名称或 ID>]")
+    by, options = take_option(args, {"--by", "--sort"})
+    strategy, options = take_option(options, {"策略", "--strategy"})
+    if strategy is not None:
+        strategy = strategy.strip()
+        if not strategy:
+            raise ValueError("请指定策略名、发起干员名或策略 ID")
+    metric = _garrison_metric(by) if by is not None else None
+    if by is not None and metric is None:
+        raise ValueError(usage)
+
+    limit = None
+    personal = overall = force = False
+    for option in options:
+        if option in {"总榜", "--global"} and not overall:
+            overall = True
+        elif option in {"我", "--me"} and not personal:
+            personal = True
+        elif option in {"--force", "-f", "强制刷新"} and not force:
+            force = True
+        elif limit is None and option.isdecimal() and len(option) <= 2 and 1 <= int(option) <= 30:
+            limit = int(option)
+        elif metric is None and (sort := _garrison_metric(option)) is not None:
+            metric = sort
+        else:
+            raise ValueError(usage)
+    if overall and (limit is not None or personal or force):
+        raise ValueError("卫戍协议总榜固定显示前 10 名和自己的名次，可指定排行指标或策略")
+    if personal and limit is not None:
+        raise ValueError(usage)
+    if strategy is not None:
+        if metric not in (None, GarrisonRankMetric.WIN_RATE):
+            raise ValueError("指定策略时请按胜率排行")
+        metric = GarrisonRankMetric.WIN_RATE
+    return GarrisonRankQuery(limit or 10, personal, overall, force, metric or GarrisonRankMetric.TROPHIES, strategy)
+
+
+_GARRISON_PINYIN = ("wei", "shu", "xie", "yi")
+_GARRISON_PRONUNCIATIONS = (
+    ("卫戍协议排行", _GARRISON_PINYIN + ("pai", "hang"), ("garrison", "rank")),
+    ("卫戍协议排行", _GARRISON_PINYIN + ("pai", "xing"), ("garrison", "rank")),
+    ("卫戍协议排名", _GARRISON_PINYIN + ("pai", "ming"), ("garrison", "rank")),
+    ("卫戍协议总榜", _GARRISON_PINYIN + ("zong", "bang"), ("garrison", "rank", "--global")),
+    ("卫戍协议", _GARRISON_PINYIN, ("garrison",)),
+)
+GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新"}
+
+
+@lru_cache(maxsize=256)
+def _pinyin_readings(character: str) -> tuple[str, ...]:
+    if pinyin is None:
+        return ()
+    return tuple(pinyin(character, style=Style.NORMAL, heteronym=True)[0])
+
+
+def match_garrison_command(message: str) -> tuple[tuple[str, ...], str] | None:
+    """Resolve a full command head, leaving its original argument text intact."""
+    text = message.lstrip().removeprefix("/").lstrip()
+    for command, syllables, argv in _GARRISON_PRONUNCIATIONS:
+        remaining = text
+        for character, syllable in zip(command, syllables, strict=True):
+            remaining = remaining.lstrip()
+            if not remaining:
+                break
+            first = remaining[0]
+            if first == character or (not first.isascii() and syllable in _pinyin_readings(first)):
+                remaining = remaining[1:]
+            elif remaining[:len(syllable)].casefold() == syllable:
+                remaining = remaining[len(syllable):]
+            else:
+                break
+        else:
+            if not remaining or remaining[0].isspace():
+                return argv, remaining.lstrip()
+    return None
+
+
 def validate_shortcut(name: str, argv: list[str], reserved: set[str], existing: dict):
     if not name or any(c.isspace() for c in name) or name.startswith(("/", "-")):
         raise ValueError("快捷指令名称须为一个不带前缀的词")
-    if name in reserved:
+    if name in reserved or match_garrison_command(name) is not None:
         raise ValueError("不能覆盖内置快捷指令")
     if not argv or argv[0] in {"shortcut", "--shortcut", "sk", "skland", name} or argv[0] in existing:
         raise ValueError("快捷指令必须直接指向森空岛子命令，不能递归展开")

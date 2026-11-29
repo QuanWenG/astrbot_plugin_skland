@@ -9,6 +9,7 @@ from PIL import Image as PillowImage
 from PIL import UnidentifiedImageError
 
 from .config import config
+from .qq_message import QQ_OFFICIAL_PLATFORMS
 
 logger = logging.getLogger("astrbot")
 
@@ -26,7 +27,7 @@ class ImageOutputAdapter:
                 source.load()
                 original_format = (source.format or "unknown").lower()
                 original_size = source.size
-                if platform != "qq_official" or purpose == "qrcode":
+                if platform not in QQ_OFFICIAL_PLATFORMS or purpose == "qrcode":
                     self._log(platform, purpose, original_format, original_size, content, content, "unchanged")
                     return content
 

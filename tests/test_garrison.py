@@ -11,6 +11,7 @@ import skland.service as service_module
 from skland.api import SklandAPI
 from skland.api import server_clock
 from skland.cards import render_garrison_history
+from skland.garrison_ranking import GarrisonGroupMember
 from skland.exception import LoginException, RequestException, UnauthorizedException
 from skland.garrison import build_garrison_overview, build_garrison_pages, relative_time
 from skland.models import Account, Character
@@ -101,12 +102,15 @@ async def test_garrison_http_errors_remain_actionable(monkeypatch, status, paylo
 
 
 @pytest.mark.asyncio
-async def test_garrison_api_accepts_null_records_as_empty(monkeypatch):
+@pytest.mark.parametrize("history_payload", [None, {"records": None}])
+async def test_garrison_api_accepts_null_records_with_zero_season_trophies(monkeypatch, history_payload):
+    data = {"history": history_payload, "career": {"totalTrophyCnt": 0}}
     real = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(**kw, transport=httpx.MockTransport(
-        lambda _: httpx.Response(200, json={"code": 0, "data": {"history": {"records": None}}}))))
+        lambda _: httpx.Response(200, json={"code": 0, "data": data}))))
     monkeypatch.setattr(SklandAPI, "get_sign_header", AsyncMock(return_value={}))
-    assert (await SklandAPI.garrison_history(CRED("cred", "token"), "12345678")).records == []
+    result = await SklandAPI.garrison_history(CRED("cred", "token"), "12345678")
+    assert result.records == [] and result.total_trophies == 0
 
 
 @pytest.mark.asyncio
@@ -121,7 +125,7 @@ async def test_official_battle_api_keeps_promoted_equipment_and_unique_favourite
                                   {"equipId": "chess_item_1_01_e_b"},
                                   {"equipId": "chess_item_2_04_e_a"}]}]}
     older = {"id": "favourite-2", "completeState": 0, "gameEndTs": 1100}
-    data = {"career": {}, "history": {"records": [record], "favourRecords": [record, older]}}
+    data = {"career": {"totalTrophyCnt": 1179}, "history": {"records": [record], "favourRecords": [record, older]}}
     if encoded:
         data = {"content": b64encode(json.dumps(data, ensure_ascii=False).encode("utf-8")).decode("ascii")}
     real = httpx.AsyncClient
@@ -135,6 +139,7 @@ async def test_official_battle_api_keeps_promoted_equipment_and_unique_favourite
     monkeypatch.setattr(SklandAPI, "get_sign_header", AsyncMock(return_value={"cred": "cred"}))
     result = await SklandAPI.garrison_history(CRED("cred", "token"), "12345678")
     assert [item.id for item in result.records] == ["battle-1", "favourite-2"]
+    assert result.total_trophies == 1179
     assert build_garrison_pages(result, "博士")[0].records[0]["squad"][0]["equips"] == [
         {"id": "chess_item_1_01_e_b"}, {"id": "chess_item_2_04_e_a"},
     ]
@@ -252,6 +257,7 @@ def test_garrison_projection_sorts_before_selecting_latest_20():
     item = build_garrison_pages(unusual, "博士", now=2000)[0].records[0]
     assert item["status"] == "模拟状态 7" and item["team_count"] == 1
     assert item["difficulty"] == "NEW"
+    assert not item["difficulty_key"] and item["difficulty_color"] is None
 
 
 def test_garrison_grid_accounts_for_extra_squad_rows_and_height_limit():
@@ -264,22 +270,25 @@ def test_garrison_grid_accounts_for_extra_squad_rows_and_height_limit():
     assert all(len(record["squad"]) == 15 for page in pages for record in page.records)
 
 
-def test_garrison_operator_levels_and_first_two_equipment_slots():
+def test_garrison_promoted_operator_and_first_two_equipment_slots():
     data = GarrisonHistory.model_validate({"records": [{"completeState": 1, "chessSquad": [
-        {"charId": "char_472_pasngr", "mergeLevel": 1,
-         "chessInfo": {"chessLevel": 4, "charLevel": "60", "evolvePhase": "2"},
+        {"charId": "char_472_pasngr",
+         "chessInfo": {"chessLevel": 4, "id": "chess_pasngr_b", "goldenChessId": "chess_pasngr_b"},
          "equips": [{"equipId": key} for key in ("chess_item_2_04_e_a", "chess_item_2_04_e_a", "chess_item_3_07_e_a", "chess_item_1_01_e_a")]},
-        {"charId": "char_4146_nymph", "mergeLevel": 0,
-         "chessInfo": {"chessLevel": 6, "charLevel": 1, "evolvePhase": 2}, "equips": []},
+        {"charId": "char_4146_nymph", "chessId": "chess_nymph_a",
+         "chessInfo": {"chessLevel": 6, "charLevel": 1, "evolvePhase": 2, "goldenChessId": "chess_nymph_b"},
+         "equips": []},
+        {"charId": "char_103_angel", "mergeLevel": 1, "chessInfo": {"chessLevel": 6}},
         {"charId": "char_4054_malist", "chessInfo": {"chessLevel": 3}},
     ]}]})
     record = build_garrison_pages(data, "博士")[0].records[0]
-    first, base, legacy = record["squad"]
-    assert first["badge"] == "IV" and first["char_level"] == 60 and first["evolve_phase"] == 2 and first["merge_level"] == 1
+    first, base, legacy, unknown = record["squad"]
+    assert first["badge"] == "IV" and first["promoted"]
     assert first["equips"] == [{"id": "chess_item_2_04_e_a"}, {"id": "chess_item_2_04_e_a"}]
     assert len(data.records[0].chessSquad[0].equips) == 4
-    assert base["char_level"] == 1 and base["merge_level"] == 0 and base["equips"] == []
-    assert legacy["char_level"] is None and legacy["evolve_phase"] is None and legacy["equips"] is None
+    assert not base["promoted"] and base["equips"] == []
+    assert legacy["promoted"] and legacy["equips"] is None
+    assert not unknown["promoted"]
     assert record["unit_height"] == 76
 
 
@@ -407,24 +416,27 @@ def test_garrison_height_limit_accounts_for_wrapping_bonds():
     assert all(len(record["bonds"]) == 26 for page in pages for record in page.records)
 
 
-@pytest.mark.parametrize("mode,difficulty,label", [
-    ("MULTI", "FUNNY", "标准模拟"),
-    ("MULTI", "NORMAL", "险境模拟"),
-    ("MULTI", "HARD", "绝境模拟"),
-    ("MULTI", "ABYSS", "终极模拟"),
-    ("SINGLE", "FUNNY", "规程等级 1–4"),
-    ("SINGLE", "NORMAL", "规程等级 5–8"),
-    ("SINGLE", "HARD", "规程等级 9–14"),
-    ("SINGLE", "ABYSS", "规程等级 15–20"),
-    ("FUTURE", "ABYSS", "ABYSS"),
+@pytest.mark.parametrize("mode,difficulty,label,color", [
+    ("LOCAL", "TRAINING", "入门协议", "#4ed8af"),
+    ("MULTI", "FUNNY", "标准模拟", "#f6a329"),
+    ("MULTI", "NORMAL", "险境模拟", "#e85a1a"),
+    ("MULTI", "HARD", "绝境模拟", "#e73118"),
+    ("MULTI", "ABYSS", "终极模拟", "#ff0024"),
+    ("SINGLE", "FAST", "极速模拟", "#e85a1a"),
+    ("SINGLE", "FUNNY", "规程等级 1–4", "#f6a329"),
+    ("SINGLE", "NORMAL", "规程等级 5–8", "#e85a1a"),
+    ("SINGLE", "HARD", "规程等级 9–14", "#e73118"),
+    ("SINGLE", "ABYSS", "规程等级 15–20", "#ff0024"),
+    ("FUTURE", "ABYSS", "ABYSS", "#ff0024"),
 ])
-def test_garrison_difficulty_label_depends_on_mode(mode, difficulty, label):
+def test_garrison_difficulty_label_and_game_color(mode, difficulty, label, color):
     data = history()
     data.records[0].modeType = mode
     data.records[0].modeDifficulty = difficulty
     projected = build_garrison_pages(data, "博士")[0].records[0]
     assert projected["difficulty"] == label
     assert projected["difficulty_key"] == difficulty.lower()
+    assert projected["difficulty_color"] == color
 
 
 @pytest.mark.asyncio
@@ -553,7 +565,7 @@ async def test_garrison_command_routes_role_and_all_images(tmp_path, platform):
     namespace["send_images"] = AsyncMock()
     event = Event(group="group", name=platform)
     assert await run(plugin, event, ["garrison", "-r", "1"]) == []
-    plugin.service.garrison_history.assert_awaited_once_with("bot:u", 1)
+    plugin.service.garrison_history.assert_awaited_once_with("bot:u", 1, group=GarrisonGroupMember("bot", "group", "用户"))
     namespace["render_garrison_history"].assert_awaited_once()
     from skland.config import config
     assert namespace["render_garrison_history"].await_args.kwargs == (
