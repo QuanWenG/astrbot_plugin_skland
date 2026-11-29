@@ -114,6 +114,7 @@ class SklandPlugin(Star):
         self._resource_task: asyncio.Task | None = None
         self._startup_task: asyncio.Task | None = None
         self._sanity_task: asyncio.Task | None = None
+        self._role_profile_task: asyncio.Task | None = None
         self._sanity_monitor = SanityMonitor(self.store, self.service, self._send_private_reminder)
         self._interaction_tasks: set[asyncio.Task] = set()
         self._shortcuts: dict[str, list[str]] = {}
@@ -172,6 +173,7 @@ class SklandPlugin(Star):
         if self.config.get("startup_update_resources", False):
             self._startup_task = asyncio.create_task(self._startup_resources())
         self._sanity_task = asyncio.create_task(self._sanity_monitor.run())
+        self._role_profile_task = asyncio.create_task(self.service.watch_role_profiles())
         if self.config.get("auto_update_resources", True):
             self._resource_task = asyncio.create_task(self._daily_resource_loop())
         if self.config.get("auto_sign", False):
@@ -179,16 +181,23 @@ class SklandPlugin(Star):
         logger.info("astrbot_plugin_skland initialized with image rendering")
 
     async def terminate(self) -> None:
-        tasks = {t for t in (self._daily_task, self._resource_task, self._startup_task, self._sanity_task) if t}
+        tasks = {t for t in (self._daily_task, self._resource_task, self._startup_task,
+                             self._sanity_task, self._role_profile_task) if t}
         tasks.update(self._interaction_tasks)
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        await self.service.stop_role_profile_refresh()
         await renderer.close()
 
     async def export_arknights_raw_rosters(self, owner_id: str, *, allow_empty: bool = False) -> dict:
         """Public v1 raw roster API. No credentials or game-resource dependency."""
+        await self.service.refresh_role_profiles_if_due(owner_id)
         return await self.service.raw_operator_rosters(owner_id, allow_empty=allow_empty)
+
+    async def export_arknights_role_profiles(self, owner_ids: list[str]) -> dict:
+        """Export committed Arknights role identities and nicknames from local storage."""
+        return await self.service.arknights_role_profiles(owner_ids)
 
     async def filter_skland_bound_owners(self, owner_ids: list[str]) -> list[str]:
         """Public caller-scoped filter; return IDs only, never credential data."""
@@ -196,6 +205,7 @@ class SklandPlugin(Star):
 
     async def export_arknights_operator_snapshot(self, owner_id: str) -> dict:
         """Export the default Arknights role as a credential-free snapshot."""
+        await self.service.refresh_role_profiles_if_due(owner_id)
         role = await self.service.require_character(owner_id, ARKNIGHTS)
         roster = await self.service.operator_roster(owner_id, character=role)
         return build_operator_snapshot(
@@ -208,6 +218,7 @@ class SklandPlugin(Star):
         self, owner_id: str, *, allow_empty: bool = False,
     ) -> list[dict]:
         """Export a consistent role set; opt-in empty means no available roles."""
+        await self.service.refresh_role_profiles_if_due(owner_id)
         version = await self.service.store.owner_version(owner_id)
         snapshots = [
             build_operator_snapshot(
@@ -828,6 +839,7 @@ class SklandPlugin(Star):
 
     async def _char_update(self, event, owner_id, argv):
         if len(argv) == 1:
+            await self.service.refresh_role_profiles_if_due(owner_id)
             card = await self.service.bindings.overview(owner_id)
             yield await self._image_result(event, await render_bound_roles_card(card), "roles")
             yield event.plain_result("切换默认角色：/sk char set ark|ef <角色序号>；单次查询使用 -r <角色序号>")

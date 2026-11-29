@@ -11,7 +11,6 @@ from skland.models import Account, Character
 from skland.store import DDL, SklandStore, SCHEMA_VERSION
 from skland.support_integration import import_support_after_login
 from plugin_harness import Event, make_plugin, run, texts
-from test_account_migration import add_account
 from test_plugin_interactions import PNG
 
 TARGET = "bot:GroupMessage:B"
@@ -40,12 +39,17 @@ async def test_upgrade_preserves_identities_and_history_with_backup(tmp_path, ve
     with sqlite3.connect(path) as db:
         for statement in DDL:
             db.execute(statement)
+        db.execute("INSERT INTO accounts VALUES (1,'bot:u',NULL,'cred','token','remote')")
+        db.execute("""INSERT INTO characters(id,account_id,owner_id,uid,role_id,app_code,channel_master_id,nickname)
+            VALUES (1,1,'bot:u','100','100','arknights','1','博士')""")
+        db.execute("INSERT INTO character_defaults VALUES ('bot:u','arknights',1)")
         db.execute(f"PRAGMA user_version={version}")
         if version == 4:
             db.execute("CREATE TABLE credential_groups(target_sid TEXT PRIMARY KEY)")
             db.execute("INSERT INTO credential_groups VALUES ('legacy-group')")
     store = SklandStore(path)
-    account, role = await add_account(store)
+    account = await store.get_account("bot:u")
+    role, = await store.get_characters("bot:u")
     await store.save_sign_result("arknights", "bot:u", "博士", "ok", "today", character_id=role.id)
     await store.initialize()
     assert (await store.get_account("bot:u")).id == account.id

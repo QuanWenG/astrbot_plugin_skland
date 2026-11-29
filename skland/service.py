@@ -4,6 +4,7 @@ import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from datetime import datetime, timezone
+from time import time
 from typing import Any, TypeVar
 from weakref import WeakValueDictionary
 
@@ -26,7 +27,7 @@ from .schemas import (
 )
 from .schemas.endfield.gacha.base import EfGachaContentPool
 from .store import SklandStore
-from .binding import AccountBindings, roles_from_apps
+from .binding import AccountBindings, role_key, roles_from_apps
 from .schemas import WarEchoesView, EfGachaView
 from .gacha import group_endfield_records
 from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric
@@ -39,11 +40,26 @@ from .sanity import sanity_state
 T = TypeVar("T")
 ARKNIGHTS = "arknights"
 ENDFIELD = "endfield"
+ROLE_PROFILE_SCAN_INTERVAL = 10 * 60
+ROLE_PROFILE_BATCH_SIZE = 20
+ROLE_PROFILE_WAIT_TIMEOUT = 3
+ROLE_PROFILE_REQUEST_TIMEOUT = 20
 logger = logging.getLogger("astrbot")
 
 
 def _ark_card_cache_subject(character: Character) -> str:
     return f"{character.account_id}:{character.app_code}:{character.channel_master_id}:{character.role_id or character.uid}:{character.uid}"
+
+
+def _unique_arknights_roles(roles: list[Character]) -> list[Character]:
+    unique = {}
+    for role in sorted(roles, key=lambda r: (not r.isdefault, r.account_id or 0)):
+        unique.setdefault((role.channel_master_id, role.uid), role)
+    return list(unique.values())
+
+
+def _arknights_role_profile(role: Character) -> dict[str, str]:
+    return {"uid": role.uid, "server_id": role.channel_master_id, "nickname": role.nickname}
 
 
 def _catalog_gaps(characters: list[Character]) -> list[str]:
@@ -71,6 +87,9 @@ class SklandService:
         self._garrison_group_locks = WeakValueDictionary()
         self._garrison_owner_locks = WeakValueDictionary()
         self._garrison_refresh_slots = asyncio.Semaphore(2)
+        self._role_profile_tasks: dict[str, asyncio.Task[None]] = {}
+        self._role_profile_slots = asyncio.Semaphore(2)
+        self._role_profile_stopping = False
 
     async def recruitment_pool(self) -> RecruitmentSnapshot:
         return await self._recruitment_cache.get(SklandAPI.get_recruitment_pool)
@@ -175,6 +194,94 @@ class SklandService:
             raise RequestException("其他账号已独立同步；以下账号保留原角色：" + "；".join(failures))
         return await self.store.get_characters(owner_id)
 
+    async def watch_role_profiles(self) -> None:
+        self._role_profile_stopping = False
+        loop = asyncio.get_running_loop()
+        while True:
+            started = loop.time()
+            try:
+                accounts = await self.store.due_role_profile_accounts(int(time()), limit=ROLE_PROFILE_BATCH_SIZE)
+                by_owner: dict[str, list[int]] = {}
+                for owner_id, account_id in accounts:
+                    by_owner.setdefault(owner_id, []).append(account_id)
+                await asyncio.gather(*(self._start_role_profile_refresh(owner, ids) for owner, ids in by_owner.items()))
+            except Exception:
+                logger.exception("角色昵称刷新扫描失败")
+            await asyncio.sleep(max(0, started + ROLE_PROFILE_SCAN_INTERVAL - loop.time()))
+
+    async def stop_role_profile_refresh(self) -> None:
+        self._role_profile_stopping = True
+        tasks = tuple(self._role_profile_tasks.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._role_profile_tasks.clear()
+
+    def _start_role_profile_refresh(self, owner_id: str, account_ids: list[int] | None = None) -> asyncio.Task[None]:
+        task = self._role_profile_tasks.get(owner_id)
+        if task is None or task.done():
+            task = asyncio.create_task(self._refresh_role_profiles(owner_id, account_ids))
+            self._role_profile_tasks[owner_id] = task
+        return task
+
+    async def refresh_role_profiles_if_due(self, owner_id: str) -> None:
+        if self._role_profile_stopping:
+            return
+        task = self._start_role_profile_refresh(owner_id)
+        try:
+            await asyncio.wait_for(asyncio.shield(task), timeout=ROLE_PROFILE_WAIT_TIMEOUT)
+        except asyncio.TimeoutError:
+            pass
+
+    async def _refresh_role_profiles(self, owner_id: str, account_ids: list[int] | None) -> None:
+        try:
+            if account_ids is None:
+                due = await self.store.due_role_profile_accounts(int(time()), owner_id=owner_id)
+                account_ids = [account_id for _, account_id in due]
+            if not account_ids:
+                return
+            async with self._role_profile_slots:
+                for account_id in account_ids:
+                    if self.bindings.is_busy(owner_id):
+                        break
+                    try:
+                        await self._refresh_role_profile_account(owner_id, account_id)
+                    except Exception as exc:
+                        logger.warning("账号 %s 角色昵称刷新未保存：%s", account_id, type(exc).__name__)
+        except Exception as exc:
+            logger.warning("角色昵称刷新未完成：%s", type(exc).__name__)
+        finally:
+            self._role_profile_tasks.pop(owner_id, None)
+
+    async def _refresh_role_profile_account(self, owner_id: str, account_id: int) -> None:
+        target = await self.store.get_due_role_profile_account(owner_id, account_id, int(time()))
+        if target is None:
+            return
+        account, version, scheduled_at = target
+        nicknames = {}
+        try:
+            apps = await asyncio.wait_for(self._with_refresh(account, SklandAPI.get_binding), ROLE_PROFILE_REQUEST_TIMEOUT)
+            roles = roles_from_apps(account, apps)
+            if len({role_key(role) for role in roles}) != len(roles):
+                raise ValueError("接口返回了重复角色")
+            nicknames = {role_key(role): role.nickname for role in roles if role.is_available}
+        except Exception as exc:
+            logger.warning("账号 %s 获取角色昵称失败：%s", account_id, type(exc).__name__)
+        if self.bindings.is_busy(owner_id):
+            return
+        changed = await self.store.apply_role_profile_check(owner_id, account_id, nicknames,
+            expected_version=version, expected_check_at=scheduled_at, now=int(time()))
+        if changed:
+            await ark_card_cache.invalidate_owner(owner_id)
+            logger.info("账号 %s 已更新角色昵称", account_id)
+
+    async def arknights_role_profiles(self, owner_ids: list[str]) -> dict:
+        by_owner = await self.store.get_arknights_characters_by_owner(owner_ids)
+        return {"schema_version": 1, "roles_by_owner": {
+            owner_id: [_arknights_role_profile(role) for role in _unique_arknights_roles(roles)]
+            for owner_id, roles in by_owner.items()
+        }}
+
     async def require_character(
         self, owner_id: str, game: str, identity: str | None = None
     ) -> Character:
@@ -184,7 +291,8 @@ class SklandService:
                 if identity < 1 or identity > len(chars):
                     raise ValueError("角色序号无效，请查看 /sk char")
                 return chars[identity - 1]
-            chars = [c for c in chars if identity in {c.uid, c.role_id, c.nickname}]
+            ids = [c for c in chars if identity in {c.uid, c.role_id}]
+            chars = ids or [c for c in chars if identity == c.nickname]
             if len(chars) == 1:
                 return chars[0]
             raise ValueError("角色标识不唯一或不存在，请使用 -r 序号")
@@ -282,10 +390,7 @@ class SklandService:
             raise ValueError(f"未找到 {ARKNIGHTS} 角色，请先使用 角色更新")
         role_cards: list[tuple[Character, Any]] = []
         all_characters: list[Any] = []
-        unique = {}
-        for role in sorted(roles, key=lambda r: (not r.isdefault, r.account_id or 0)):
-            unique.setdefault((role.channel_master_id, role.uid), role)
-        for role in unique.values():
+        for role in _unique_arknights_roles(roles):
             account = await self.require_account(owner_id, role.account_id)
             card = await ark_card_cache.get(
                 owner_id,
@@ -321,17 +426,13 @@ class SklandService:
             roles = await self.store.get_characters(owner_id, ARKNIGHTS)
             if not roles and not allow_empty:
                 raise RosterExportError("not_bound", "当前没有可用的明日方舟角色。")
-            unique = {}
-            for role in sorted(roles, key=lambda r: (not r.isdefault, r.account_id or 0)):
-                unique.setdefault((role.channel_master_id, role.uid), role)
             rows = []
-            for role in unique.values():
+            for role in _unique_arknights_roles(roles):
                 account = await self.require_account(owner_id, role.account_id)
                 data = await self._with_refresh(account, lambda cred, r=role: SklandAPI.ark_card_raw(cred, r.uid))
                 # Explicit projection excludes credentials and unrelated account data.
                 rows.append({
-                    "role": {"uid": role.uid, "nickname": role.nickname,
-                             "server_id": role.channel_master_id, "server_name": role.display_server},
+                    "role": {**_arknights_role_profile(role), "server_name": role.display_server},
                     **project_card(data),
                 })
             if await self.store.owner_version(owner_id) != version:

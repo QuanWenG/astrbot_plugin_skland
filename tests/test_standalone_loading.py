@@ -69,11 +69,13 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
                 entry.game_data.load_cached.assert_called_once()
                 obj._sanity_monitor.check_once.assert_awaited_once()
                 assert not obj._sanity_task.done()
+                assert not obj._role_profile_task.done()
                 assert await obj.store.list_accounts("bot:u") == []
                 await obj._import_support_after_login(Event(group="B"), "bot:u")
                 context.get_registered_star.assert_called_once_with("astrbot_plugin_arksupport")
             finally:
                 await obj.terminate()
                 assert obj._sanity_task.cancelled()
+                assert obj._role_profile_task.cancelled()
     finally:
         sys.meta_path.remove(blocker)
