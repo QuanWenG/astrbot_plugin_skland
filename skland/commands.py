@@ -67,6 +67,8 @@ _GARRISON_METRICS = {
     "综合胜率": GarrisonRankMetric.WIN_RATE,
     "归档胜率": GarrisonRankMetric.WIN_RATE,
     "win-rate": GarrisonRankMetric.WIN_RATE,
+    "连胜": GarrisonRankMetric.WIN_STREAK,
+    "最长连胜": GarrisonRankMetric.WIN_STREAK,
     "时长": GarrisonRankMetric.DURATION,
     "游戏时长": GarrisonRankMetric.DURATION,
     "归档时长": GarrisonRankMetric.DURATION,
@@ -84,7 +86,7 @@ def _garrison_metric(value: str) -> GarrisonRankMetric | None:
 
 
 def parse_garrison_rank(args: list[str]) -> GarrisonRankQuery:
-    usage = ("用法：卫戍协议排行 [1–30 或 我] [奖杯｜胜率｜游戏时长｜BOSS击杀｜隐秘BOSS击杀｜策略 <名称或 ID>]。"
+    usage = ("用法：卫戍协议排行 [1–30 或 我] [奖杯｜胜率｜连胜｜游戏时长｜BOSS击杀｜隐秘BOSS击杀｜策略 <名称或 ID>]。"
              "总榜用 卫戍协议总榜 [指标或策略 <名称或 ID>]")
     by, options = take_option(args, {"--by", "--sort"})
     strategy, options = take_option(options, {"策略", "--strategy"})
@@ -122,8 +124,21 @@ def parse_garrison_rank(args: list[str]) -> GarrisonRankQuery:
     return GarrisonRankQuery(limit or 10, personal, overall, force, metric or GarrisonRankMetric.TROPHIES, strategy)
 
 
+GARRISON_WIN_STREAK_COMMAND = ("garrison", "rank", "--by", GarrisonRankMetric.WIN_STREAK.value)
+GARRISON_WIN_STREAK_TOTAL_COMMAND = (*GARRISON_WIN_STREAK_COMMAND, "--global")
+GARRISON_STRATEGY_COMMAND = ("garrison", "rank", "策略")
+GARRISON_STRATEGY_TOTAL_COMMAND = ("garrison", "rank", "--global", "策略")
 _GARRISON_PINYIN = ("wei", "shu", "xie", "yi")
+_GARRISON_STRATEGY_PINYIN = _GARRISON_PINYIN + ("ce", "lve")
 _GARRISON_PRONUNCIATIONS = (
+    ("卫戍协议连胜排行", _GARRISON_PINYIN + ("lian", "sheng", "pai", "hang"), GARRISON_WIN_STREAK_COMMAND),
+    ("卫戍协议连胜排行", _GARRISON_PINYIN + ("lian", "sheng", "pai", "xing"), GARRISON_WIN_STREAK_COMMAND),
+    ("卫戍协议连胜总榜", _GARRISON_PINYIN + ("lian", "sheng", "zong", "bang"), GARRISON_WIN_STREAK_TOTAL_COMMAND),
+    ("卫戍连胜排行", ("wei", "shu", "lian", "sheng", "pai", "hang"), GARRISON_WIN_STREAK_COMMAND),
+    ("卫戍连胜排行", ("wei", "shu", "lian", "sheng", "pai", "xing"), GARRISON_WIN_STREAK_COMMAND),
+    ("卫戍协议策略排行", _GARRISON_STRATEGY_PINYIN + ("pai", "hang"), GARRISON_STRATEGY_COMMAND),
+    ("卫戍协议策略排行", _GARRISON_STRATEGY_PINYIN + ("pai", "xing"), GARRISON_STRATEGY_COMMAND),
+    ("卫戍协议策略总榜", _GARRISON_STRATEGY_PINYIN + ("zong", "bang"), GARRISON_STRATEGY_TOTAL_COMMAND),
     ("卫戍协议排行", _GARRISON_PINYIN + ("pai", "hang"), ("garrison", "rank")),
     ("卫戍协议排行", _GARRISON_PINYIN + ("pai", "xing"), ("garrison", "rank")),
     ("卫戍协议排名", _GARRISON_PINYIN + ("pai", "ming"), ("garrison", "rank")),

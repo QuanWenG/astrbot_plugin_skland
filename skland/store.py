@@ -16,6 +16,8 @@ from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, Garris
 
 logger = logging.getLogger("astrbot")
 SCHEMA_VERSION = 12
+# The nickname-sync branch adds a scheduling table to the v12 schema.
+_COMPATIBLE_SCHEMA_VERSIONS = (SCHEMA_VERSION, 13)
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 DDL = (
     """CREATE TABLE accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL,
@@ -147,7 +149,7 @@ class SklandStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         async with self.connection() as db:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
-            if version == SCHEMA_VERSION:
+            if version in _COMPATIBLE_SCHEMA_VERSIONS:
                 return
             if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
@@ -166,7 +168,7 @@ class SklandStore:
             await db.execute("BEGIN IMMEDIATE")
             # A second initializer may have finished while we backed up.
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
-            if version == SCHEMA_VERSION:
+            if version in _COMPATIBLE_SCHEMA_VERSIONS:
                 return
             if version == 0:
                 old = {}
