@@ -34,9 +34,12 @@ class AccountBindings:
         self.store = store
         self._busy: set[str] = set()
 
+    def is_busy(self, owner: str) -> bool:
+        return owner in self._busy
+
     @asynccontextmanager
     async def exclusive(self, owner: str):
-        if owner in self._busy:
+        if self.is_busy(owner):
             raise ValueError("已有账号管理操作进行中，请先完成或取消")
         self._busy.add(owner)
         try:

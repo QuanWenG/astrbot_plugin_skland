@@ -15,10 +15,10 @@ from .models import Account, Character, GachaRecord, SanitySubscription
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 12
-# The nickname-sync branch adds a scheduling table to the v12 schema.
-_COMPATIBLE_SCHEMA_VERSIONS = (SCHEMA_VERSION, 13)
+SCHEMA_VERSION = 13
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
+ROLE_PROFILE_INTERVAL = 24 * 60 * 60
+ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
 DDL = (
     """CREATE TABLE accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL,
     access_token TEXT, cred TEXT NOT NULL, cred_token TEXT NOT NULL, user_id TEXT, UNIQUE(owner_id,user_id))""",
@@ -100,6 +100,24 @@ GARRISON_SEASON_TROPHIES_DDL = """CREATE TABLE garrison_season_trophies (
     season_id TEXT NOT NULL, trophies INTEGER NOT NULL CHECK(trophies>=0),
     PRIMARY KEY(character_id,season_id))"""
 
+ROLE_PROFILE_REFRESH_DDL = """CREATE TABLE role_profile_refresh (
+    account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    last_checked_at INTEGER NOT NULL DEFAULT 0, next_check_at INTEGER NOT NULL)"""
+
+CHARACTER_SELECT = """SELECT c.*,COALESCE(d.character_id=c.id,0) AS isdefault FROM characters c LEFT JOIN
+    character_defaults d ON d.owner_id=c.owner_id AND d.app_code=c.app_code"""
+
+
+def _role_profile_jitter(account_id: int) -> int:
+    digest = hashlib.sha256(str(account_id).encode("ascii")).digest()
+    return int.from_bytes(digest[:4], "big") % (ROLE_PROFILE_RETRY_INTERVAL + 1)
+
+
+def _unique_owner_ids(owner_ids: list[str]) -> list[str]:
+    if not isinstance(owner_ids, list) or any(not isinstance(owner, str) or not owner.strip() for owner in owner_ids):
+        raise ValueError("候选用户 ID 列表无效")
+    return list(dict.fromkeys(owner_ids))
+
 
 def _merge_garrison_record(previous: dict | None, incoming: dict) -> dict:
     """Keep known per-unit details when a later match omits optional fields."""
@@ -149,9 +167,9 @@ class SklandStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         async with self.connection() as db:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
-            if version in _COMPATIBLE_SCHEMA_VERSIONS:
+            if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -168,7 +186,7 @@ class SklandStore:
             await db.execute("BEGIN IMMEDIATE")
             # A second initializer may have finished while we backed up.
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
-            if version in _COMPATIBLE_SCHEMA_VERSIONS:
+            if version == SCHEMA_VERSION:
                 return
             if version == 0:
                 old = {}
@@ -202,7 +220,13 @@ class SklandStore:
                         SELECT platform_id,group_id,owner_id,nickname FROM garrison_group_members""")
                 elif version >= 9:
                     await self._restore_garrison_group_queries(db)
-            await db.execute(GARRISON_SEASON_TROPHIES_DDL)
+            if version < 12:
+                await db.execute(GARRISON_SEASON_TROPHIES_DDL)
+            await db.execute(ROLE_PROFILE_REFRESH_DDL)
+            accounts = await (await db.execute("SELECT id FROM accounts")).fetchall()
+            now = int(time.time())
+            await db.executemany("INSERT INTO role_profile_refresh(account_id,next_check_at) VALUES (?,?)",
+                ((row[0], now + _role_profile_jitter(row[0])) for row in accounts))
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -382,9 +406,7 @@ class SklandStore:
 
     async def filter_bound_owners(self, owner_ids: list[str]) -> list[str]:
         """Filter caller-scoped IDs without exporting account or credential rows."""
-        if not isinstance(owner_ids, list) or any(not isinstance(owner, str) or not owner.strip() for owner in owner_ids):
-            raise ValueError("候选用户 ID 列表无效")
-        candidates = list(dict.fromkeys(owner_ids))
+        candidates = _unique_owner_ids(owner_ids)
         bound = set()
         async with self.connection() as db:
             for index in range(0, len(candidates), 400):
@@ -420,10 +442,11 @@ class SklandStore:
         cursor = await db.execute("""INSERT INTO characters(account_id,owner_id,uid,role_id,app_code,
             channel_master_id,nickname,server_name,level,is_available,is_skland_default) VALUES (?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(account_id,app_code,channel_master_id,role_id) DO UPDATE SET uid=excluded.uid,
-            nickname=excluded.nickname,server_name=excluded.server_name,level=excluded.level,
+            nickname=COALESCE(NULLIF(excluded.nickname,''),characters.nickname),server_name=excluded.server_name,level=excluded.level,
             is_available=excluded.is_available,is_skland_default=excluded.is_skland_default RETURNING id""",
             (role.account_id, role.owner_id, role.uid, role.role_id or role.uid, role.app_code, role.channel_master_id,
-             role.nickname, role.server_name, role.level, int(role.is_available), int(role.is_skland_default or role.isdefault)))
+             role.nickname if role.nickname.strip() else "", role.server_name, role.level,
+             int(role.is_available), int(role.is_skland_default or role.isdefault)))
         role.id = (await cursor.fetchone())[0]
 
     async def _reconcile(self, db, owner_id, account_id, chars):
@@ -456,6 +479,7 @@ class SklandStore:
             await self._check_version(db, account.owner_id, expected_version)
             await self._save_account(db, account)
             await self._reconcile(db, account.owner_id, account.id, chars)
+            await self._record_role_profile_check(db, account.id, int(time.time()))
             await self._bump(db, account.owner_id)
 
     async def replace_characters(self, owner_id: str, chars: list[Character], account_id: int | None = None, *, expected_version=None) -> None:
@@ -470,11 +494,79 @@ class SklandStore:
             if not await (await db.execute("SELECT 1 FROM accounts WHERE id=? AND owner_id=?", (account_id, owner_id))).fetchone():
                 raise ValueError("账号不存在")
             await self._reconcile(db, owner_id, account_id, chars)
+            await self._record_role_profile_check(db, account_id, int(time.time()))
             await self._bump(db, owner_id)
 
+    @staticmethod
+    async def _record_role_profile_check(db, account_id: int, checked_at: int) -> None:
+        await db.execute("""INSERT INTO role_profile_refresh(account_id,last_checked_at,next_check_at) VALUES (?,?,?)
+            ON CONFLICT(account_id) DO UPDATE SET last_checked_at=excluded.last_checked_at,next_check_at=excluded.next_check_at""",
+            (account_id, checked_at, checked_at + ROLE_PROFILE_INTERVAL + _role_profile_jitter(account_id)))
+
+    async def due_role_profile_accounts(self, now: int, *, owner_id: str | None = None,
+                                        limit: int | None = None) -> list[tuple[str, int]]:
+        sql = """SELECT a.owner_id,a.id FROM role_profile_refresh r JOIN accounts a ON a.id=r.account_id
+            WHERE r.next_check_at<=? AND EXISTS (SELECT 1 FROM characters c WHERE c.account_id=a.id
+                AND c.is_available=1 AND c.app_code IN ('arknights','endfield'))"""
+        params = [now]
+        if owner_id is not None:
+            sql += " AND a.owner_id=?"
+            params.append(owner_id)
+        sql += " ORDER BY r.next_check_at,a.id"
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(limit)
+        async with self.connection() as db:
+            return [(row[0], row[1]) for row in await (await db.execute(sql, params)).fetchall()]
+
+    async def get_due_role_profile_account(self, owner_id: str, account_id: int, now: int) -> tuple[Account, int, int] | None:
+        async with self.connection() as db:
+            row = await (await db.execute("""SELECT a.*,r.next_check_at,COALESCE(v.version,0) AS version
+                FROM accounts a JOIN role_profile_refresh r ON r.account_id=a.id
+                LEFT JOIN owner_versions v ON v.owner_id=a.owner_id
+                WHERE a.owner_id=? AND a.id=? AND r.next_check_at<=?""", (owner_id, account_id, now))).fetchone()
+        if row is None:
+            return None
+        account = dict(row)
+        version, next_check_at = account.pop("version"), account.pop("next_check_at")
+        return Account(**account), version, next_check_at
+
+    async def apply_role_profile_check(self, owner_id: str, account_id: int,
+                                       nicknames: dict[tuple[str, str, str], str], *,
+                                       expected_version: int, expected_check_at: int, now: int) -> bool:
+        """Record one check and update matching nicknames without reconciling bindings."""
+        async with self.connection() as db:
+            await db.execute("BEGIN IMMEDIATE")
+            scheduled = await (await db.execute("""SELECT 1 FROM role_profile_refresh r
+                JOIN accounts a ON a.id=r.account_id WHERE a.owner_id=? AND a.id=? AND r.next_check_at=?""",
+                (owner_id, account_id, expected_check_at))).fetchone()
+            if not scheduled or await self.owner_version(owner_id, db) != expected_version:
+                logger.debug("跳过过期的角色昵称刷新（账号 %s）", account_id)
+                return False
+
+            rows = await (await db.execute("""SELECT id,app_code,channel_master_id,role_id,nickname FROM characters
+                WHERE account_id=? AND owner_id=? AND is_available=1""", (account_id, owner_id))).fetchall()
+            found = False
+            changes = []
+            for row in rows:
+                nickname = nicknames.get((row["app_code"], row["channel_master_id"], row["role_id"]))
+                if nickname and nickname.strip():
+                    found = True
+                    if nickname != row["nickname"]:
+                        changes.append((nickname, row["id"]))
+            if not found:
+                await db.execute("UPDATE role_profile_refresh SET next_check_at=? WHERE account_id=?",
+                    (now + ROLE_PROFILE_RETRY_INTERVAL, account_id))
+                return False
+
+            await self._record_role_profile_check(db, account_id, now)
+            if changes:
+                await db.executemany("UPDATE characters SET nickname=? WHERE id=?", changes)
+                await self._bump(db, owner_id)
+            return bool(changes)
+
     async def get_characters(self, owner_id: str, game: str | None = None, *, include_unavailable=False) -> list[Character]:
-        sql = """SELECT c.*,COALESCE(d.character_id=c.id,0) AS isdefault FROM characters c LEFT JOIN
-            character_defaults d ON d.owner_id=c.owner_id AND d.app_code=c.app_code WHERE c.owner_id=?"""
+        sql = CHARACTER_SELECT + " WHERE c.owner_id=?"
         params = [owner_id]
         if game:
             sql += " AND c.app_code=?"
@@ -484,6 +576,22 @@ class SklandStore:
         async with self.connection() as db:
             rows = await (await db.execute(sql + " ORDER BY c.account_id,c.app_code,c.channel_master_id,c.role_id", params)).fetchall()
             return [Character(**dict(row)) for row in rows]
+
+    async def get_arknights_characters_by_owner(self, owner_ids: list[str]) -> dict[str, list[Character]]:
+        candidates = _unique_owner_ids(owner_ids)
+        by_owner = {owner: [] for owner in candidates}
+        if not candidates:
+            return by_owner
+        async with self.connection() as db:
+            for index in range(0, len(candidates), 400):
+                chunk = candidates[index:index + 400]
+                placeholders = ",".join("?" for _ in chunk)
+                rows = await (await db.execute(CHARACTER_SELECT + f""" WHERE c.app_code='arknights'
+                    AND c.is_available=1 AND c.owner_id IN ({placeholders})
+                    ORDER BY c.account_id,c.channel_master_id,c.role_id""", chunk)).fetchall()
+                for row in rows:
+                    by_owner[row["owner_id"]].append(Character(**dict(row)))
+        return by_owner
 
     async def set_default(self, owner_id: str, game: str, character_id: int) -> None:
         async with self.connection() as db:
@@ -505,7 +613,9 @@ class SklandStore:
                 nickname=excluded.nickname,result=excluded.result,updated_at=excluded.updated_at""", (character_id, game, owner_id, nickname, result, updated_at))
 
     async def get_sign_results(self, game: str, owner_id: str | None = None, *, character_id=None) -> list[dict]:
-        sql, params = "SELECT s.*,c.channel_master_id,c.server_name,c.account_id FROM sign_results s JOIN characters c ON c.id=s.character_id WHERE s.game=?", [game]
+        sql, params = """SELECT s.character_id,s.game,s.owner_id,c.nickname,s.result,s.updated_at,
+            c.channel_master_id,c.server_name,c.account_id FROM sign_results s
+            JOIN characters c ON c.id=s.character_id WHERE s.game=?""", [game]
         if owner_id is not None:
             sql += " AND s.owner_id=?"
             params.append(owner_id)

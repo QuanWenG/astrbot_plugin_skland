@@ -70,11 +70,8 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
                 await obj.store.initialize()
                 with sqlite3.connect(obj.store.path) as db:
                     db.execute("INSERT INTO accounts(owner_id,cred,cred_token) VALUES ('bot:u','cred','token')")
-                    db.execute("""CREATE TABLE role_profile_refresh (
-                        account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
-                        last_checked_at INTEGER NOT NULL DEFAULT 0, next_check_at INTEGER NOT NULL)""")
                     db.execute("INSERT INTO role_profile_refresh(account_id,next_check_at) SELECT id,100 FROM accounts")
-                    db.execute("PRAGMA user_version=13")
+                    assert db.execute("PRAGMA user_version").fetchone()[0] == 13
                 original_database = obj.store.path.read_bytes()
             await obj.initialize()
             try:
@@ -83,6 +80,7 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
                 entry.game_data.load_cached.assert_called_once()
                 obj._sanity_monitor.check_once.assert_awaited_once()
                 assert not obj._sanity_task.done()
+                assert not obj._role_profile_task.done()
                 accounts = await obj.store.list_accounts("bot:u")
                 assert [account.owner_id for account in accounts] == (["bot:u"] if existing_v13 else [])
                 replies = [reply async for reply in obj.skland(Event(group="G"), "version")]
@@ -94,5 +92,6 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
             finally:
                 await obj.terminate()
                 assert obj._sanity_task.cancelled()
+                assert obj._role_profile_task.cancelled()
     finally:
         sys.meta_path.remove(blocker)
