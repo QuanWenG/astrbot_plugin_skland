@@ -17,6 +17,7 @@ FAVORITE_STRATEGY_LIMIT = 3
 class GarrisonRankMetric(StrEnum):
     TROPHIES = "trophies"
     WIN_RATE = "winrate"
+    WIN_STREAK = "streak"
     DURATION = "duration"
     BOSS_KILLS = "boss"
     HIDDEN_BOSS_KILLS = "hidden"
@@ -26,6 +27,7 @@ class GarrisonRankMetric(StrEnum):
         return {
             self.TROPHIES: "奖杯",
             self.WIN_RATE: "胜率",
+            self.WIN_STREAK: "连胜",
             self.DURATION: "游戏时长",
             self.BOSS_KILLS: "BOSS 击杀",
             self.HIDDEN_BOSS_KILLS: "隐秘 BOSS 击杀",
@@ -62,6 +64,8 @@ class GarrisonRankRow:
     hidden_boss_kills: int
     favorite_strategies: tuple[GarrisonStrategyStats, ...] = ()
     strategy_stats: GarrisonStrategyStats | None = None
+    longest_win_streak: int | None = None
+    current_win_streak: int | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +157,35 @@ async def _rank_strategies(
     return results
 
 
+async def _rank_win_streaks(db: aiosqlite.Connection, role_ids: list[int]) -> dict[int, aiosqlite.Row]:
+    """Count multiplayer Ultimate Simulation streaks in reverse match order."""
+    streaks = {}
+    for offset in range(0, len(role_ids), 400):
+        chunk = role_ids[offset:offset + 400]
+        places = ",".join("?" for _ in chunk)
+        rows = await (await db.execute(f"""
+            WITH outcomes AS (
+                SELECT character_id, game_end_ts, record_key,
+                       CASE WHEN json_extract(payload,'$.completeState')=1 THEN 1 ELSE 0 END AS won
+                FROM garrison_records
+                WHERE season_id=? AND character_id IN ({places})
+                  AND json_extract(payload,'$.modeType')='MULTI'
+                  AND upper(json_extract(payload,'$.modeDifficulty'))='ABYSS'
+            ), streak_groups AS (
+                SELECT character_id, won,
+                       SUM(1-won) OVER (PARTITION BY character_id ORDER BY game_end_ts DESC, record_key DESC
+                                        ROWS UNBOUNDED PRECEDING) AS non_wins
+                FROM outcomes
+            )
+            SELECT character_id, MAX(wins) AS longest_win_streak,
+                   MAX(CASE WHEN non_wins=0 THEN wins ELSE 0 END) AS current_win_streak
+            FROM (SELECT character_id, non_wins, SUM(won) AS wins FROM streak_groups GROUP BY character_id, non_wins)
+            GROUP BY character_id
+        """, (GARRISON_SEASON, *chunk))).fetchall()
+        streaks.update((row["character_id"], row) for row in rows)
+    return streaks
+
+
 def _rank_score(metric: GarrisonRankMetric, totals: aiosqlite.Row) -> int | Fraction | None:
     if not totals["matches"]:
         return None
@@ -193,11 +226,13 @@ async def read_garrison_ranking(
     by_win_rate = metric == GarrisonRankMetric.WIN_RATE
     if by_win_rate:
         roles = [role for role in roles if role["trophies"] is not None and role["trophies"] >= WIN_RATE_MIN_TROPHIES]
-    # Cup and strategy rankings only need the combined statistics for visible rows.
+    # Only metrics scored from the combined totals need them for every candidate.
     by_cups = metric == GarrisonRankMetric.TROPHIES
+    by_streak = metric == GarrisonRankMetric.WIN_STREAK
     role_ids = [role["id"] for role in roles]
-    needs_totals_to_rank = not (by_cups or by_strategy)
+    needs_totals_to_rank = not (by_cups or by_strategy or by_streak)
     totals = await _rank_totals(db, role_ids) if needs_totals_to_rank else {}
+    streaks = await _rank_win_streaks(db, role_ids) if by_streak else {}
     target_stats = {}
     if by_strategy:
         strategies = await _rank_strategies(db, role_ids, strategy_id)
@@ -218,6 +253,9 @@ async def read_garrison_ranking(
             if stat is None:
                 continue
             value = Fraction(stat.wins, stat.matches)
+        elif by_streak:
+            streak = streaks.get(role["id"])
+            value = streak["longest_win_streak"] if streak is not None else None
         else:
             value = role["trophies"] if by_cups else _rank_score(metric, totals[role["id"]])
         if value is None:
@@ -251,6 +289,7 @@ async def read_garrison_ranking(
     for rank, role, listed, is_owner in selected:
         role_id = role["id"]
         stats = totals[role_id]
+        streak = streaks.get(role_id)
         row = GarrisonRankRow(
             rank, "" if overall else names[role["owner_id"]], role["nickname"], role["trophies"],
             format_garrison_win_rate(stats["wins"], stats["matches"], precise=by_win_rate),
@@ -258,6 +297,8 @@ async def read_garrison_ranking(
             stats["boss_kills"], stats["hidden_boss_kills"],
             tuple(favorites.get(role_id, ())[:FAVORITE_STRATEGY_LIMIT]),
             target_stats.get(role_id),
+            longest_win_streak=streak["longest_win_streak"] if streak is not None else None,
+            current_win_streak=streak["current_win_streak"] if streak is not None else None,
         )
         if listed:
             rows.append(row)

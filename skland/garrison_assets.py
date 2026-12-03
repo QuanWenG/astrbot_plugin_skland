@@ -8,7 +8,7 @@ import re
 from contextlib import suppress
 from pathlib import Path
 from time import time
-from unicodedata import normalize
+from unicodedata import category, normalize
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -165,6 +165,10 @@ def read_band_resources() -> dict[str, dict]:
     )
 
 
+def _without_strategy_symbols(value: str) -> str:
+    return "".join(char for char in value if not category(char).startswith(("P", "S"))).strip()
+
+
 def resolve_garrison_strategy(value: str) -> str:
     value = normalize("NFKC", value).strip()
     key = value.casefold()
@@ -174,13 +178,17 @@ def resolve_garrison_strategy(value: str) -> str:
             return strategy_id
     if valid_band_id(value):
         return value
-    matches = [
-        strategy_id for strategy_id, item in resources.items()
-        if any(isinstance(label, str) and normalize("NFKC", label).strip().casefold() == key
-               for label in (item.get("name"), item.get("initiatorName")))
+    labels = [
+        (strategy_id, normalize("NFKC", label).strip().casefold())
+        for strategy_id, item in resources.items()
+        for label in (item.get("name"), item.get("initiatorName"))
+        if isinstance(label, str)
     ]
+    matches = {strategy_id for strategy_id, label in labels if label == key}
+    if not matches and (plain_key := _without_strategy_symbols(key)):
+        matches = {strategy_id for strategy_id, label in labels if _without_strategy_symbols(label) == plain_key}
     if len(matches) == 1:
-        return matches[0]
+        return matches.pop()
     if matches:
         raise ValueError("找到多个同名策略，请使用策略 ID")
     raise ValueError("未找到该策略，请使用策略名、发起干员名或策略 ID")

@@ -19,7 +19,9 @@ from skland.garrison_assets import resolve_garrison_strategy
 from skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT, sanity_details, format_sanity_time, recovered_data_error
 from skland.support_integration import import_support_after_login
 from skland.commands import (
-    GARRISON_EXACT_COMMANDS, match_garrison_command, parse_garrison_rank, take_option, take_role, validate_shortcut,
+    GARRISON_EXACT_COMMANDS, GARRISON_STRATEGY_COMMAND, GARRISON_STRATEGY_TOTAL_COMMAND,
+    GARRISON_WIN_STREAK_COMMAND, GARRISON_WIN_STREAK_TOTAL_COMMAND, match_garrison_command,
+    parse_garrison_rank, take_option, take_role, validate_shortcut,
 )
 from skland.garrison_members import (
     QqRosterDiagnostics, garrison_group_sender_id, garrison_member_names, garrison_sender_name, garrison_sender_union_openid,

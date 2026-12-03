@@ -4,6 +4,8 @@
 {% set panel = 'card_background' | garrison_decoration %}
 {% set logo = 'season_logo' | garrison_decoration %}
 {% set insignia = 'header_decoration' | garrison_decoration %}
+{% set metric = 'strategy' if board.strategy_id else board.metric.value %}
+{% set show_boss_kills = metric not in ('strategy', 'streak') %}
 {% macro names(row) -%}
   <div class="identity">
     {% if board.overall %}
@@ -41,11 +43,16 @@
 {% macro entry(row, pinned=false) -%}
   <div class="grid surface {{ 'pinned' if pinned else 'entry' }}" data-rank="{{ row.rank }}">
     <span class="rank">{% if pinned %}<small>我的排名</small>{% endif %}{{ '%02d'|format(row.rank) }}</span>
-    {{ names(row) }}{{ cups(row) }}
+    {{ names(row) }}
+    {% if metric == 'streak' %}
+      <span class="number metric-streak">{{ row.longest_win_streak }}</span>
+      <span class="number metric-current-streak">{{ row.current_win_streak }}</span>
+    {% endif %}
+    {{ cups(row) }}
     <span class="number metric-winrate">{{ row.win_rate }}</span>
     {% if board.strategy_id %}{{ strategy_rate(row.strategy_stats) }}{% endif %}
     <span class="duration metric-duration">{{ row.duration }}</span>
-    {% if not board.strategy_id %}
+    {% if show_boss_kills %}
       <span class="number metric-boss">{{ row.boss_kills }}</span><span class="number hidden-kills metric-hidden">{{ row.hidden_boss_kills }}</span>
     {% endif %}
     {{ favorites(row) }}
@@ -78,6 +85,7 @@
     .grid { display: grid; grid-template-columns: 46px minmax(0,1fr) 95px 87px 118px 86px 75px 172px;
       align-items: center; column-gap: 7px; text-align: center; padding: 0 13px; }
     [data-metric="strategy"] .grid { grid-template-columns: 46px minmax(0,1fr) 93px 81px 85px 111px 172px; }
+    [data-metric="streak"] .grid { grid-template-columns: 46px minmax(0,1fr) 88px 88px 95px 87px 118px 172px; }
     .labels { height: 38px; padding-inline: 16px 14px; color: #b4c8bd; font-size: 15px; }
     .labels > span { white-space: nowrap; }
     .left { text-align: left; }
@@ -120,6 +128,7 @@
     .strategy-rate small { display: block; margin-top: 4px; color: #b4c8bd; font-size: 12px; }
     [data-metric="trophies"] .metric-trophies,
     [data-metric="winrate"] .metric-winrate,
+    [data-metric="streak"] .metric-streak,
     [data-metric="duration"] .metric-duration,
     [data-metric="boss"] .metric-boss,
     [data-metric="hidden"] .metric-hidden,
@@ -135,11 +144,12 @@
     .metrics { margin: 16px 0 0; padding-top: 13px; border-top: 1px solid #68877688;
       display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; gap: 8px; }
     [data-metric="strategy"] .metrics { grid-template-columns: 1fr 1fr 1.4fr; }
+    [data-metric="streak"] .metrics { grid-template-columns: 1fr 1fr 1fr 1.4fr; }
     dt { font-size: 15px; color: #b4c8bd; } dd { margin: 4px 0 0; }
   </style>
 </head>
 <body>
-  <main class="canvas" data-metric="{{ 'strategy' if board.strategy_id else board.metric.value }}">
+  <main class="canvas" data-metric="{{ metric }}">
     <header class="heading">
       {% if logo %}<img class="season-logo" src="{{ logo }}" alt="卫戍协议" onerror="this.hidden=true">{% endif %}
       <div class="kicker">STRONGHOLD PROTOCOL &nbsp;/&nbsp; {{ 'OVERALL' if board.overall else 'GROUP' }} RANKING</div>
@@ -153,12 +163,16 @@
           <div class="profile-favorites"><small>常用策略</small>{{ favorites(row) }}</div>
         </div>
         <dl class="metrics">
+          {% if metric == 'streak' %}
+            <div><dt>最长连胜</dt><dd class="number metric-streak">{{ row.longest_win_streak }}</dd></div>
+            <div><dt>当前连胜</dt><dd class="number metric-current-streak">{{ row.current_win_streak }}</dd></div>
+          {% endif %}
           <div><dt>综合胜率</dt><dd class="number metric-winrate">{{ row.win_rate }}</dd></div>
           {% if board.strategy_id %}
             <div><dt>策略胜率</dt><dd>{{ strategy_rate(row.strategy_stats) }}</dd></div>
           {% endif %}
           <div><dt>游戏时长</dt><dd class="duration metric-duration">{{ row.duration }}</dd></div>
-          {% if not board.strategy_id %}
+          {% if show_boss_kills %}
             <div><dt>BOSS 击杀</dt><dd class="number metric-boss">{{ row.boss_kills }}</dd></div>
             <div><dt>隐秘击杀</dt><dd class="number hidden-kills metric-hidden">{{ row.hidden_boss_kills }}</dd></div>
           {% endif %}
@@ -166,10 +180,13 @@
       </section>
     {% else %}
       <div class="grid labels"><span>名次</span><span class="left">{{ '游戏名' if board.overall else 'QQ 昵称 / 游戏名' }}</span>
+        {% if metric == 'streak' %}
+          <span class="metric-streak">最长连胜</span><span class="metric-current-streak">当前连胜</span>
+        {% endif %}
         <span class="metric-trophies">奖杯</span><span class="metric-winrate">综合胜率</span>
         {% if board.strategy_id %}<span class="metric-strategy">策略胜率</span>{% endif %}
         <span class="metric-duration">游戏时长</span>
-        {% if not board.strategy_id %}
+        {% if show_boss_kills %}
           <span class="metric-boss">BOSS 击杀</span><span class="metric-hidden">隐秘击杀</span>
         {% endif %}
         <span>常用策略</span></div>

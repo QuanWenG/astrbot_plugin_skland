@@ -16,15 +16,27 @@ from skland.image_cache import collect_missing_images, write_cached_image
 def test_strategy_selector_uses_official_names_ids_and_reports_ambiguity(monkeypatch):
     for value in ("众志合一", "阿米娅", "band_amiya", " BAND_AMIYA "):
         assert resolve_garrison_strategy(value) == "band_amiya"
+    for value, strategy_id in (
+        ("神秘顾客", "band_ducklord"),
+        ("“神秘顾客”", "band_ducklord"),
+        ("好多委托", "band_random"),
+        ("追随者们", "band_random"),
+        ("电气化", "band_pudd"),
+    ):
+        assert resolve_garrison_strategy(value) == strategy_id
     assert resolve_garrison_strategy("band_in_archive_only") == "band_in_archive_only"
     with pytest.raises(ValueError, match="未找到该策略"):
         resolve_garrison_strategy("不存在的策略")
 
     monkeypatch.setattr("skland.garrison_assets.read_band_resources", lambda: {
         "band_a": {"name": "同名"}, "band_b": {"initiatorName": "同名"},
+        "band_c": {"name": "“委托”"}, "band_d": {"name": "委托！"},
     })
     with pytest.raises(ValueError, match="多个同名策略"):
         resolve_garrison_strategy("同名")
+    with pytest.raises(ValueError, match="多个同名策略"):
+        resolve_garrison_strategy("委托")
+    assert resolve_garrison_strategy("“委托”") == "band_c"
 
 
 def test_reported_strategy_has_its_actual_official_icon():

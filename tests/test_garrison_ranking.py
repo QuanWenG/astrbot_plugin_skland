@@ -36,6 +36,7 @@ def matches(*trophies):
     return GarrisonHistory.model_validate({"records": [
         {"id": str(index), "gameStartTs": 1000 + index * 600, "gameEndTs": 1120 + index * 600,
          "trophyAfter": cups, "completeState": int(index % 2 == 0),
+         "modeType": "MULTI", "modeDifficulty": "ABYSS",
          "acBossInfo": [{"isKilled": True, "isHidden": index % 2 == 0}, {"isKilled": False, "isHidden": True}]}
         for index, cups in enumerate(trophies)
     ]})
@@ -50,6 +51,7 @@ def strategy_matches(cups, *strategies):
                 "id": str(len(records)), "bandId": strategy_id,
                 "completeState": int(index < wins), "trophyAfter": cups,
                 "gameStartTs": started, "gameEndTs": started + 120,
+                "modeType": "MULTI", "modeDifficulty": "ABYSS",
             })
     return GarrisonHistory.model_validate({"records": records})
 
@@ -68,7 +70,7 @@ def test_strategy_rank_arguments(args, strategy, scope):
 
 @pytest.mark.parametrize("args", [
     ["策略"], ["--strategy="], ["策略", "阿米娅", "--strategy", "苏苏洛"],
-    ["策略", "阿米娅", "--by", "duration"], ["策略", "阿米娅", "奖杯"],
+    ["策略", "阿米娅", "--by", "duration"], ["策略", "阿米娅", "奖杯"], ["策略", "阿米娅", "连胜"],
 ])
 def test_strategy_rank_rejects_missing_repeated_or_conflicting_arguments(args):
     with pytest.raises(ValueError):
@@ -82,6 +84,11 @@ def test_strategy_rank_rejects_missing_repeated_or_conflicting_arguments(args):
     ("wei shu xie yi pai ming", (("garrison", "rank"), "")),
     ("/卫数协议排杭 20", (("garrison", "rank"), "20")),
     ("/卫戍xieyi总榜 --strategy band_amiya", (("garrison", "rank", "--global"), "--strategy band_amiya")),
+    ("/weishuxieyilianshengpaihang 20", (("garrison", "rank", "--by", "streak"), "20")),
+    ("卫戍连胜排行 我", (("garrison", "rank", "--by", "streak"), "我")),
+    ("/weishuxieyilianshengzongbang", (("garrison", "rank", "--by", "streak", "--global"), "")),
+    ("/卫数协议策略排杭 神秘顾客 我", (("garrison", "rank", "策略"), "神秘顾客 我")),
+    ("/weishuxieyicelvezongbang 神秘顾客", (("garrison", "rank", "--global", "策略"), "神秘顾客")),
     ("/weishuxieyipaihangx", None),
     ("试下 卫戍协议", None),
     ("卫汉协议排行", None),
@@ -186,6 +193,44 @@ async def test_phonetic_entries_route_to_personal_group_fallback_and_total_once(
     assert not normal.stopped
     assert render.await_count == 4 and deliver.await_count == 5
     assert roster.await_count == 3 and fetch.await_count == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("head", "args", "handler", "overall", "strategy_id"), [
+    ("卫戍协议策略排行", "神秘顾客 20", "shortcut_garrison_strategy_rank", False, "band_ducklord"),
+    ("卫戍协议排行", "20 策略 神秘顾客", "shortcut_garrison_rank", False, "band_ducklord"),
+    ("卫戍协议策略总榜", "神秘顾客", "shortcut_garrison_strategy_total", True, "band_ducklord"),
+    ("卫戍协议总榜", "策略 神秘顾客", "shortcut_garrison_total", True, "band_ducklord"),
+    ("卫戍协议连胜排行", "20", "shortcut_garrison_streak", False, None),
+    ("卫戍协议排行", "20 连胜", "shortcut_garrison_rank", False, None),
+    ("卫戍协议连胜总榜", "", "shortcut_garrison_streak_total", True, None),
+    ("卫戍协议总榜", "连胜", "shortcut_garrison_total", True, None),
+])
+async def test_specialized_rank_commands_accept_both_keyword_positions(
+    store, monkeypatch, head, args, handler, overall, strategy_id,
+):
+    role, = await bind(store, "bot:u", "博士")
+    history = strategy_matches(120, ("band_ducklord", 10, 8))
+    await store.merge_garrison_history(role.owner_id, role.id, history)
+    plugin, namespace = make_plugin(store)
+    namespace["garrison_member_names"] = AsyncMock(return_value={"u": "群内昵称"})
+    deliver = namespace["send_images"] = AsyncMock()
+    render = namespace["render_garrison_ranking"] = AsyncMock(return_value=b"board")
+    monkeypatch.setattr(SklandAPI, "garrison_history", AsyncMock(return_value=history))
+    event = Event(group=None if overall else "G", message=f"{head} {args}".rstrip())
+
+    assert [result async for result in plugin.dynamic_shortcut(event)] == []
+    render.assert_not_awaited()
+    assert [result async for result in getattr(plugin, handler)(event, args)] == []
+    deliver.assert_awaited_once()
+    board = render.await_args.args[0]
+    assert board.overall == overall and board.strategy_id == strategy_id
+    if strategy_id:
+        assert board.metric == GarrisonRankMetric.WIN_RATE
+        assert board.rows[0].strategy_stats.win_rate == "80%"
+    else:
+        assert board.metric == GarrisonRankMetric.WIN_STREAK
+        assert (board.rows[0].longest_win_streak, board.rows[0].current_win_streak) == (8, 0)
 
 
 @pytest.mark.asyncio
@@ -360,6 +405,8 @@ def test_rank_arguments(args, expected):
 
 @pytest.mark.parametrize(("args", "metric", "overall"), [
     (["胜率", "20"], GarrisonRankMetric.WIN_RATE, False),
+    (["按最长连胜排行", "20"], GarrisonRankMetric.WIN_STREAK, False),
+    (["--global", "--by", "streak"], GarrisonRankMetric.WIN_STREAK, True),
     (["--me", "按游戏时长排行"], GarrisonRankMetric.DURATION, False),
     (["--me", "归档时长"], GarrisonRankMetric.DURATION, False),
     (["--force", "BOSS击杀数"], GarrisonRankMetric.BOSS_KILLS, False),
@@ -461,6 +508,66 @@ async def test_rank_metrics_use_the_matching_role_and_latest_cup_cutoff(store):
 
 
 @pytest.mark.asyncio
+async def test_win_streak_rank_uses_multiplayer_abyss_archive_and_ranks_by_longest(store):
+    primary, alternate = await bind(store, "bot:a", "高杯角色", "连胜角色")
+    peer, = await bind(store, "bot:b", "同分角色")
+    defeated, = await bind(store, "bot:c", "未通关角色")
+    cups_only, = await bind(store, "bot:d", "只有杯数")
+    other_modes, = await bind(store, "bot:e", "无终极组队战绩")
+    outside, = await bind(store, "bot:outside", "外群角色")
+
+    def with_outcomes(cups, *outcomes):
+        history = matches(*([cups] * len(outcomes)))
+        for index, (record, outcome) in enumerate(zip(history.records, outcomes, strict=True)):
+            record.id = f"{index % 2}-{index}"
+            if isinstance(outcome, tuple):
+                record.completeState, record.modeType, record.modeDifficulty = outcome
+            else:
+                record.completeState = outcome
+        history.records = history.records[::2] + history.records[1::2]
+        return history
+
+    solo_loss = (0, "SINGLE", "ABYSS")
+    local_win = (1, "LOCAL", "ABYSS")
+    hard_win = (1, "MULTI", "HARD")
+    hard_loss = (0, "MULTI", "HARD")
+    for role, history in [
+        (primary, with_outcomes(130, 1, 0, 1)),
+        (alternate, with_outcomes(30, 1, solo_loss, 1, 1, 0, hard_win, 1, 2, 1, local_win, hard_loss)),
+        (peer, with_outcomes(40, 0, 1, 1, (1, "MULTI", "abyss"))),
+        (defeated, with_outcomes(0, 0, 2)),
+        (cups_only, GarrisonHistory(total_trophies=200)),
+        (other_modes, with_outcomes(900, (1, "SINGLE", "ABYSS"), local_win, hard_win, (1, "MULTI", ""))),
+        (outside, with_outcomes(10, 1, 1, 1, 1, 0, hard_win)),
+    ]:
+        await store.merge_garrison_history(role.owner_id, role.id, history)
+    await store.merge_garrison_history(primary.owner_id, primary.id, with_outcomes(900, 1, 1, 1, 1, 1),
+                                       season_id="old-season")
+
+    metric = GarrisonRankMetric.WIN_STREAK
+    members = {"a": "甲", "b": "乙", "c": "丙", "d": "丁", "e": "戊"}
+    board = await store.garrison_ranking("bot", "G", members, limit=2, personal_owner=defeated.owner_id,
+                                       pin_personal=True, metric=metric)
+    assert board.title == "本群连胜排行" and board.total == 3
+    assert [(row.rank, row.doctor_name, row.longest_win_streak, row.current_win_streak) for row in board.rows] == [
+        (1, "连胜角色", 3, 1), (1, "同分角色", 3, 3),
+    ]
+    assert (board.pinned_row.rank, board.pinned_row.longest_win_streak, board.pinned_row.current_win_streak) == (3, 0, 0)
+
+    total = await store.garrison_total_ranking(alternate.owner_id, metric)
+    assert total.title == "连胜总榜" and total.total == 4
+    assert (total.rows[0].doctor_name, total.rows[0].longest_win_streak) == ("外群角色", 4)
+    assert total.rows[0].current_win_streak == 0
+    assert (total.pinned_row.rank, total.pinned_row.current_win_streak) == (2, 1)
+
+    correction = GarrisonHistory.model_validate({"records": [{"id": "0-4", "completeState": 1}]})
+    await store.merge_garrison_history(alternate.owner_id, alternate.id, correction)
+    personal = await store.garrison_ranking("bot", "G", members, personal_owner=alternate.owner_id, metric=metric)
+    assert personal.title == "我的群连胜排名"
+    assert (personal.rows[0].longest_win_streak, personal.rows[0].current_win_streak) == (5, 1)
+
+
+@pytest.mark.asyncio
 async def test_switching_group_sort_shares_refresh_cooldown(store, monkeypatch):
     await bind(store, "bot:u", "博士")
     plugin, namespace = make_plugin(store)
@@ -475,6 +582,14 @@ async def test_switching_group_sort_shares_refresh_cooldown(store, monkeypatch):
     board = render.await_args.args[0]
     assert board.personal and not board.overall and board.metric == GarrisonRankMetric.WIN_RATE
     assert board.rows[0].win_rate == "100%"
+    assert [result async for result in plugin.shortcut_garrison_streak(event, "我")] == []
+    board = render.await_args.args[0]
+    assert board.personal and board.metric == GarrisonRankMetric.WIN_STREAK
+    assert board.rows[0].longest_win_streak == 1
+    assert [result async for result in plugin.shortcut_garrison_total(Event(), "连胜")] == []
+    board = render.await_args.args[0]
+    assert board.overall and board.metric == GarrisonRankMetric.WIN_STREAK
+    assert board.pinned_row.longest_win_streak == 1
     fetch.assert_awaited_once()
 
 

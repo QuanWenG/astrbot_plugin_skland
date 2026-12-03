@@ -52,7 +52,9 @@ from .skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT
 from .skland.service import ARKNIGHTS, ENDFIELD, SklandService
 from .skland.background import resolve_background, background_bytes
 from .skland.commands import (
-    GARRISON_EXACT_COMMANDS, match_garrison_command, parse_garrison_rank, take_option, take_role, validate_shortcut,
+    GARRISON_EXACT_COMMANDS, GARRISON_STRATEGY_COMMAND, GARRISON_STRATEGY_TOTAL_COMMAND,
+    GARRISON_WIN_STREAK_COMMAND, GARRISON_WIN_STREAK_TOTAL_COMMAND, match_garrison_command,
+    parse_garrison_rank, take_option, take_role, validate_shortcut,
 )
 from .skland.recruitment_image import resolve_recruitment_image
 from .skland.recruitment_ocr import recruitment_ocr
@@ -62,7 +64,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.8.0"
+PLUGIN_VERSION = "2.8.1"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -75,8 +77,10 @@ HELP = """森空岛助手（sk / skland）
 卫戍协议：卫戍协议 [-r 角色序号]｜/sk garrison [-r 角色序号]（赛季统计、最近 20 条，每行 4 个）
 群榜：卫戍协议排行 [1–30 或 我] [指标]｜/sk garrison rank [人数或 --me] [--by 指标]
 总榜：卫戍协议总榜 [指标]｜/sk garrison rank --global [--by 指标]（前 10 名及自己）
-排行指标：奖杯（默认）、胜率（100 杯起）、游戏时长、BOSS击杀、隐秘BOSS击杀
-策略胜率榜：群榜或总榜加「策略 <策略名、发起干员名或策略 ID>」（100 杯及 10 场起）
+排行指标：奖杯（默认）、胜率（100 杯起）、连胜、游戏时长、BOSS击杀、隐秘BOSS击杀
+连胜榜用「卫戍协议连胜排行」[1–30 或 我] 或「卫戍协议连胜总榜」，也可在原指令后加「连胜」（按本季多人终极模拟归档战绩的最长连胜）
+策略胜率榜用「卫戍协议策略排行」<名称或 ID> [1–30 或 我] 或「卫戍协议策略总榜」<名称或 ID>（100 杯及 10 场起）
+策略参数也可写在群榜或总榜后面，例如「卫戍协议总榜 策略 神秘顾客」
 卫戍拼音：/weishuxieyi｜/weishuxieyipaihang｜/weishuxieyizongbang，支持同音字
 排行更新：自动刷新本群已绑定成员的战绩，冷却 24 小时，随时可查榜
 抽卡：方舟抽卡记录 [-b 起始] [-l 结束]｜导入抽卡记录 <URL>
@@ -96,7 +100,8 @@ BUILTIN_COMMANDS = {
     "森空岛绑定", "扫码绑定", "扫码登录", "森空岛解绑", "明日方舟签到", "签到详情", "全体签到", "全体签到详情",
     "终末地签到", "终末地签到详情", "终末地全体签到", "终末地全体签到详情", "角色更新", "全体角色更新", "资源更新",
     "方舟抽卡记录", "导入抽卡记录", "终末地抽卡记录", "终末地抽卡更新", "ef", "zmd", "战绩详情", "方舟干员", "收藏战绩详情",
-    "树海肉鸽", "界园肉鸽", "萨卡兹肉鸽", "萨米肉鸽", "水月肉鸽", "傀影肉鸽", "战争回响", "卫戍协议", "卫戍协议排行", "卫戍协议排名", "卫戍协议总榜", "卫戍协议强制刷新", "森空岛角色", "切换方舟角色", "切换终末地角色", "线索",
+    "树海肉鸽", "界园肉鸽", "萨卡兹肉鸽", "萨米肉鸽", "水月肉鸽", "傀影肉鸽", "战争回响",
+    *GARRISON_EXACT_COMMANDS, "森空岛角色", "切换方舟角色", "切换终末地角色", "线索",
 }
 
 
@@ -447,9 +452,29 @@ class SklandPlugin(Star):
         async for result in self._run_garrison_entry(event, ("garrison", "rank"), str(args)):
             yield result
 
+    @filter.command("卫戍协议连胜排行", alias={"卫戍连胜排行"})
+    async def shortcut_garrison_streak(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, GARRISON_WIN_STREAK_COMMAND, str(args)):
+            yield result
+
     @filter.command("卫戍协议总榜")
     async def shortcut_garrison_total(self, event: AstrMessageEvent, args: GreedyStr):
         async for result in self._run_garrison_entry(event, ("garrison", "rank", "--global"), str(args)):
+            yield result
+
+    @filter.command("卫戍协议连胜总榜")
+    async def shortcut_garrison_streak_total(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, GARRISON_WIN_STREAK_TOTAL_COMMAND, str(args)):
+            yield result
+
+    @filter.command("卫戍协议策略排行")
+    async def shortcut_garrison_strategy_rank(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, GARRISON_STRATEGY_COMMAND, str(args)):
+            yield result
+
+    @filter.command("卫戍协议策略总榜")
+    async def shortcut_garrison_strategy_total(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, GARRISON_STRATEGY_TOTAL_COMMAND, str(args)):
             yield result
 
     @filter.command("卫戍协议强制刷新")
