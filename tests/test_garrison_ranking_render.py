@@ -34,6 +34,8 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
     personal = replace(personal, favorite_strategies=favorites[:1])
     target_rows = [replace(row, strategy_stats=favorites[0]) for row in rows]
     target_personal = replace(personal, trophies=100, strategy_stats=favorites[0])
+    streak_rows = [replace(row, longest_win_streak=40 - row.rank, current_win_streak=row.rank % 5) for row in rows]
+    streak_personal = replace(personal, win_rate="0%", longest_win_streak=0, current_win_streak=0)
     renderer.configure(tmp_path)
     try:
         await renderer.start()
@@ -54,6 +56,8 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                     const pinned = document.querySelector('.pinned');
                     const avatarFile = image => image?.getAttribute('src').split('/').at(-1) ?? null;
                     const favoriteRows = all('.favorites');
+                    const longestStreakCells = all('.metric-streak');
+                    const currentStreakCells = all('.metric-current-streak');
                     return {
                         width: document.body.scrollWidth, height: document.body.scrollHeight,
                         entries: entries.length, text: document.body.innerText,
@@ -96,6 +100,13 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                         rowHeights: all('.entry').map(row => box(row).height),
                         pinnedHeight: pinned ? box(pinned).height : null,
                         killCells: all('.metric-boss, .metric-hidden').length,
+                        streakValues: all('.number.metric-streak').map(cell => cell.innerText),
+                        currentStreakValues: all('.number.metric-current-streak').map(cell => cell.innerText),
+                        streakColumnsAligned: longestStreakCells.length === currentStreakCells.length &&
+                            longestStreakCells.every((cell, index) => {
+                                const current = box(currentStreakCells[index]);
+                                return current.left >= box(cell).right && current.top === box(cell).top;
+                            }),
                         strategyRates: all('.strategy-rate').map(cell => cell.innerText.replace(/\s+/g, ' '))
                     }
                 }"""))
@@ -120,6 +131,13 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
             ("strategy-overall", GarrisonRanking([replace(target_rows[0], win_rate="99.99%"), *target_rows[1:10]],
                                                 68, False, False, target_personal, metric=GarrisonRankMetric.WIN_RATE,
                                                 overall=True, strategy_id="band_amiya")),
+            ("streak-top30", GarrisonRanking(streak_rows, 68, False, False, streak_personal,
+                                             metric=GarrisonRankMetric.WIN_STREAK)),
+            ("streak-personal", GarrisonRanking([streak_personal], 68, False, True,
+                                                metric=GarrisonRankMetric.WIN_STREAK)),
+            ("streak-overall", GarrisonRanking([replace(streak_rows[0], win_rate="99.99%"), *streak_rows[1:10]],
+                                               68, False, False, streak_personal, metric=GarrisonRankMetric.WIN_STREAK,
+                                               overall=True)),
         ]:
             content = await render_garrison_ranking(board)
             assert isinstance(content, bytes)
@@ -144,6 +162,14 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
             assert layout["favoriteRows"] == [
                 favorite_display[:len(row.favorite_strategies)] for row in visible
             ]
+            if board.metric == GarrisonRankMetric.WIN_STREAK:
+                assert "最长连胜" in layout["text"] and "当前连胜" in layout["text"]
+                assert layout["streakValues"] == [str(row.longest_win_streak) for row in visible]
+                assert layout["currentStreakValues"] == [str(row.current_win_streak) for row in visible]
+                assert layout["streakColumnsAligned"] and layout["killCells"] == 0
+                assert all(label not in layout["text"] for label in ("BOSS 击杀", "隐秘击杀"))
+            else:
+                assert not layout["streakValues"] and not layout["currentStreakValues"]
             assert all(name not in layout["text"] for name in ("众志合一", "溃心领域", "band_old_archive"))
             if board.strategy_id:
                 assert "策略胜率" in layout["headline"] and layout["headlineAvatar"] == "band_amiya.png"
@@ -151,7 +177,8 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                 assert layout["killCells"] == 0
             else:
                 assert layout["headlineAvatar"] is None and not layout["strategyRates"]
-                assert all(label in layout["text"] for label in ("BOSS 击杀", "隐秘击杀"))
+                if board.metric != GarrisonRankMetric.WIN_STREAK:
+                    assert all(label in layout["text"] for label in ("BOSS 击杀", "隐秘击杀"))
             assert all(label in layout["text"] for label in ("综合胜率", "游戏时长", "奖杯"))
             if board.personal:
                 assert "本群第 42 名" in layout["text"] and "68" not in layout["text"]
@@ -169,7 +196,7 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                     assert layout["pinnedText"] == "我的排名 · 暂无排名" and not layout.get("pinnedRank")
                 assert layout["clippedNames"] and "—" in layout["text"]
                 if board.overall:
-                    assert "胜率总榜" in layout["text"] and "99.99%" in layout["text"]
+                    assert f"{board.metric.label}总榜" in layout["text"] and "99.99%" in layout["text"]
                     assert all(name not in layout["text"] for name in ("QQ 昵称", "航路观察员", "苍松"))
                 else:
                     assert "<仍是纯文本>" in layout["text"]
@@ -190,6 +217,6 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                             font_pixels = layout["favoriteFont"] * 1.5 * (picture.height / original[1])
                             assert font_pixels >= 15
                             (tmp_path / f"{key}-qq.jpg").write_bytes(compressed)
-        assert len(layouts) == 8
+        assert len(layouts) == 11
     finally:
         await renderer.close()

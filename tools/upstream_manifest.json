@@ -3,8 +3,8 @@
   "upstream_commit": "a33bf84199f2511ed0716fa4eb80cf89dbce9f45",
   "files": {
     "_conf_schema.json": "2ee4c850ac583b92c9445e5a76954feb821fe43dac5b1109048d41e95bae8af7",
-    "main.py": "a209d139de60b94646fc07870e1131b2e7f3c51bd4faa842aeb0d2a2218e29ff",
-    "metadata.yaml": "4023b52b8679a09739d2ed84267cdcd9df9a8896ca74907393788c2269188eff",
+    "main.py": "b74f96d12c3c00e1ea20966f89b7e2aa166b11b4364ed1f9243daf2d2ab5b044",
+    "metadata.yaml": "a99991cd4ad44200ccf81160a0ed7cf478ab24b123d48bbc02c43b26476585ff",
     "skland/__init__.py": "d3beb5b4d475fc7079a703de441c753d50860cf744978a0994d0a2ab0c562f68",
     "skland/api/__init__.py": "02430dc5d63491a002929985f5dd914d6c05b4ef56f787a2f88ad5d79c202605",
     "skland/api/dId.py": "2f6fdd8a00cd88894c17527be91c27adf7618fa0bd7a37f308e2508ead01f88f",
@@ -15,7 +15,7 @@
     "skland/box_pagination.py": "65fc71578955235c6693676d905b5c9215f9f3e64e03bed2f85a191a121b6fc1",
     "skland/card_cache.py": "d9089ca95a120e15d992eb663eb4c2297a0aa6456d6be43f4b09e5e7a9b575ac",
     "skland/cards.py": "1ad104b1eb678c5836b1e9908fd48634212877cb57fbfb0a3b7e51f4b1c58142",
-    "skland/commands.py": "15c6b7a7f68df73677eebb47ba9818cb6b22e03d0873be7fd6556b1634052466",
+    "skland/commands.py": "4c761457c5efe3556dccb0f31727c161b32ab461193fb542f3d9614cd528468c",
     "skland/config.py": "817dfa4f474685508fab7c2e0e46c02c2ca2fb8e0cdab75b18913abedb286a86",
     "skland/download.py": "b8d935a424e404a0408f84cdafafc8be75960e5b3642e7b5f6580440c63faa45",
     "skland/exception.py": "88cc404a3b31b9ad12ee5458212843fb042e30405527075360d5f953da6c797f",
@@ -101,12 +101,12 @@
     "skland/sanity.py": "1c5194db3b7337492528b5fce6e79790f3c8de9ef9effe16fe0bf3922d02f2ca",
     "skland/schemas/sign.py": "4a6785ea5883d9cd857070b4b0cf8dc90adf96b974774b5757b3a63eebc28e63",
     "skland/service.py": "1d6ea7e040bf6b9f1b557dd8e983533c3ed48be549083a421609c44b860a5381",
-    "skland/store.py": "16b1906c70a0ec8ad4fc050f6abeb24be5a20981b7d4ff70ed03d5569ca36ad1",
+    "skland/store.py": "559d0d0619b5617c889f03bd25cce698351d95ba529ca6598a72716b6b7d0a67",
     "skland/support_integration.py": "a6731887585c258f614a33b4dd4a5e0b145d9b23957fee9e4c37b4a14c4008ad",
     "skland/raw_roster.py": "9d2ea9cb87756ce3098f284b13a30f32c1900eddc25de4902ae1754dc8193a37",
     "skland/garrison_members.py": "eea402f09e25dc864afdcae4959201c246cab9f24a1ee176119d4b84ff228d2b",
-    "skland/garrison_ranking.py": "f57501c8a049679b56fac9dada23d1ae7f93199bcdce944639c530f979a17b9c",
-    "skland/resources/templates/garrison_ranking.html.jinja2": "b2bcb0469e51153bc752eb344a9792782e82ecfc8af074bc55b22efaf1ff6d86"
+    "skland/garrison_ranking.py": "88d945b1595f32321552584102a5e7aeb4584a9edf8234b123d97da3f237441e",
+    "skland/resources/templates/garrison_ranking.html.jinja2": "2c5345c337eb352f63b269c047745362653e20079e0850392a19e569a2a5c251"
   },
   "assets": {
     "skland/resources/fonts": {
