@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
+from math import sqrt
 
 import aiosqlite
 
@@ -11,6 +12,7 @@ from .schemas.arknights.garrison import GARRISON_SEASON
 
 WIN_RATE_MIN_TROPHIES = 100
 STRATEGY_MIN_MATCHES = 10
+STRATEGY_CONFIDENCE_TOLERANCE = 0.05
 FAVORITE_STRATEGY_LIMIT = 3
 
 
@@ -78,6 +80,7 @@ class GarrisonRanking:
     metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES
     overall: bool = False
     strategy_id: str | None = None
+    personal_notice: str | None = None
 
     @property
     def title(self) -> str:
@@ -198,14 +201,25 @@ def _rank_score(metric: GarrisonRankMetric, totals: aiosqlite.Row) -> int | Frac
     return totals["hidden_boss_kills"]
 
 
+def _strategy_confidence(stats: GarrisonStrategyStats) -> float:
+    """Measure precision using the farther end of the 95% Wilson interval."""
+    rate = stats.wins / stats.matches
+    adjustment = 1.96 ** 2 / stats.matches
+    denominator = 1 + adjustment
+    midpoint = (rate + adjustment / 2) / denominator
+    half_width = sqrt(adjustment * (rate * (1 - rate) + adjustment / 4)) / denominator
+    return 1 - (half_width + abs(rate - midpoint))
+
+
 @dataclass(frozen=True)
 class _ScoredRole:
     role: aiosqlite.Row
     score: int | Fraction
+    in_main: bool
 
     @property
-    def preference(self) -> tuple[int | Fraction, int, int]:
-        return self.score, self.role["preferred"], -self.role["id"]
+    def preference(self) -> tuple[bool, int | Fraction, int, int]:
+        return self.in_main, self.score, self.role["preferred"], -self.role["id"]
 
 
 async def read_garrison_ranking(
@@ -222,7 +236,7 @@ async def read_garrison_ranking(
     if not db.in_transaction:
         await db.execute("BEGIN")
     overall = names is None
-    roles = await _role_candidates(db, None if overall else list(names))
+    roles = await _role_candidates(db, None if overall or by_strategy else list(names))
     by_win_rate = metric == GarrisonRankMetric.WIN_RATE
     if by_win_rate:
         roles = [role for role in roles if role["trophies"] is not None and role["trophies"] >= WIN_RATE_MIN_TROPHIES]
@@ -234,12 +248,19 @@ async def read_garrison_ranking(
     totals = await _rank_totals(db, role_ids) if needs_totals_to_rank else {}
     streaks = await _rank_win_streaks(db, role_ids) if by_streak else {}
     target_stats = {}
+    primary_strategy_roles = set()
     if by_strategy:
         strategies = await _rank_strategies(db, role_ids, strategy_id)
         target_stats = {
             role_id: stats[0] for role_id, stats in strategies.items()
             if stats[0].matches >= STRATEGY_MIN_MATCHES
         }
+        confidences = {role_id: _strategy_confidence(stat) for role_id, stat in target_stats.items()}
+        cutoff = max(confidences.values(), default=0.0) - STRATEGY_CONFIDENCE_TOLERANCE
+        primary_strategy_roles = {role_id for role_id, score in confidences.items() if score >= cutoff}
+        # Group boards use the same qualification cutoff as the total board.
+        if names is not None:
+            roles = [role for role in roles if role["owner_id"] in names]
     qq_keys = {}
     if overall:
         async with db.execute("SELECT owner_id,platform_id,union_key FROM garrison_qq_identities") as cursor:
@@ -247,10 +268,14 @@ async def read_garrison_ranking(
                 qq_keys[item["owner_id"]] = (item["platform_id"], item["union_key"])
     requester = qq_keys.get(personal_owner, personal_owner)
     best = {}
+    personal_notice = None
     for role in roles:
+        owner = qq_keys.get(role["owner_id"], role["owner_id"])
         if by_strategy:
             stat = target_stats.get(role["id"])
             if stat is None:
+                if owner == requester:
+                    personal_notice = "场次不足，暂未上榜"
                 continue
             value = Fraction(stat.wins, stat.matches)
         elif by_streak:
@@ -260,23 +285,24 @@ async def read_garrison_ranking(
             value = role["trophies"] if by_cups else _rank_score(metric, totals[role["id"]])
         if value is None:
             continue
-        owner = qq_keys.get(role["owner_id"], role["owner_id"])
-        candidate = _ScoredRole(role, value)
+        candidate = _ScoredRole(role, value, not by_strategy or role["id"] in primary_strategy_roles)
         previous = best.get(owner)
         if previous is None or candidate.preference > previous.preference:
             best[owner] = candidate
 
-    ordered = sorted(best.items(), key=lambda item: (-item[1].score, item[1].role["id"]))
+    ordered = sorted(best.items(), key=lambda item: (not item[1].in_main, -item[1].score, item[1].role["id"]))
+    main_count = sum(candidate.in_main for candidate in best.values())
     personal_only = personal_owner is not None and not pin_personal
     selected = []
     rank = 0
-    previous_value = None
+    previous_key = None
     for position, (owner, candidate) in enumerate(ordered, 1):
-        if candidate.score != previous_value:
+        key = candidate.in_main, candidate.score
+        if key != previous_key:
             rank = position
-            previous_value = candidate.score
+            previous_key = key
         is_owner = owner == requester
-        listed = is_owner if personal_only else position <= limit
+        listed = is_owner if personal_only else candidate.in_main and position <= limit
         if listed or (pin_personal and is_owner):
             selected.append((rank, candidate.role, listed, is_owner))
 
@@ -304,4 +330,7 @@ async def read_garrison_ranking(
             rows.append(row)
         if pin_personal and is_owner:
             pinned_row = row
-    return GarrisonRanking(rows, len(ordered), recorded_only, personal_only, pinned_row, metric, overall, strategy_id)
+    if requester in best:
+        personal_notice = None
+    return GarrisonRanking(rows, main_count, recorded_only, personal_only, pinned_row, metric, overall,
+                           strategy_id, personal_notice)

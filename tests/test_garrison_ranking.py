@@ -127,16 +127,68 @@ async def test_strategy_rank_uses_exact_strategy_scope_and_best_qualifying_roles
         ("band_amiya", 10, "60%"), ("band_dance", 4, "75%"), ("band_copy", 4, "25%"),
     ]
 
-    ranked = await store.garrison_ranking("bot", "G", members, strategy_id="band_amiya")
+    ranked = await store.garrison_ranking("bot", "G", members, personal_owner="bot:a", pin_personal=True,
+                                          strategy_id="band_amiya")
     assert ranked.strategy_id == "band_amiya" and ranked.metric == GarrisonRankMetric.WIN_RATE
     assert [(row.rank, row.doctor_name, row.strategy_stats.win_rate, row.strategy_stats.matches) for row in ranked.rows] == [
-        (1, "甲策略", "90%", 10), (1, "乙博士", "90%", 20), (3, "丙博士", "70%", 10),
+        (1, "乙博士", "90%", 20),
     ]
-    role = ranked.rows[0]
+    role = ranked.pinned_row
+    assert role.rank == 2 and role.doctor_name == "甲策略" and role.strategy_stats.win_rate == "90%"
     assert role.trophies == 100 and role.win_rate == "81.82%"
     assert [stat.strategy_id for stat in role.favorite_strategies] == ["band_shield", "band_dance", "band_copy"]
     total = await store.garrison_total_ranking("bot:a", strategy_id="band_amiya")
-    assert total.pinned_row.rank == 2 and total.rows[0].doctor_name == "外群博士"
+    assert total.pinned_row.rank == 3 and total.rows[0].doctor_name == "乙博士"
+
+
+@pytest.mark.asyncio
+async def test_strategy_supplemental_rank_and_short_history_notices(store, monkeypatch):
+    strategy = "band_amiya"
+    for sender, games, wins in [
+        ("veteran", 300, 240), ("lower_rate", 300, 150), ("u", 10, 10),
+        ("tied", 11, 11), ("second", 20, 18), ("short", 9, 9),
+    ]:
+        role, = await bind(store, f"bot:{sender}", sender)
+        await store.merge_garrison_history(role.owner_id, role.id, strategy_matches(120, (strategy, games, wins)))
+
+    members = {sender: sender for sender in ("u", "tied", "second", "short")}
+    plugin, namespace = make_plugin(store)
+    monkeypatch.setattr(store, "claim_garrison_refresh", AsyncMock(return_value=[]))
+    namespace["garrison_member_names"] = AsyncMock(return_value=members)
+    render = namespace["render_garrison_ranking"] = AsyncMock(return_value=b"board")
+    namespace["send_images"] = AsyncMock()
+    args = ["garrison", "rank", "--strategy", strategy]
+
+    assert await run(plugin, Event(group="G"), args) == []
+    group = render.await_args.args[0]
+    assert group.rows == [] and group.pinned_row.rank == 1 and group.personal_notice is None
+    assert group.pinned_row.strategy_stats.matches == 10
+
+    assert await run(plugin, Event(group="G"), [*args, "--me"]) == []
+    assert render.await_args.args[0].rows == [group.pinned_row]
+
+    for sender, rank in [("tied", 1), ("second", 3)]:
+        own = await store.garrison_ranking("bot", "G", members, personal_owner=f"bot:{sender}", strategy_id=strategy)
+        assert own.rows[0].rank == rank and own.personal_notice is None
+
+    short = Event(owner="short", group="G")
+    assert texts(await run(plugin, short, [*args, "--me"])) == "场次不足，暂未上榜"
+
+    assert await run(plugin, Event(), [*args, "--global"]) == []
+    total = render.await_args.args[0]
+    assert [(row.rank, row.doctor_name) for row in total.rows] == [(1, "veteran"), (2, "lower_rate")]
+    assert total.pinned_row.rank == 3 and total.personal_notice is None
+
+    ranked_members = {**members, "veteran": "veteran", "lower_rate": "lower_rate"}
+    for limit in (1, 2, 30):
+        ranked = await store.garrison_ranking("bot", "G", ranked_members, limit=limit, personal_owner="bot:u",
+                                              pin_personal=True, strategy_id=strategy)
+        assert ranked.total == 2 and len(ranked.rows) == min(limit, 2)
+        assert ranked.pinned_row.rank == 3
+
+    assert await run(plugin, Event(owner="short"), [*args, "--global"]) == []
+    total = render.await_args.args[0]
+    assert total.pinned_row is None and total.personal_notice == "场次不足，暂未上榜"
 
 
 @pytest.mark.asyncio

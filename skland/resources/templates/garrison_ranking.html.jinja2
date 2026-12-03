@@ -193,7 +193,7 @@
       {% if board.pinned_row %}
         {{ entry(board.pinned_row, true) }}
       {% else %}
-        <div class="grid pinned pinned-empty"><strong>我的排名 · 暂无排名</strong></div>
+        <div class="grid pinned pinned-empty"><strong>我的排名 · {{ board.personal_notice or '暂无排名' }}</strong></div>
       {% endif %}
       {% for row in board.rows %}
         {{ entry(row) }}

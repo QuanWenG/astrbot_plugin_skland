@@ -790,8 +790,8 @@ class SklandPlugin(Star):
             empty = "你在本群暂未入榜。" if query.personal else "本群暂无可排名的卫戍战绩。"
             if strategy_id and not query.personal:
                 empty = "本群暂无符合条件的该策略战绩。"
-        if not board.rows:
-            return empty
+        if not board.rows and not board.pinned_row:
+            return board.personal_notice or empty
         await send_images(event, [await render_garrison_ranking(board)], prepare=image_output.prepare, title=title)
         return None
 
