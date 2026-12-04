@@ -131,18 +131,18 @@ async def test_strategy_rank_uses_exact_strategy_scope_and_best_qualifying_roles
                                           strategy_id="band_amiya")
     assert ranked.strategy_id == "band_amiya" and ranked.metric == GarrisonRankMetric.WIN_RATE
     assert [(row.rank, row.doctor_name, row.strategy_stats.win_rate, row.strategy_stats.matches) for row in ranked.rows] == [
-        (1, "乙博士", "90%", 20), (2, "甲策略", "90%", 10), (3, "丙博士", "70%", 10),
+        (1, "甲策略", "90%", 10), (1, "乙博士", "90%", 20), (3, "丙博士", "70%", 10),
     ]
     role = ranked.pinned_row
-    assert role.rank == 2 and role.doctor_name == "甲策略" and role.strategy_stats.win_rate == "90%"
+    assert role.rank == 1 and role.doctor_name == "甲策略" and role.strategy_stats.win_rate == "90%"
     assert role.trophies == 100 and role.win_rate == "81.82%"
     assert [stat.strategy_id for stat in role.favorite_strategies] == ["band_shield", "band_dance", "band_copy"]
     total = await store.garrison_total_ranking("bot:a", strategy_id="band_amiya")
-    assert total.pinned_row.rank == 3 and total.rows[0].doctor_name == "乙博士"
+    assert total.pinned_row.rank == 2 and total.rows[0].doctor_name == "外群博士"
 
 
 @pytest.mark.asyncio
-async def test_strategy_low_win_rates_do_not_set_sample_cutoff(store):
+async def test_strategy_sparse_board_uses_ten_games_and_keeps_zero_wins_in_supplemental_rank(store):
     strategy = "band_amiya"
     for sender, games, wins in [
         ("leader", 86, 63), ("no_wins", 40, 0), ("one_win", 100, 1), ("short", 13, 6),
@@ -152,8 +152,9 @@ async def test_strategy_low_win_rates_do_not_set_sample_cutoff(store):
 
     for sender, rank in [("short", 2), ("one_win", 3), ("no_wins", 4)]:
         board = await store.garrison_total_ranking(f"bot:{sender}", strategy_id=strategy)
-        assert [(row.rank, row.doctor_name, row.strategy_backfill) for row in board.rows] == [
-            (1, "leader", False), (2, "short", True), (3, "one_win", True),
+        assert board.strategy_min_matches == 10
+        assert [(row.rank, row.doctor_name) for row in board.rows] == [
+            (1, "leader"), (2, "short"), (3, "one_win"),
         ]
         assert board.pinned_row.rank == rank and board.personal_notice is None
 
@@ -161,15 +162,19 @@ async def test_strategy_low_win_rates_do_not_set_sample_cutoff(store):
     group = await store.garrison_ranking("bot", "G", members, personal_owner="bot:short", pin_personal=True,
                                           strategy_id=strategy)
     assert [row.doctor_name for row in group.rows] == ["short", "one_win"]
-    assert all(row.strategy_backfill for row in group.rows) and group.pinned_row.rank == 1
+    assert group.strategy_min_matches == 10 and group.pinned_row.rank == 1
 
 
 @pytest.mark.asyncio
-async def test_strategy_backfill_fills_ten_places_by_closeness_to_cutoffs(store):
+@pytest.mark.parametrize(("peer_wins", "expected_minimum"), [(30, 17), (32, 21), (40, 40)])
+async def test_strategy_minimum_matches_uses_active_win_rates_and_keeps_ten_players(store, peer_wins, expected_minimum):
     strategy = "band_amiya"
+    leader, alternate = await bind(store, "bot:leader", "leader", "alternate")
+    for role, games, wins in [(leader, 90, 67), (alternate, 80, 18)]:
+        await store.merge_garrison_history(role.owner_id, role.id, strategy_matches(120, (strategy, games, wins)))
     histories = [
-        ("leader", 90, 67), ("streak", 10, 10), ("short", 13, 6), ("one_win", 100, 1), ("zero", 40, 0),
-        *((f"peer{wins}", 25, wins) for wins in range(13, 22)),
+        ("streak", 10, 10), ("short", 12, 6), ("zero", 500, 0),
+        *((f"peer{index}", 40, peer_wins) for index in range(9)),
     ]
     for sender, games, wins in histories:
         role, = await bind(store, f"bot:{sender}", sender)
@@ -177,18 +182,16 @@ async def test_strategy_backfill_fills_ten_places_by_closeness_to_cutoffs(store)
 
     total = await store.garrison_total_ranking("bot:streak", strategy_id=strategy)
     assert total.total == len(total.rows) == 10
-    assert [row.doctor_name for row in total.rows] == ["leader", *(f"peer{wins}" for wins in range(21, 12, -1))]
-    assert not total.rows[0].strategy_backfill and all(row.strategy_backfill for row in total.rows[1:])
+    assert total.strategy_min_matches == expected_minimum
+    assert [row.doctor_name for row in total.rows] == [*(f"peer{index}" for index in range(9)), "leader"]
     assert total.pinned_row.rank == 11
 
-    members = {sender: sender for sender, _, _ in histories if sender != "peer13"}
+    members = {"leader": "leader", **{sender: sender for sender, _, _ in histories if sender != "peer0"}}
     group = await store.garrison_ranking("bot", "G", members, personal_owner="bot:zero", pin_personal=True,
                                           strategy_id=strategy)
     assert group.total == len(group.rows) == 10
-    assert [(row.rank, row.doctor_name, row.strategy_backfill) for row in group.rows[:2]] == [
-        (1, "leader", False), (2, "streak", True),
-    ]
-    assert group.pinned_row.rank == 13
+    assert group.strategy_min_matches == 12 and group.rows[-1].doctor_name == "short"
+    assert group.pinned_row.rank == 12
 
 
 @pytest.mark.asyncio
@@ -223,8 +226,8 @@ async def test_strategy_supplemental_rank_and_short_history_notices(store, monke
 
     assert await run(plugin, Event(group="G"), args) == []
     group = render.await_args.args[0]
-    assert [row.rank for row in group.rows] == [1, 1, 3] and all(row.strategy_backfill for row in group.rows)
-    assert group.pinned_row.rank == 1 and group.personal_notice is None
+    assert [row.rank for row in group.rows] == [1, 1, 3]
+    assert group.strategy_min_matches == 10 and group.pinned_row.rank == 1 and group.personal_notice is None
     assert group.pinned_row.strategy_stats.matches == 10
 
     assert await run(plugin, Event(group="G"), [*args, "--me"]) == []
@@ -240,16 +243,16 @@ async def test_strategy_supplemental_rank_and_short_history_notices(store, monke
     assert await run(plugin, Event(), [*args, "--global"]) == []
     total = render.await_args.args[0]
     assert [(row.rank, row.doctor_name) for row in total.rows] == [
-        (1, "veteran"), (2, "lower_rate"), (3, "u"), (3, "tied"), (5, "second"),
+        (1, "u"), (1, "tied"), (3, "second"), (4, "veteran"), (5, "lower_rate"),
     ]
-    assert total.pinned_row.rank == 3 and total.personal_notice is None
+    assert total.pinned_row.rank == 1 and total.personal_notice is None
 
     ranked_members = {**members, "veteran": "veteran", "lower_rate": "lower_rate"}
     for limit in (1, 2, 30):
         ranked = await store.garrison_ranking("bot", "G", ranked_members, limit=limit, personal_owner="bot:u",
                                               pin_personal=True, strategy_id=strategy)
         assert ranked.total == 5 and len(ranked.rows) == min(limit, 5)
-        assert ranked.pinned_row.rank == 3
+        assert ranked.pinned_row.rank == 1
 
     assert await run(plugin, Event(owner="short"), [*args, "--global"]) == []
     total = render.await_args.args[0]

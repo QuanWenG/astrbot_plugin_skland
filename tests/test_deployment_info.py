@@ -25,8 +25,7 @@ async def test_version_reports_loaded_code_without_account_requests(plugin):
     assert "运行版本：2.8.3" in result
     assert "角色接口 401 恢复：已加载" in result
     assert "凭证自动恢复链：已加载" in result
-    assert "策略榜表现线：已加载" in result
-    assert "策略榜前十补位：已加载" in result
+    assert "策略榜动态场次：已加载" in result
     assert all(label not in result for label in ("接口文件", "服务文件", "策略榜文件"))
     obj.service.require_account.assert_not_awaited()
 
@@ -75,8 +74,7 @@ async def test_partial_copy_with_old_strategy_ranking_is_detected(plugin, monkey
     monkeypatch.setitem(ranking_globals, "read_garrison_ranking", old_ranking)
     result = texts(await run(obj, Event(group="g"), ["version"]))
     assert "运行版本：2.8.3" in result
-    assert "策略榜表现线：未加载或无法确认" in result
-    assert "策略榜前十补位：未加载或无法确认" in result
+    assert "策略榜动态场次：未加载或无法确认" in result
     assert "完整覆盖实际插件目录" in result
 
 
