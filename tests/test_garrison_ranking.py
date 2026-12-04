@@ -142,6 +142,38 @@ async def test_strategy_rank_uses_exact_strategy_scope_and_best_qualifying_roles
 
 
 @pytest.mark.asyncio
+async def test_strategy_low_win_rates_do_not_set_sample_cutoff(store):
+    strategy = "band_amiya"
+    for sender, games, wins in [
+        ("leader", 86, 63), ("no_wins", 40, 0), ("one_win", 100, 1), ("short", 13, 6),
+    ]:
+        role, = await bind(store, f"bot:{sender}", sender)
+        await store.merge_garrison_history(role.owner_id, role.id, strategy_matches(120, (strategy, games, wins)))
+
+    for sender, rank in [("short", 2), ("one_win", 3), ("no_wins", 4)]:
+        board = await store.garrison_total_ranking(f"bot:{sender}", strategy_id=strategy)
+        assert [(row.rank, row.doctor_name) for row in board.rows] == [(1, "leader")]
+        assert board.pinned_row.rank == rank and board.personal_notice is None
+
+    members = {sender: sender for sender in ("no_wins", "one_win", "short")}
+    group = await store.garrison_ranking("bot", "G", members, personal_owner="bot:short", pin_personal=True,
+                                          strategy_id=strategy)
+    assert group.rows == [] and group.pinned_row.rank == 1
+
+
+@pytest.mark.asyncio
+async def test_strategy_all_losses_keep_only_supplemental_ranks(store):
+    strategy = "band_amiya"
+    for sender, games in [("first", 40), ("second", 100)]:
+        role, = await bind(store, f"bot:{sender}", sender)
+        await store.merge_garrison_history(role.owner_id, role.id, strategy_matches(120, (strategy, games, 0)))
+
+    for sender in ("first", "second"):
+        board = await store.garrison_total_ranking(f"bot:{sender}", strategy_id=strategy)
+        assert board.rows == [] and board.pinned_row.rank == 1 and board.personal_notice is None
+
+
+@pytest.mark.asyncio
 async def test_strategy_supplemental_rank_and_short_history_notices(store, monkeypatch):
     strategy = "band_amiya"
     for sender, games, wins in [

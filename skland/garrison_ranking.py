@@ -12,6 +12,7 @@ from .schemas.arknights.garrison import GARRISON_SEASON
 
 WIN_RATE_MIN_TROPHIES = 100
 STRATEGY_MIN_MATCHES = 10
+STRATEGY_MIN_PERFORMANCE_RATIO = 0.5
 STRATEGY_CONFIDENCE_TOLERANCE = 0.05
 FAVORITE_STRATEGY_LIMIT = 3
 
@@ -201,14 +202,16 @@ def _rank_score(metric: GarrisonRankMetric, totals: aiosqlite.Row) -> int | Frac
     return totals["hidden_boss_kills"]
 
 
-def _strategy_confidence(stats: GarrisonStrategyStats) -> float:
-    """Measure precision using the farther end of the 95% Wilson interval."""
+def _strategy_wilson_scores(stats: GarrisonStrategyStats) -> tuple[float, float]:
+    """Return the 95% Wilson lower bound and the precision of the win-rate estimate."""
     rate = stats.wins / stats.matches
     adjustment = 1.96 ** 2 / stats.matches
     denominator = 1 + adjustment
     midpoint = (rate + adjustment / 2) / denominator
     half_width = sqrt(adjustment * (rate * (1 - rate) + adjustment / 4)) / denominator
-    return 1 - (half_width + abs(rate - midpoint))
+    lower_bound = midpoint - half_width
+    confidence = 1 - (half_width + abs(rate - midpoint))
+    return lower_bound, confidence
 
 
 @dataclass(frozen=True)
@@ -255,9 +258,15 @@ async def read_garrison_ranking(
             role_id: stats[0] for role_id, stats in strategies.items()
             if stats[0].matches >= STRATEGY_MIN_MATCHES
         }
-        confidences = {role_id: _strategy_confidence(stat) for role_id, stat in target_stats.items()}
-        cutoff = max(confidences.values(), default=0.0) - STRATEGY_CONFIDENCE_TOLERANCE
-        primary_strategy_roles = {role_id for role_id, score in confidences.items() if score >= cutoff}
+        scores = {role_id: _strategy_wilson_scores(stat) for role_id, stat in target_stats.items() if stat.wins > 0}
+        best_lower_bound = max((lower_bound for lower_bound, _ in scores.values()), default=0.0)
+        performance_cutoff = best_lower_bound * STRATEGY_MIN_PERFORMANCE_RATIO
+        confidences = {
+            role_id: confidence for role_id, (lower_bound, confidence) in scores.items()
+            if lower_bound >= performance_cutoff
+        }
+        confidence_cutoff = max(confidences.values(), default=0.0) - STRATEGY_CONFIDENCE_TOLERANCE
+        primary_strategy_roles = {role_id for role_id, score in confidences.items() if score >= confidence_cutoff}
         # Group boards use the same qualification cutoff as the total board.
         if names is not None:
             roles = [role for role in roles if role["owner_id"] in names]
