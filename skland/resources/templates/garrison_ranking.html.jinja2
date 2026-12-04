@@ -80,6 +80,7 @@
       mask-image: linear-gradient(90deg,transparent,#000 45%,transparent); }
     .kicker, .rank, .cups b, .number { font-family: Bender,"Microsoft YaHei",sans-serif; font-weight: 700; }
     .kicker { color: #a7c2b7; font-size: 12px; letter-spacing: 2px; }
+    .strategy-threshold { margin-top: 5px; color: #c3d6cb; font-size: 14px; }
     .season-logo { display: block; height: 38px; max-width: 185px; object-fit: contain; object-position: left; margin-bottom: 5px; }
     h1 { display: flex; align-items: center; gap: 9px; margin: 2px 0 0; font-size: 33px; line-height: 1.2; letter-spacing: 2px; }
     .grid { display: grid; grid-template-columns: 46px minmax(0,1fr) 95px 87px 118px 86px 75px 172px;
@@ -154,6 +155,7 @@
       {% if logo %}<img class="season-logo" src="{{ logo }}" alt="卫戍协议" onerror="this.hidden=true">{% endif %}
       <div class="kicker">STRONGHOLD PROTOCOL &nbsp;/&nbsp; {{ 'OVERALL' if board.overall else 'GROUP' }} RANKING</div>
       <h1>{% if board.strategy_id %}{{ strategy_avatar(board.strategy_id) }}{% endif %}{{ title }}</h1>
+      {% if board.strategy_min_matches %}<div class="strategy-threshold">上榜至少 {{ board.strategy_min_matches }} 场</div>{% endif %}
     </header>
     {% if board.personal %}
       {% set row = board.rows[0] %}
@@ -193,7 +195,7 @@
       {% if board.pinned_row %}
         {{ entry(board.pinned_row, true) }}
       {% else %}
-        <div class="grid pinned pinned-empty"><strong>我的排名 · 暂无排名</strong></div>
+        <div class="grid pinned pinned-empty"><strong>我的排名 · {{ board.personal_notice or '暂无排名' }}</strong></div>
       {% endif %}
       {% for row in board.rows %}
         {{ entry(row) }}

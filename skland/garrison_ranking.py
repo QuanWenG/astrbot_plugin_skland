@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
+from math import ceil, log
+from statistics import median
 
 import aiosqlite
 
@@ -11,6 +13,8 @@ from .schemas.arknights.garrison import GARRISON_SEASON
 
 WIN_RATE_MIN_TROPHIES = 100
 STRATEGY_MIN_MATCHES = 10
+STRATEGY_TARGET_PLAYERS = 10
+STRATEGY_STREAK_PROBABILITY = 0.01
 FAVORITE_STRATEGY_LIMIT = 3
 
 
@@ -78,6 +82,8 @@ class GarrisonRanking:
     metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES
     overall: bool = False
     strategy_id: str | None = None
+    personal_notice: str | None = None
+    strategy_min_matches: int | None = None
 
     @property
     def title(self) -> str:
@@ -198,14 +204,44 @@ def _rank_score(metric: GarrisonRankMetric, totals: aiosqlite.Row) -> int | Frac
     return totals["hidden_boss_kills"]
 
 
+def _strategy_entry_matches(
+    roles: list[aiosqlite.Row], target_stats: dict[int, GarrisonStrategyStats],
+    owners: dict[int, str | tuple[str, str]],
+) -> int:
+    """Use the most active players' win rates to set a shared match threshold."""
+    most_played: dict[str | tuple[str, str], tuple[tuple[int, int, int], GarrisonStrategyStats]] = {}
+    for role in roles:
+        role_id = role["id"]
+        stat = target_stats.get(role_id)
+        if stat is None or stat.wins == 0:
+            continue
+        owner = owners[role_id]
+        preference = stat.matches, role["preferred"], -role_id
+        previous = most_played.get(owner)
+        if previous is None or preference > previous[0]:
+            most_played[owner] = preference, stat
+
+    if len(most_played) < STRATEGY_TARGET_PLAYERS:
+        return STRATEGY_MIN_MATCHES
+    ordered = sorted((stat for _, stat in most_played.values()), key=lambda stat: -stat.matches)
+    matches_cap = ordered[STRATEGY_TARGET_PLAYERS - 1].matches
+    reference_rate = median(Fraction(stat.wins, stat.matches) for stat in ordered if stat.matches >= matches_cap)
+    log_rate = log(reference_rate)
+    if log_rate == 0:
+        return matches_cap
+    streak_target = ceil(log(STRATEGY_STREAK_PROBABILITY) / log_rate)
+    return min(matches_cap, max(STRATEGY_MIN_MATCHES, streak_target))
+
+
 @dataclass(frozen=True)
 class _ScoredRole:
     role: aiosqlite.Row
     score: int | Fraction
+    in_main: bool
 
     @property
-    def preference(self) -> tuple[int | Fraction, int, int]:
-        return self.score, self.role["preferred"], -self.role["id"]
+    def preference(self) -> tuple[bool, int | Fraction, int, int]:
+        return self.in_main, self.score, self.role["preferred"], -self.role["id"]
 
 
 async def read_garrison_ranking(
@@ -246,13 +282,21 @@ async def read_garrison_ranking(
             async for item in cursor:
                 qq_keys[item["owner_id"]] = (item["platform_id"], item["union_key"])
     requester = qq_keys.get(personal_owner, personal_owner)
+    owners = {role["id"]: qq_keys.get(role["owner_id"], role["owner_id"]) for role in roles}
+    minimum_matches = _strategy_entry_matches(roles, target_stats, owners) if by_strategy else STRATEGY_MIN_MATCHES
     best = {}
+    personal_notice = None
     for role in roles:
+        owner = owners[role["id"]]
+        in_main = True
         if by_strategy:
             stat = target_stats.get(role["id"])
             if stat is None:
+                if owner == requester:
+                    personal_notice = "场次不足，暂未上榜"
                 continue
             value = Fraction(stat.wins, stat.matches)
+            in_main = stat.wins > 0 and stat.matches >= minimum_matches
         elif by_streak:
             streak = streaks.get(role["id"])
             value = streak["longest_win_streak"] if streak is not None else None
@@ -260,23 +304,24 @@ async def read_garrison_ranking(
             value = role["trophies"] if by_cups else _rank_score(metric, totals[role["id"]])
         if value is None:
             continue
-        owner = qq_keys.get(role["owner_id"], role["owner_id"])
-        candidate = _ScoredRole(role, value)
+        candidate = _ScoredRole(role, value, in_main)
         previous = best.get(owner)
         if previous is None or candidate.preference > previous.preference:
             best[owner] = candidate
 
-    ordered = sorted(best.items(), key=lambda item: (-item[1].score, item[1].role["id"]))
+    ordered = sorted(best.items(), key=lambda item: (not item[1].in_main, -item[1].score, item[1].role["id"]))
+    listed_count = sum(candidate.in_main for candidate in best.values())
     personal_only = personal_owner is not None and not pin_personal
     selected = []
     rank = 0
-    previous_value = None
+    previous_key = None
     for position, (owner, candidate) in enumerate(ordered, 1):
-        if candidate.score != previous_value:
+        key = candidate.in_main, candidate.score
+        if key != previous_key:
             rank = position
-            previous_value = candidate.score
+            previous_key = key
         is_owner = owner == requester
-        listed = is_owner if personal_only else position <= limit
+        listed = is_owner if personal_only else position <= limit and candidate.in_main
         if listed or (pin_personal and is_owner):
             selected.append((rank, candidate.role, listed, is_owner))
 
@@ -304,4 +349,7 @@ async def read_garrison_ranking(
             rows.append(row)
         if pin_personal and is_owner:
             pinned_row = row
-    return GarrisonRanking(rows, len(ordered), recorded_only, personal_only, pinned_row, metric, overall, strategy_id)
+    if requester in best:
+        personal_notice = None
+    return GarrisonRanking(rows, listed_count, recorded_only, personal_only, pinned_row, metric, overall,
+                           strategy_id, personal_notice, strategy_min_matches=minimum_matches if by_strategy else None)

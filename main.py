@@ -64,7 +64,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.8.1"
+PLUGIN_VERSION = "2.8.3"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -790,8 +790,8 @@ class SklandPlugin(Star):
             empty = "你在本群暂未入榜。" if query.personal else "本群暂无可排名的卫戍战绩。"
             if strategy_id and not query.personal:
                 empty = "本群暂无符合条件的该策略战绩。"
-        if not board.rows:
-            return empty
+        if not board.rows and not board.pinned_row:
+            return board.personal_notice or empty
         await send_images(event, [await render_garrison_ranking(board)], prepare=image_output.prepare, title=title)
         return None
 
@@ -1251,8 +1251,7 @@ class SklandPlugin(Star):
         return cls._owner_id(event), args
 
     def _deployment_info(self, event) -> str:
-        # Inspect the actual loaded functions, not metadata.yaml on disk: a
-        # partial manual copy can leave the API or service from an old release.
+        # Inspect the loaded functions. A partial copy can leave old modules active.
         service_function = getattr(self.service._with_refresh, "__func__", self.service._with_refresh)
         service_globals = getattr(service_function, "__globals__", {})
         api = service_globals.get("SklandAPI")
@@ -1260,15 +1259,22 @@ class SklandPlugin(Star):
         api_function = getattr(api_method, "__func__", api_method)
         api_code = getattr(api_function, "__code__", None)
         service_code = getattr(service_function, "__code__", None)
+        ranking_method = self.store.garrison_total_ranking
+        ranking_caller = getattr(ranking_method, "__func__", ranking_method)
+        ranking_function = getattr(ranking_caller, "__globals__", {}).get("read_garrison_ranking")
+        ranking_code = getattr(ranking_function, "__code__", None)
         api_loaded = api_code is not None and 401 in api_code.co_consts and "UnauthorizedException" in api_code.co_names
         service_loaded = service_code is not None and "credentials_regenerated" in service_code.co_varnames
+        strategy_loaded = ranking_code is not None and "_strategy_entry_matches" in ranking_code.co_names
         lines = [f"森空岛助手运行版本：{PLUGIN_VERSION}",
                  f"角色接口 401 恢复：{'已加载' if api_loaded else '未加载或无法确认'}",
-                 f"凭证自动恢复链：{'已加载' if service_loaded else '未加载或无法确认'}"]
-        if not api_loaded or not service_loaded:
+                 f"凭证自动恢复链：{'已加载' if service_loaded else '未加载或无法确认'}",
+                 f"策略榜动态场次：{'已加载' if strategy_loaded else '未加载或无法确认'}"]
+        if not (api_loaded and service_loaded and strategy_loaded):
             lines.append("请完整覆盖实际插件目录中的 skland 文件夹，再重启 AstrBot。")
         if event.is_admin():
-            for label, function in (("角色接口文件", api_function), ("凭证服务文件", service_function)):
+            for label, function in (("角色接口文件", api_function), ("凭证服务文件", service_function),
+                                    ("策略榜文件", ranking_function)):
                 path = getattr(function, "__globals__", {}).get("__file__")
                 if path:
                     lines.append(f"{label}：{Path(path).resolve()}")
