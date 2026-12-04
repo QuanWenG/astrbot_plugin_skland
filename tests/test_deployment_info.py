@@ -22,10 +22,11 @@ async def test_version_reports_loaded_code_without_account_requests(plugin):
     obj, _ = plugin
     obj.service.require_account = AsyncMock(side_effect=AssertionError("credential lookup"))
     result = texts(await run(obj, Event(group="g"), ["version"]))
-    assert "运行版本：2.8.1" in result
+    assert "运行版本：2.8.2" in result
     assert "角色接口 401 恢复：已加载" in result
     assert "凭证自动恢复链：已加载" in result
-    assert "接口文件" not in result and "服务文件" not in result
+    assert "策略榜表现线：已加载" in result
+    assert all(label not in result for label in ("接口文件", "服务文件", "策略榜文件"))
     obj.service.require_account.assert_not_awaited()
 
 
@@ -35,6 +36,7 @@ async def test_admin_sees_actual_loaded_module_paths(plugin):
     result = texts(await run(obj, Event(admin=True), ["version"]))
     assert "角色接口文件：" in result and "凭证服务文件：" in result
     assert "request.py" in result and "service.py" in result
+    assert "策略榜文件：" in result and "garrison_ranking.py" in result
 
 
 @pytest.mark.asyncio
@@ -58,6 +60,21 @@ async def test_partial_copy_with_old_service_is_detected(plugin):
     obj.service._with_refresh = MethodType(old_service, obj.service)
     result = texts(await run(obj, Event(group="g"), ["version"]))
     assert "凭证自动恢复链：未加载" in result
+    assert "完整覆盖实际插件目录" in result
+
+
+@pytest.mark.asyncio
+async def test_partial_copy_with_old_strategy_ranking_is_detected(plugin, monkeypatch):
+    obj, _ = plugin
+
+    async def old_ranking(*args, **kwargs):
+        return None
+
+    ranking_globals = obj.store.garrison_total_ranking.__func__.__globals__
+    monkeypatch.setitem(ranking_globals, "read_garrison_ranking", old_ranking)
+    result = texts(await run(obj, Event(group="g"), ["version"]))
+    assert "运行版本：2.8.2" in result
+    assert "策略榜表现线：未加载或无法确认" in result
     assert "完整覆盖实际插件目录" in result
 
 
