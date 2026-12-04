@@ -1,6 +1,6 @@
 """Rank the current season's role archives from a single SQLite snapshot."""
-from dataclasses import dataclass
-from enum import StrEnum
+from dataclasses import dataclass, replace
+from enum import IntEnum, StrEnum
 from fractions import Fraction
 from math import sqrt
 
@@ -12,6 +12,7 @@ from .schemas.arknights.garrison import GARRISON_SEASON
 
 WIN_RATE_MIN_TROPHIES = 100
 STRATEGY_MIN_MATCHES = 10
+STRATEGY_MIN_VISIBLE_PLACES = 10
 STRATEGY_MIN_PERFORMANCE_RATIO = 0.5
 STRATEGY_CONFIDENCE_TOLERANCE = 0.05
 FAVORITE_STRATEGY_LIMIT = 3
@@ -69,6 +70,7 @@ class GarrisonRankRow:
     strategy_stats: GarrisonStrategyStats | None = None
     longest_win_streak: int | None = None
     current_win_streak: int | None = None
+    strategy_backfill: bool = False
 
 
 @dataclass(frozen=True)
@@ -214,15 +216,36 @@ def _strategy_wilson_scores(stats: GarrisonStrategyStats) -> tuple[float, float]
     return lower_bound, confidence
 
 
+class _RankTier(IntEnum):
+    SUPPLEMENTAL = 0
+    BACKFILL = 1
+    QUALIFIED = 2
+
+
 @dataclass(frozen=True)
 class _ScoredRole:
     role: aiosqlite.Row
     score: int | Fraction
-    in_main: bool
+    tier: _RankTier
 
     @property
-    def preference(self) -> tuple[bool, int | Fraction, int, int]:
-        return self.in_main, self.score, self.role["preferred"], -self.role["id"]
+    def preference(self) -> tuple[_RankTier, int | Fraction, int, int]:
+        return self.tier, self.score, self.role["preferred"], -self.role["id"]
+
+
+def _fill_strategy_slots(best: dict[str | tuple[str, str], _ScoredRole], margins: dict[int, float]) -> None:
+    """Fill missing places after choosing one record per player."""
+    qualified = sum(candidate.tier == _RankTier.QUALIFIED for candidate in best.values())
+    vacancies = STRATEGY_MIN_VISIBLE_PLACES - qualified
+    if vacancies <= 0:
+        return
+    candidates = sorted(
+        ((owner, candidate) for owner, candidate in best.items()
+         if candidate.tier == _RankTier.SUPPLEMENTAL and candidate.role["id"] in margins),
+        key=lambda item: (-margins[item[1].role["id"]], -item[1].score, item[1].role["id"]),
+    )
+    for owner, candidate in candidates[:vacancies]:
+        best[owner] = replace(candidate, tier=_RankTier.BACKFILL)
 
 
 async def read_garrison_ranking(
@@ -252,6 +275,7 @@ async def read_garrison_ranking(
     streaks = await _rank_win_streaks(db, role_ids) if by_streak else {}
     target_stats = {}
     primary_strategy_roles = set()
+    strategy_margins = {}
     if by_strategy:
         strategies = await _rank_strategies(db, role_ids, strategy_id)
         target_stats = {
@@ -266,7 +290,11 @@ async def read_garrison_ranking(
             if lower_bound >= performance_cutoff
         }
         confidence_cutoff = max(confidences.values(), default=0.0) - STRATEGY_CONFIDENCE_TOLERANCE
-        primary_strategy_roles = {role_id for role_id, score in confidences.items() if score >= confidence_cutoff}
+        strategy_margins = {
+            role_id: min(lower_bound - performance_cutoff, confidence - confidence_cutoff)
+            for role_id, (lower_bound, confidence) in scores.items()
+        }
+        primary_strategy_roles = {role_id for role_id, margin in strategy_margins.items() if margin >= 0.0}
         # Group boards use the same qualification cutoff as the total board.
         if names is not None:
             roles = [role for role in roles if role["owner_id"] in names]
@@ -294,34 +322,38 @@ async def read_garrison_ranking(
             value = role["trophies"] if by_cups else _rank_score(metric, totals[role["id"]])
         if value is None:
             continue
-        candidate = _ScoredRole(role, value, not by_strategy or role["id"] in primary_strategy_roles)
+        tier = _RankTier.QUALIFIED if not by_strategy or role["id"] in primary_strategy_roles else _RankTier.SUPPLEMENTAL
+        candidate = _ScoredRole(role, value, tier)
         previous = best.get(owner)
         if previous is None or candidate.preference > previous.preference:
             best[owner] = candidate
 
-    ordered = sorted(best.items(), key=lambda item: (not item[1].in_main, -item[1].score, item[1].role["id"]))
-    main_count = sum(candidate.in_main for candidate in best.values())
+    if by_strategy:
+        _fill_strategy_slots(best, strategy_margins)
+    ordered = sorted(best.items(), key=lambda item: (-item[1].tier, -item[1].score, item[1].role["id"]))
+    listed_count = sum(candidate.tier != _RankTier.SUPPLEMENTAL for candidate in best.values())
     personal_only = personal_owner is not None and not pin_personal
     selected = []
     rank = 0
     previous_key = None
     for position, (owner, candidate) in enumerate(ordered, 1):
-        key = candidate.in_main, candidate.score
+        key = candidate.tier, candidate.score
         if key != previous_key:
             rank = position
             previous_key = key
         is_owner = owner == requester
-        listed = is_owner if personal_only else candidate.in_main and position <= limit
+        listed = is_owner if personal_only else position <= limit and candidate.tier != _RankTier.SUPPLEMENTAL
         if listed or (pin_personal and is_owner):
-            selected.append((rank, candidate.role, listed, is_owner))
+            selected.append((rank, candidate, listed, is_owner))
 
-    visible_ids = [role["id"] for _, role, _, _ in selected]
+    visible_ids = [candidate.role["id"] for _, candidate, _, _ in selected]
     if not needs_totals_to_rank:
         totals = await _rank_totals(db, visible_ids)
     favorites = await _rank_strategies(db, visible_ids)
     rows = []
     pinned_row = None
-    for rank, role, listed, is_owner in selected:
+    for rank, candidate, listed, is_owner in selected:
+        role = candidate.role
         role_id = role["id"]
         stats = totals[role_id]
         streak = streaks.get(role_id)
@@ -334,6 +366,7 @@ async def read_garrison_ranking(
             target_stats.get(role_id),
             longest_win_streak=streak["longest_win_streak"] if streak is not None else None,
             current_win_streak=streak["current_win_streak"] if streak is not None else None,
+            strategy_backfill=candidate.tier == _RankTier.BACKFILL,
         )
         if listed:
             rows.append(row)
@@ -341,5 +374,5 @@ async def read_garrison_ranking(
             pinned_row = row
     if requester in best:
         personal_notice = None
-    return GarrisonRanking(rows, main_count, recorded_only, personal_only, pinned_row, metric, overall,
+    return GarrisonRanking(rows, listed_count, recorded_only, personal_only, pinned_row, metric, overall,
                            strategy_id, personal_notice)

@@ -128,7 +128,8 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                                               metric=GarrisonRankMetric.WIN_RATE, strategy_id="band_amiya")),
             ("strategy-personal", GarrisonRanking([target_personal], 68, False, True,
                                                  metric=GarrisonRankMetric.WIN_RATE, strategy_id="band_amiya")),
-            ("strategy-overall", GarrisonRanking([replace(target_rows[0], win_rate="99.99%"), *target_rows[1:10]],
+            ("strategy-overall", GarrisonRanking([replace(target_rows[0], win_rate="99.99%"),
+                                                 *(replace(row, strategy_backfill=True) for row in target_rows[1:10])],
                                                 68, False, False, target_personal, metric=GarrisonRankMetric.WIN_RATE,
                                                 overall=True, strategy_id="band_amiya")),
             ("streak-top30", GarrisonRanking(streak_rows, 68, False, False, streak_personal,
@@ -147,6 +148,7 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
             assert layout["entries"] == len(board.rows) and 0 < layout["height"] - layout["lastBottom"] <= 26
             assert layout["assetsReady"] and layout["measurementsFit"] and layout["textOnly"]
             assert layout["extraLabels"] == 0
+            assert layout["text"].count("补位") == sum(row.strategy_backfill for row in board.rows if not board.personal)
             assert not any(label in layout["text"] for label in (
                 "统计范围", "仅本群", "本群成员中已有", "展示前", "入榜", "RANKED", "LOCAL ARCHIVE", "本季已采集战绩"))
             assert layout["namesStyled"]

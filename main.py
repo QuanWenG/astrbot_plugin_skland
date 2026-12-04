@@ -64,7 +64,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.8.2"
+PLUGIN_VERSION = "2.8.3"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -1266,11 +1266,13 @@ class SklandPlugin(Star):
         api_loaded = api_code is not None and 401 in api_code.co_consts and "UnauthorizedException" in api_code.co_names
         service_loaded = service_code is not None and "credentials_regenerated" in service_code.co_varnames
         strategy_loaded = ranking_code is not None and "STRATEGY_MIN_PERFORMANCE_RATIO" in ranking_code.co_names
+        strategy_backfill_loaded = ranking_code is not None and "_fill_strategy_slots" in ranking_code.co_names
         lines = [f"森空岛助手运行版本：{PLUGIN_VERSION}",
                  f"角色接口 401 恢复：{'已加载' if api_loaded else '未加载或无法确认'}",
                  f"凭证自动恢复链：{'已加载' if service_loaded else '未加载或无法确认'}",
-                 f"策略榜表现线：{'已加载' if strategy_loaded else '未加载或无法确认'}"]
-        if not (api_loaded and service_loaded and strategy_loaded):
+                 f"策略榜表现线：{'已加载' if strategy_loaded else '未加载或无法确认'}",
+                 f"策略榜前十补位：{'已加载' if strategy_backfill_loaded else '未加载或无法确认'}"]
+        if not (api_loaded and service_loaded and strategy_loaded and strategy_backfill_loaded):
             lines.append("请完整覆盖实际插件目录中的 skland 文件夹，再重启 AstrBot。")
         if event.is_admin():
             for label, function in (("角色接口文件", api_function), ("凭证服务文件", service_function),
