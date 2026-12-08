@@ -62,6 +62,8 @@ WebUI 可配置自动签到时间、Chromium/Edge 可执行文件、抽卡/Box �
 playwright install chromium
 ```
 
+v2.8.4 卫戍协议用官方赛季杯数和近期战绩估算当前总杯数，并在官方日更后校准。数据库升级至 v14，升级前自动备份。
+
 v2.8.3 策略榜按活跃玩家的胜率动态确定最低上场场次，榜图显示当前场次线。`/sk version` 可检查动态场次规则的加载状态。
 
 v2.8.2 策略榜先筛选有胜绩支撑的战绩，再计算样本门槛。`/sk version` 显示实际加载的策略榜规则。
@@ -267,7 +269,9 @@ ef / zmd
 
 每次查询先将战绩增量合并到插件 SQLite 的 `garrison_records` 表，再根据累计档案统计。记录按绑定账号、游戏角色及赛季隔离；同一战绩 ID 只计一次，已存战绩有修订时更新该局，缺席于新响应的旧战绩继续保留。首次采集前已过期或两次查询间未被采集到的记录无法自动补回，统计范围为已采集的本地累计档案。数据库从 v5 升至 v6 时会自动生成 `.pre-v6-*.bak` 备份，原账号、角色与订阅继续保留；主动解绑账号时对应档案一并删除。
 
-奖杯优先使用与森空岛战绩页一致的赛季总杯数 `career.totalTrophyCnt`。尚未同步到总杯数的档案沿用最新战绩的 `trophyAfter`。游戏时长累加已保存对局的 `gameEndTs-gameStartTs`，缺少杯数或有效时长时显示“—”。完成率及策略胜率按已保存对局的 `completeState=1` 计，百分比取整。BOSS 击杀只计 `acBossInfo[].isKilled=true`，其中 `isHidden=true` 单独显示为隐秘击杀。常用策略与盟约各展示场次最多的前 5 项，同场重复盟约只计 1 场，盟约最高叠层取已激活记录的最大值，并排除最高叠层为 0 的盟约。
+个人战绩、群榜和总榜以森空岛的赛季总杯数 `career.totalTrophyCnt` 为基准，补计已取得战绩中尚未纳入官方日更批次的奖杯。按北京时间 10:00 完成昨日统计的说明推算批次，使用每局结算时间判断归属。战绩有局前、局后杯数时取差值，字段缺失时按当前赛季的联合模拟通关奖励估算。官方总杯数更新后重新计算待同步杯数，重复查询同一局只算一次。尚未取得官方总杯数的档案沿用最新战绩的 `trophyAfter`。首次升级至数据库 v14 会自动备份，旧档案下次成功取得官方总杯数后开始补计。[鹰角协议数据库](https://ak-webview.hypergryph.com/autoChess/act3autochess)
+
+游戏时长累加已保存对局的 `gameEndTs-gameStartTs`，缺少杯数或有效时长时显示“—”。完成率及策略胜率按已保存对局的 `completeState=1` 计，百分比取整。BOSS 击杀只计 `acBossInfo[].isKilled=true`，其中 `isHidden=true` 单独显示为隐秘击杀。常用策略与盟约各展示场次最多的前 5 项，同场重复盟约只计 1 场，盟约最高叠层取已激活记录的最大值，并排除最高叠层为 0 的盟约。
 
 奖杯图标依据官方 `activity_table.autoChessData.medalDataList`，从 0、10、30、60、100、150、200、300 杯依次切换 8 档。素材及阈值索引随包保存在 `skland/resources/images/garrison/trophy/` 和 `trophies.json`，缺图时自动下载到 `cache/garrison/trophy/` 后复用。
 

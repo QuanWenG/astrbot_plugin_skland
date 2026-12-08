@@ -101,7 +101,7 @@
     "skland/sanity.py": "1c5194db3b7337492528b5fce6e79790f3c8de9ef9effe16fe0bf3922d02f2ca",
     "skland/schemas/sign.py": "4a6785ea5883d9cd857070b4b0cf8dc90adf96b974774b5757b3a63eebc28e63",
     "skland/service.py": "86c3f70ef8b26481ab72b2c5478d03881530bcc37d19b057076dfa07ee277116",
-    "skland/store.py": "4b2ef85dd0a172f9435021e3c700d4ea5a8966fcdb28b31a44e49b5a2ba6151a",
+    "skland/store.py": "fb02f48a02e8c7e86553013a1ca58884f7f41e8487197ed11d834e3810ac3f02",
     "skland/support_integration.py": "a6731887585c258f614a33b4dd4a5e0b145d9b23957fee9e4c37b4a14c4008ad",
     "skland/raw_roster.py": "9d2ea9cb87756ce3098f284b13a30f32c1900eddc25de4902ae1754dc8193a37",
     "skland/garrison_members.py": "eea402f09e25dc864afdcae4959201c246cab9f24a1ee176119d4b84ff228d2b",

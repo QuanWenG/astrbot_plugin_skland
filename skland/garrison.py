@@ -1,9 +1,9 @@
-"""Presentation data for Stronghold Protocol history cards."""
+"""Statistics and presentation data for Stronghold Protocol history."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from .schemas.arknights.garrison import GarrisonHistory
+from .schemas.arknights.garrison import GarrisonHistory, GarrisonRecord
 
 
 # Match the four-column recent-history layout used by Integrated Strategies.
@@ -20,6 +20,9 @@ PAGE_OVERHEAD = 236  # Canvas padding, themed heading and footer.
 OVERVIEW_HEIGHT = 268  # A 244px overview row and the gap below it.
 RECORD_GAP = 20
 PREFERENCE_LIMIT = 5
+TROPHY_REFRESH_TIMEZONE = timezone(timedelta(hours=8))
+TROPHY_REFRESH_HOUR = 10
+MULTI_WIN_TROPHIES = {"FUNNY": 3, "NORMAL": 4, "HARD": 5, "ABYSS": 6}
 ROMAN_LEVELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI"}
 MODE_LABELS = {"MULTI": "联合模拟", "SINGLE": "单人模拟", "LOCAL": "本地模拟"}
 DIFFICULTY_LABELS = {
@@ -46,6 +49,33 @@ class GarrisonPage:
     total: int
     record_total: int
     overview: dict
+
+
+def garrison_trophy_cutoff(fetched_at: int) -> int:
+    """Return the first match time outside the expected official batch."""
+    local_time = datetime.fromtimestamp(fetched_at, TROPHY_REFRESH_TIMEZONE)
+    midnight = local_time.replace(hour=0, minute=0, second=0, microsecond=0)
+    if local_time.hour < TROPHY_REFRESH_HOUR:
+        midnight -= timedelta(days=1)
+    return int(midnight.timestamp())
+
+
+def garrison_match_trophies(record: GarrisonRecord) -> int:
+    if record.modeType != "MULTI":
+        return 0
+    before, after = record.trophyBefore, record.trophyAfter
+    if before is not None and after is not None and 0 <= before <= after:
+        return after - before
+    if record.completeState != 1:
+        return 0
+    difficulty = record.modeDifficulty
+    cups = MULTI_WIN_TROPHIES.get(difficulty, 0)
+    if difficulty in ("HARD", "ABYSS"):
+        hidden_bosses = [boss for boss in record.acBossInfo if boss.isHidden]
+        cleared_hidden_boss = any(boss.isKilled for boss in hidden_bosses) if hidden_bosses else record.passRound >= 15
+        if cleared_hidden_boss:
+            cups += 2
+    return cups
 
 
 def relative_time(timestamp: int, now: int) -> str:
@@ -118,6 +148,8 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
     trophies = history.total_trophies
     if trophies is None:
         trophies = records[0].trophyAfter if records else 0
+    else:
+        trophies += history.pending_trophies
     return {
         "total": len(records),
         "is_archived": history.is_archived,

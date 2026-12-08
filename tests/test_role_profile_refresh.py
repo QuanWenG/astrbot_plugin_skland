@@ -216,24 +216,34 @@ async def test_fresh_profile_check_completes_when_request_slots_are_busy(tmp_pat
 
 
 @pytest.mark.asyncio
-async def test_v12_upgrade_preserves_trophies_and_staggers_first_check(tmp_path, monkeypatch):
+@pytest.mark.parametrize("version", [12, 13])
+async def test_upgrade_preserves_trophies_and_profile_schedule(tmp_path, monkeypatch, version):
     store = SklandStore(tmp_path / "db.sqlite3")
     await store.initialize()
     account, (role,) = await bind(store, [arknights_app(arknights_role("100", "1", "博士#1234"))])
     await store.merge_garrison_history(OWNER, role.id, GarrisonHistory(total_trophies=25))
+    original_schedule = await check_times(store, account)
     with sqlite3.connect(store.path) as db:
-        db.execute("DROP TABLE role_profile_refresh")
-        db.execute("PRAGMA user_version=12")
+        for column in ("pending_trophies", "fetched_at", "covered_before"):
+            db.execute(f"ALTER TABLE garrison_season_trophies DROP COLUMN {column}")
+        if version == 12:
+            db.execute("DROP TABLE role_profile_refresh")
+        db.execute(f"PRAGMA user_version={version}")
     monkeypatch.setattr("skland.store.time.time", lambda: NOW)
     await store.initialize()
     await store.initialize()
 
     with sqlite3.connect(store.path) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
-        assert db.execute("SELECT character_id,trophies FROM garrison_season_trophies").fetchall() == [(role.id, 25)]
+        assert db.execute("SELECT trophies,covered_before,pending_trophies FROM garrison_season_trophies").fetchall() == [
+            (25, None, 0),
+        ]
     with sqlite3.connect(store.migration_summary["backup"]) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 12
+        assert db.execute("PRAGMA user_version").fetchone()[0] == version
     last, next_check = await check_times(store, account)
-    assert last == 0 and NOW <= next_check <= NOW + 3600
+    if version == 12:
+        assert last == 0 and NOW <= next_check <= NOW + 3600
+    else:
+        assert (last, next_check) == original_schedule
     assert await store.due_role_profile_accounts(next_check - 1, limit=20) == []
     assert await store.due_role_profile_accounts(next_check, limit=20) == [(OWNER, account.id)]

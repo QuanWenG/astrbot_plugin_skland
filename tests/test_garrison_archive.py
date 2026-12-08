@@ -1,6 +1,7 @@
 import asyncio
 import json
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
 import pytest
@@ -58,6 +59,57 @@ async def test_overlapping_windows_and_restart_keep_expired_records(archive):
     assert stats["trophies"] == 40 and stats["duration_seconds"] == 240
     assert stats["completion_rate"] == "50%" and stats["is_archived"]
     assert build_garrison_pages(retained, "博士")[0].record_total == 4
+
+
+@pytest.mark.asyncio
+async def test_garrison_cups_reconcile_against_the_official_daily_batch(archive):
+    store, (role, _, _), _ = archive
+    midnight = int(datetime(2026, 12, 6, tzinfo=timezone(timedelta(hours=8))).timestamp())
+    next_batch = midnight + 10 * 3600
+    history = GarrisonHistory(fetched_at=next_batch - 1, total_trophies=92, records=[
+        {"id": "already-counted", "gameEndTs": midnight - 86401, "modeType": "MULTI",
+         "modeDifficulty": "FUNNY", "completeState": 1},
+        {"id": "yesterday", "gameEndTs": midnight - 1, "modeType": "MULTI",
+         "modeDifficulty": "HARD", "completeState": 1, "passRound": 15,
+         "acBossInfo": [{"isHidden": True, "isKilled": False}]},
+        {"id": "midnight", "gameEndTs": midnight, "modeType": "MULTI",
+         "modeDifficulty": "ABYSS", "completeState": 1, "passRound": 15},
+        {"id": "single", "gameEndTs": midnight + 60, "modeType": "SINGLE",
+         "modeDifficulty": "ABYSS", "completeState": 1, "passRound": 15},
+        {"id": "explicit", "gameEndTs": midnight + 120, "modeType": "MULTI",
+         "modeDifficulty": "HARD", "completeState": 0, "trophyBefore": 105, "trophyAfter": 107},
+        {"id": "interrupted", "gameEndTs": midnight + 180, "modeType": "MULTI",
+         "modeDifficulty": "HARD", "completeState": 0},
+        {"id": "unknown-time", "modeType": "MULTI", "modeDifficulty": "HARD", "completeState": 1},
+    ])
+
+    first = await store.merge_garrison_history(role.owner_id, role.id, history)
+    assert (first.total_trophies, first.pending_trophies, build_garrison_overview(first)["trophies"]) == (92, 15, 107)
+    group_row, = (await store.garrison_ranking("bot", "G", {"u": "群友"})).rows
+    assert group_row.trophies == 107
+
+    delayed = history.model_copy(update={"fetched_at": next_batch})
+    repeated = await store.merge_garrison_history(role.owner_id, role.id, delayed)
+    assert (repeated.new_count, repeated.pending_trophies) == (0, 15)
+    restarted = SklandStore(store.path)
+    retained = await restarted.merge_garrison_history(role.owner_id, role.id, GarrisonHistory(fetched_at=next_batch + 1))
+    assert (retained.total_trophies, retained.pending_trophies) == (92, 15)
+
+    updated = await restarted.merge_garrison_history(role.owner_id, role.id, GarrisonHistory(
+        fetched_at=next_batch + 60, total_trophies=97,
+    ))
+    assert (updated.total_trophies, updated.pending_trophies, build_garrison_overview(updated)["trophies"]) == (97, 10, 107)
+    older = await restarted.merge_garrison_history(role.owner_id, role.id, history)
+    assert (older.total_trophies, older.pending_trophies) == (97, 10)
+    total_row, = (await restarted.garrison_total_ranking(role.owner_id)).rows
+    assert total_row.trophies == 107
+
+    confirmed = await restarted.merge_garrison_history(role.owner_id, role.id, GarrisonHistory(
+        fetched_at=next_batch + 86400, total_trophies=108,
+    ))
+    assert (confirmed.total_trophies, confirmed.pending_trophies) == (108, 0)
+    total_row, = (await restarted.garrison_total_ranking(role.owner_id)).rows
+    assert total_row.trophies == 108
 
 
 @pytest.mark.asyncio
