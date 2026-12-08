@@ -4,6 +4,7 @@ import asyncio
 import shlex
 from collections.abc import AsyncGenerator
 from contextlib import suppress
+from dataclasses import replace
 from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -16,7 +17,8 @@ from skland import cards
 from skland import config as paths
 from skland import service
 from skland.garrison_assets import resolve_garrison_strategy
-from skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT, sanity_details, format_sanity_time, recovered_data_error
+from skland.mastery import MASTERY_PRIVATE_HINT, parse_training, training_changes
+from skland.sanity import SanityMonitor, GAME_NAMES, GAME_ALIASES, PRIVATE_HINT, mastery_details, sanity_details, format_sanity_time, recovered_data_error
 from skland.support_integration import import_support_after_login
 from skland.commands import (
     GARRISON_EXACT_COMMANDS, GARRISON_STRATEGY_COMMAND, GARRISON_STRATEGY_TOTAL_COMMAND,
