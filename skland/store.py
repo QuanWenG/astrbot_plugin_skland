@@ -10,12 +10,13 @@ from pathlib import Path
 
 import aiosqlite
 
+from .garrison import garrison_match_trophies, garrison_trophy_cutoff
 from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric, read_garrison_ranking
 from .models import Account, Character, GachaRecord, SanitySubscription
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
@@ -100,6 +101,12 @@ GARRISON_SEASON_TROPHIES_DDL = """CREATE TABLE garrison_season_trophies (
     season_id TEXT NOT NULL, trophies INTEGER NOT NULL CHECK(trophies>=0),
     PRIMARY KEY(character_id,season_id))"""
 
+GARRISON_TROPHY_SYNC_DDL = (
+    "ALTER TABLE garrison_season_trophies ADD COLUMN covered_before INTEGER",
+    "ALTER TABLE garrison_season_trophies ADD COLUMN fetched_at INTEGER",
+    "ALTER TABLE garrison_season_trophies ADD COLUMN pending_trophies INTEGER NOT NULL DEFAULT 0 CHECK(pending_trophies>=0)",
+)
+
 ROLE_PROFILE_REFRESH_DDL = """CREATE TABLE role_profile_refresh (
     account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
     last_checked_at INTEGER NOT NULL DEFAULT 0, next_check_at INTEGER NOT NULL)"""
@@ -169,7 +176,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -222,11 +229,14 @@ class SklandStore:
                     await self._restore_garrison_group_queries(db)
             if version < 12:
                 await db.execute(GARRISON_SEASON_TROPHIES_DDL)
-            await db.execute(ROLE_PROFILE_REFRESH_DDL)
-            accounts = await (await db.execute("SELECT id FROM accounts")).fetchall()
-            now = int(time.time())
-            await db.executemany("INSERT INTO role_profile_refresh(account_id,next_check_at) VALUES (?,?)",
-                ((row[0], now + _role_profile_jitter(row[0])) for row in accounts))
+            if version < 13:
+                await db.execute(ROLE_PROFILE_REFRESH_DDL)
+                accounts = await (await db.execute("SELECT id FROM accounts")).fetchall()
+                now = int(time.time())
+                await db.executemany("INSERT INTO role_profile_refresh(account_id,next_check_at) VALUES (?,?)",
+                    ((row[0], now + _role_profile_jitter(row[0])) for row in accounts))
+            for statement in GARRISON_TROPHY_SYNC_DDL:
+                await db.execute(statement)
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -683,17 +693,6 @@ class SklandStore:
                 (*refresh_scope, owner_id),
             )).fetchone():
                 raise ValueError("该成员已不在本群排行更新范围内")
-            total_trophies = history.total_trophies
-            if total_trophies is None:
-                snapshot = await (await db.execute(
-                    "SELECT trophies FROM garrison_season_trophies WHERE character_id=? AND season_id=?",
-                    (character_id, season_id),
-                )).fetchone()
-                total_trophies = snapshot["trophies"] if snapshot is not None else None
-            else:
-                await db.execute("""INSERT INTO garrison_season_trophies VALUES (?,?,?)
-                    ON CONFLICT(character_id,season_id) DO UPDATE SET trophies=excluded.trophies""",
-                    (character_id, season_id, total_trophies))
             rows = await (await db.execute(
                 "SELECT record_key,payload FROM garrison_records WHERE character_id=? AND season_id=?",
                 (character_id, season_id),
@@ -726,13 +725,54 @@ class SklandStore:
                 saved[key] = merged
             records = [GarrisonRecord.model_validate(saved[key]) for key in sorted(
                 saved, key=lambda key: (saved[key].get("gameEndTs", 0), key), reverse=True)]
+            total_trophies, pending_trophies = await self._merge_garrison_trophies(
+                db, character_id, season_id, history.total_trophies, records, history.fetched_at or now,
+            )
             if group is not None:
                 await db.execute("""INSERT INTO garrison_group_queries(platform_id,group_id,owner_id,nickname)
                     VALUES (?,?,?,?) ON CONFLICT(platform_id,group_id,owner_id) DO UPDATE SET nickname=excluded.nickname""",
                     (group.platform_id, group.group_id, owner_id, group.nickname))
             return GarrisonHistory(
-                records=records, total_trophies=total_trophies, is_archived=True, new_count=added,
+                records=records, total_trophies=total_trophies, pending_trophies=pending_trophies,
+                is_archived=True, new_count=added,
             )
+
+    @staticmethod
+    async def _merge_garrison_trophies(
+        db: aiosqlite.Connection, character_id: int, season_id: str,
+        total: int | None, records: list[GarrisonRecord], fetched_at: int,
+    ) -> tuple[int | None, int]:
+        snapshot = await (await db.execute(
+            "SELECT trophies,covered_before,fetched_at FROM garrison_season_trophies WHERE character_id=? AND season_id=?",
+            (character_id, season_id),
+        )).fetchone()
+        if total is None and snapshot is None:
+            return None, 0
+        covered_before = snapshot["covered_before"] if snapshot is not None else None
+        last_fetched_at = snapshot["fetched_at"] if snapshot is not None else None
+        if total is None or (last_fetched_at is not None and fetched_at < last_fetched_at):
+            total = snapshot["trophies"]
+        else:
+            cutoff = garrison_trophy_cutoff(fetched_at)
+            # A response may still contain the prior total just after the daily batch is due.
+            awaiting_batch = (
+                covered_before is not None and cutoff > covered_before and total == snapshot["trophies"]
+                and any(covered_before <= record.gameEndTs < cutoff and garrison_match_trophies(record)
+                        for record in records)
+            )
+            if not awaiting_batch:
+                covered_before = cutoff
+            last_fetched_at = fetched_at
+        pending = 0
+        if covered_before is not None:
+            pending = sum(garrison_match_trophies(record) for record in records
+                          if record.gameEndTs > 0 and record.gameEndTs >= covered_before)
+        await db.execute("""INSERT INTO garrison_season_trophies
+            (character_id,season_id,trophies,covered_before,fetched_at,pending_trophies) VALUES (?,?,?,?,?,?)
+            ON CONFLICT(character_id,season_id) DO UPDATE SET trophies=excluded.trophies,
+            covered_before=excluded.covered_before,fetched_at=excluded.fetched_at,pending_trophies=excluded.pending_trophies""",
+            (character_id, season_id, total, covered_before, last_fetched_at, pending))
+        return total, pending
 
     async def garrison_group_query_members(self, platform_id: str, group_id: str, *, db=None) -> dict[str, str]:
         """Read members who made a personal Garrison query in this group."""

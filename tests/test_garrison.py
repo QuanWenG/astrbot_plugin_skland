@@ -119,6 +119,7 @@ async def test_official_battle_api_keeps_promoted_equipment_and_unique_favourite
     # Shape and decoding follow the public auto-chess page, rather than the
     # guide editor's flat {records: ...} response.
     record = {"id": "battle-1", "completeState": 1, "passRound": 15, "gameEndTs": 1200,
+              "trophyBefore": 200, "trophyAfter": 208,
               "chessSquad": [{"charId": "char_472_pasngr", "chessId": "chess_char_4_24_b",
                               "mergeLevel": 1, "chessInfo": {"charName": "异客", "chessLevel": 4,
                               "charLevel": 60, "evolvePhase": 2}, "equips": [
@@ -133,13 +134,15 @@ async def test_official_battle_api_keeps_promoted_equipment_and_unique_favourite
 
     def handle(request):
         requests.append(request)
-        return httpx.Response(200, json={"code": 0, "data": data})
+        return httpx.Response(200, json={"code": 0, "timestamp": "1796510400000", "data": data})
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(**kw, transport=httpx.MockTransport(handle)))
     monkeypatch.setattr(SklandAPI, "get_sign_header", AsyncMock(return_value={"cred": "cred"}))
     result = await SklandAPI.garrison_history(CRED("cred", "token"), "12345678")
     assert [item.id for item in result.records] == ["battle-1", "favourite-2"]
     assert result.total_trophies == 1179
+    assert result.fetched_at == 1796510400
+    assert (result.records[0].trophyBefore, result.records[0].trophyAfter) == (200, 208)
     assert build_garrison_pages(result, "博士")[0].records[0]["squad"][0]["equips"] == [
         {"id": "chess_item_1_01_e_b"}, {"id": "chess_item_2_04_e_a"},
     ]

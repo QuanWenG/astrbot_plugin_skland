@@ -56,6 +56,7 @@ class GarrisonRecord(BaseModel):
     passRound: int = 0
     gameEndTs: int = 0
     gameStartTs: int = 0
+    trophyBefore: int | None = None
     trophyAfter: int | None = None
     acBossInfo: list[GarrisonBoss] = Field(default_factory=list)
     modeType: str = ""
@@ -68,5 +69,7 @@ class GarrisonRecord(BaseModel):
 class GarrisonHistory(BaseModel):
     records: list[GarrisonRecord] = Field(default_factory=list)
     total_trophies: int | None = Field(default=None, ge=0)
+    fetched_at: int | None = None
+    pending_trophies: int = Field(default=0, ge=0)
     is_archived: bool = False
     new_count: int = 0

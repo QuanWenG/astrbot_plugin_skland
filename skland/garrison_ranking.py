@@ -101,7 +101,7 @@ async def _role_candidates(db: aiosqlite.Connection, owners: list[str] | None) -
         scope = "" if batch is None else " AND c.owner_id IN (" + ",".join("?" for _ in batch) + ")"
         candidates.extend(await (await db.execute(f"""
             SELECT c.id,c.owner_id,c.nickname,COALESCE(d.character_id=c.id,0) AS preferred,
-                COALESCE(t.trophies, (SELECT json_extract(r.payload,'$.trophyAfter') FROM garrison_records r
+                COALESCE(t.trophies + t.pending_trophies, (SELECT json_extract(r.payload,'$.trophyAfter') FROM garrison_records r
                     WHERE r.character_id=c.id AND r.season_id=?
                     ORDER BY r.game_end_ts DESC,r.record_key DESC LIMIT 1)) AS trophies
             FROM characters c LEFT JOIN character_defaults d ON d.owner_id=c.owner_id AND d.app_code=c.app_code
