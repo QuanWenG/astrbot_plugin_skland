@@ -1,17 +1,15 @@
 # 上游追踪
 
-本地插件版本：**v2.7.4**。本轮本地起点：`281e337f1026b6383bbb8e2ec435e44f15433119`。
+当前本地版本为 **v2.9.0**。已部署的 v2.8.8 在 `16ab64d` 收尾，通过 `d21ae86` 合入本地 `develop`。两个提交的文件树相同。移植工作单独位于 `codex/feature/skland-upstream-9198763`。
 
 | 项目 | 基线 |
 | --- | --- |
 | 上游项目 | FrostN0v0/nonebot-plugin-skland |
-| 原移植提交 | `0ac997a99d41e5d7fa36ae37e772ec919a210419` |
-| 当前移植提交 | `a33bf84199f2511ed0716fa4eb80cf89dbce9f45` |
-| 上游声明版本 | 0.7.1（以提交号区分此次更新） |
+| 上一次移植 | `a33bf84199f2511ed0716fa4eb80cf89dbce9f45` |
+| 本次移植 | `9198763f35f2ba24ace61732432dc6f819cd5f09` |
+| 上游声明版本 | 0.7.4 |
 
-完整更新说明见 [UPDATE_REPORT.md](UPDATE_REPORT.md)，当前特化及历史缺口处理见
-[UPSTREAM_DIFF.md](UPSTREAM_DIFF.md)。之前未提交的差异分析原文保存在
-[UPSTREAM_DIFF_v2.2.0.md](UPSTREAM_DIFF_v2.2.0.md)。
+[上游差异与适配清单](UPSTREAM_DIFF.md) 记录本次取舍。[使用说明](README.md) 记录命令、权限和数据库升级方法。上游 MIT 许可见 [UPSTREAM_LICENSE](UPSTREAM_LICENSE)。
 
 ## 校验
 
@@ -27,20 +25,19 @@ $env:SKLAND_UPSTREAM = '<上游仓库路径>'
 python tools/sync_upstream.py --check
 ```
 
-`tools/upstream_manifest.json` 登记全部 123 项上游变更的结论与去向，并校验 100 个本地实现文件、
-277 张静态图片和 3 个字体文件。显式上游检查还验证上游提交和源码工作区。
+`tools/upstream_manifest.json` 登记上游 18 个提交的 189 项变更。83 项自动同步，61 项人工适配，35 项涉及测试，10 项涉及文档与构建。清单校验 138 个本地实现文件、634 个图片目录文件和 3 个字体文件。显式上游检查还验证上游提交和源码工作区。
 
 ## 后续移植
 
 ```powershell
-# 写入脚本清单中的 18 个文本文件及 35 个图片文件
+# 写入脚本清单中的 28 个文本文件及 98 个图片文件
 python tools/sync_upstream.py --upstream '<上游仓库路径>'
 
 # 完成人工适配、检查差异并验证后，登记审阅结果；此参数不改写代码
 python tools/sync_upstream.py --record-review --upstream '<上游仓库路径>'
 ```
 
-自动同步仅覆盖明确列举的文件，不覆盖 AstrBot 入口、权限、SQLite、业务服务或消息适配器。
+自动同步仅覆盖明确列举的文件。AstrBot 入口、权限、SQLite、业务服务、过滤器、终末地兼容视图和消息适配器由人工合并。写入前会核对上游提交。
 模型中的模组身份、动态技能及官方异格关系继续通过严格锚点叠加；绑定与战争回响等新模型、
 JavaScript 分页和图片资源列入同步检查。手工适配文件由审阅清单的本地哈希追踪。
 
