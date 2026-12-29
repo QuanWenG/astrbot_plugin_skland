@@ -13,11 +13,12 @@ import aiosqlite
 
 from .garrison import garrison_match_trophies, garrison_trophy_cutoff
 from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric, read_garrison_ranking
+from .channel_store import CHANNEL_DDL
 from .models import Account, Character, GachaRecord, MasterySubscription, SanitySubscription
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
@@ -197,7 +198,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -264,6 +265,8 @@ class SklandStore:
                 columns = await (await db.execute("PRAGMA table_info(gacha_records)")).fetchall()
                 if not any(r[1] == "pool_version" for r in columns):
                     await db.execute("ALTER TABLE gacha_records ADD COLUMN pool_version INTEGER")
+            for statement in CHANNEL_DDL:
+                await db.execute(statement)
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -544,6 +547,10 @@ class SklandStore:
             seen.add(key)
             role.account_id = account_id
             await self._upsert_role(db, role)
+        # The first UPDATE temporarily disables every role, so check only after restoring the current set.
+        await db.execute("""UPDATE channel_groups SET character_id=NULL, seen='[]', pending='[]',
+            result='expired', revision=revision+1 WHERE character_id IN
+            (SELECT id FROM characters WHERE account_id=? AND is_available=0)""", (account_id,))
         await db.execute("DELETE FROM character_defaults WHERE character_id IN (SELECT id FROM characters WHERE is_available=0)")
         for game in ("arknights", "endfield"):
             default = await (await db.execute("SELECT 1 FROM character_defaults WHERE owner_id=? AND app_code=?", (owner_id, game))).fetchone()

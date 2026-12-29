@@ -41,6 +41,7 @@ from skland.box_pagination import parse_box_page_arguments
 from skland.recruitment_image import resolve_recruitment_image
 from skland.recruitment_ocr import recruitment_ocr
 from skland.qq_message import QQ_OFFICIAL_PLATFORMS, send_with_receipt, send_private_text
+from skland.channel import channel_command
 from skland.interactions import wait_choice, react, send_images
 from skland.qrcode_card import fetch_user_avatar, render_qrcode_card
 from skland.schemas import Clue, RogueData

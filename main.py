@@ -15,6 +15,8 @@ from astrbot.core.star.filter.command import GreedyStr
 
 from .skland.support_integration import import_support_after_login
 from .skland.api import SklandLoginAPI
+from .skland.channel import channel_command
+from .skland.channel_push import ChannelMonitor
 from .skland.cards import (
     render_bound_roles_card, render_ef_war_echoes,
     render_ark_card,
@@ -96,6 +98,8 @@ HELP = """森空岛助手（sk / skland）
 抽卡：方舟抽卡记录 [-b 起始] [-l 结束]｜导入抽卡记录 <URL>
       终末地抽卡记录 [-b 起始] [-l 结束]（自动更新，可用负数切片）
 战争回响：/sk efwar [-s 赛季] [-w 轮换] [-r 角色]（负数赛季回溯）
+动态频道：/sk channel [-p 页码 | -a | -i 序号] [-f 我的赞] [-r 角色序号]，回复详情用 /img 或 /audio
+群推送：订阅动态频道｜取消订阅动态频道｜动态频道订阅状态｜授权动态频道｜取消动态频道授权
 其他：/sk clue｜/sk background（支持引用查询图片）｜资源更新｜/sk help｜/sk version（部署检查）
 干员：方舟干员 [@用户] [筛选词...]｜/sk box [筛选词] [页码]
 公招：公招识别 [TAG...] [--all] [-r 序号]｜/sk recruit（附带或引用截图；默认高价值组合）
@@ -107,6 +111,7 @@ BUILTIN_COMMANDS = {
     "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help",
     "sanity", "理智订阅", "理智取消", "理智订阅状态", "理智提醒测试",
     "mastery", "专精订阅", "专精取消", "专精订阅状态", "专精提醒测试",
+    "channel", "动态频道", "订阅动态频道", "授权动态频道", "取消订阅动态频道", "动态频道订阅状态", "取消动态频道授权", "img", "audio",
     "version", "版本", "recruit", "公招识别",
     "森空岛绑定", "扫码绑定", "扫码登录", "森空岛解绑", "明日方舟签到", "签到详情", "全体签到", "全体签到详情",
     "终末地签到", "终末地签到详情", "终末地全体签到", "终末地全体签到详情", "角色更新", "全体角色更新", "资源更新",
@@ -126,6 +131,7 @@ class SklandPlugin(Star):
         self.data_dir = StarTools.get_data_dir("astrbot_plugin_skland")
         self.store = SklandStore(self.data_dir / "skland.sqlite3")
         self.service = SklandService(self.store)
+        self._channel_task: asyncio.Task | None = None
         self._daily_task: asyncio.Task | None = None
         self._resource_task: asyncio.Task | None = None
         self._startup_task: asyncio.Task | None = None
@@ -168,6 +174,7 @@ class SklandPlugin(Star):
         runtime_config.roster_jpeg_quality = max(
             1, min(100, int(self.config.get("roster_jpeg_quality", 90)))
         )
+        runtime_config.channel_check_interval = max(1, int(self.config.get("channel_check_interval", 10)))
         runtime_config.forward_image_limit = max(1, int(self.config.get("forward_image_limit", 8)))
         runtime_config.qq_image_max_bytes = max(
             1024, int(self.config.get("qq_image_max_bytes", 4194304))
@@ -189,6 +196,7 @@ class SklandPlugin(Star):
         self._shortcuts = await self.store.shortcuts()
         if self.config.get("startup_update_resources", False):
             self._startup_task = asyncio.create_task(self._startup_resources())
+        self._channel_task = asyncio.create_task(ChannelMonitor(self.store, self.context).run())
         self._sanity_task = asyncio.create_task(self._sanity_monitor.run())
         self._role_profile_task = asyncio.create_task(self.service.watch_role_profiles())
         if self.config.get("auto_update_resources", True):
@@ -199,7 +207,7 @@ class SklandPlugin(Star):
 
     async def terminate(self) -> None:
         tasks = {t for t in (self._daily_task, self._resource_task, self._startup_task,
-                             self._sanity_task, self._role_profile_task) if t}
+                             self._sanity_task, self._role_profile_task, self._channel_task) if t}
         tasks.update(self._interaction_tasks)
         for task in tasks:
             task.cancel()
@@ -260,6 +268,46 @@ class SklandPlugin(Star):
         if argv and argv[0].isdigit():
             argv.insert(0, "card")
         async for result in self._run(event, argv):
+            yield result
+
+    @filter.command("动态频道")
+    async def shortcut_channel_query(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", *str(args).split()]):
+            yield result
+
+    @filter.command("订阅动态频道")
+    async def shortcut_channel_subscribe(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "sub", *str(args).split()]):
+            yield result
+
+    @filter.command("授权动态频道")
+    async def shortcut_channel_authorize(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "auth", *str(args).split()]):
+            yield result
+
+    @filter.command("取消订阅动态频道")
+    async def shortcut_channel_unsubscribe(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "unsub", *str(args).split()]):
+            yield result
+
+    @filter.command("动态频道订阅状态")
+    async def shortcut_channel_status(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "status", *str(args).split()]):
+            yield result
+
+    @filter.command("取消动态频道授权")
+    async def shortcut_channel_revoke(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "revoke", *str(args).split()]):
+            yield result
+
+    @filter.command("img")
+    async def shortcut_channel_images(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "img", *str(args).split()]):
+            yield result
+
+    @filter.command("audio")
+    async def shortcut_channel_music(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "audio", *str(args).split()]):
             yield result
 
     @filter.command("理智订阅")
@@ -585,6 +633,10 @@ class SklandPlugin(Star):
             await react(event, "processing")
             if command in {"help", "帮助", "-h", "--help"}:
                 yield event.plain_result(HELP)
+            elif command in {"channel", "img", "audio"}:
+                message = await channel_command(self, event, argv[1:] if command == "channel" else argv)
+                if message:
+                    yield event.plain_result(message)
             elif command in {"version", "版本"}:
                 if len(argv) != 1:
                     raise ValueError("用法：/sk version")
