@@ -22,7 +22,6 @@ from .filters import (
     garrison_trophy_icon,
     garrison_decoration,
     charId_to_portraitUrl,
-    ef_charId_to_avatarUrl,
     format_date_ymd,
     format_money_wan,
     format_stamina_time,
@@ -425,10 +424,12 @@ async def render_gacha_history(
 
 
 async def render_ef_gacha_history(props: EfGachaView) -> list[bytes]:
+    from .resourcesync import ef_item_icon_data
+
     return await template_to_pic(
         template_path=str(TEMPLATES_DIR), template_name="ef_gacha.html.jinja2",
         templates={"props": props},
-        filters={"format_timestamp_md": format_timestamp_md, "ef_charId_to_avatarUrl": ef_charId_to_avatarUrl},
+        filters={"format_timestamp_md": format_timestamp_md, "ef_item_icon_url": ef_item_icon_data.get_icon},
         pages={"viewport": {"width": 800, "height": 1600}}, device_scale_factor=1.5,
         screenshot_timeout=config.render_timeout, readiness="resources",
         pagination={"maxHeight": 1600, "maxPools": config.ef_gacha_render_max},

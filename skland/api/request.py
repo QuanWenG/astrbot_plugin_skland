@@ -491,25 +491,21 @@ class SklandAPI:
                     ef_gacha_url,
                     params=query_params,
                 )
-                if status := response.json().get("code"):
-                    if status == 10000:
-                        raise UnauthorizedException(
-                            f"获取终末地抽卡记录失败：{response.json().get('message')}"
-                        )
-                    elif status == 10002:
-                        raise LoginException(
-                            f"获取终末地抽卡记录失败：{response.json().get('message')}"
-                        )
-                    if status != 0:
-                        raise RequestException(
-                            f"获取终末地抽卡记录失败：{response.json().get('message')}"
-                        )
-                data = response.json()["data"]
-                if is_weapon:
-                    return EfWeaponGachaResponse(**data)
-                return EfCharGachaResponse(**data)
-            except httpx.HTTPError as e:
-                raise RequestException(f"获取终末地抽卡记录失败: {e}") from e
+                payload = response.json()
+                code = payload.get("code") if isinstance(payload, dict) else None
+                if code == 10000 or response.status_code == 401:
+                    raise UnauthorizedException("终末地抽卡认证失效")
+                if code == 10002:
+                    raise LoginException("终末地登录已失效")
+                response.raise_for_status()
+                if code != 0 or not isinstance(payload.get("data"), dict):
+                    raise RequestException("终末地抽卡接口异常，请稍后重试")
+                model = EfWeaponGachaResponse if is_weapon else EfCharGachaResponse
+                return model.model_validate(payload["data"])
+            except (ValueError, UnicodeError) as exc:
+                raise RequestException("获取终末地抽卡记录失败：接口响应格式异常") from exc
+            except httpx.HTTPError as exc:
+                raise RequestException("获取终末地抽卡记录失败：网络请求异常") from exc
 
     @classmethod
     async def get_ef_gacha_content(

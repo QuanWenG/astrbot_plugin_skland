@@ -17,7 +17,7 @@ from .models import Account, Character, GachaRecord, MasterySubscription, Sanity
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
@@ -197,7 +197,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -260,6 +260,10 @@ class SklandStore:
                 for statement in GARRISON_TROPHY_SYNC_DDL:
                     await db.execute(statement)
             await db.execute(MASTERY_SUBSCRIPTION_DDL)
+            if version < 16:
+                columns = await (await db.execute("PRAGMA table_info(gacha_records)")).fetchall()
+                if not any(r[1] == "pool_version" for r in columns):
+                    await db.execute("ALTER TABLE gacha_records ADD COLUMN pool_version INTEGER")
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -706,7 +710,14 @@ class SklandStore:
     @staticmethod
     async def _insert_gacha(db, record):
         data = asdict(record)
+        if data["pool_version"] is None:
+            # The legacy v0 migration also uses this path before adding the column.
+            del data["pool_version"]
         cursor = await db.execute("INSERT OR IGNORE INTO gacha_records(" + ",".join(data) + ") VALUES (" + ",".join("?" for _ in data) + ")", tuple(data.values()))
+        if cursor.rowcount == 0 and record.pool_version is not None:
+            await db.execute("""UPDATE gacha_records SET pool_version=? WHERE character_id=? AND item_type=?
+                AND gacha_ts=? AND pos=? AND pool_id=? AND pool_version IS NULL""",
+                (record.pool_version, record.character_id, record.item_type, record.gacha_ts, record.pos, record.pool_id))
         return max(cursor.rowcount, 0)
 
     async def save_gacha_records(self, records: list[GachaRecord]) -> int:

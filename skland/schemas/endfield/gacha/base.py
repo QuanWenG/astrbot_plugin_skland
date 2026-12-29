@@ -13,6 +13,7 @@ class EndfieldPoolType(Enum):
     SPECIAL = "E_CharacterGachaPoolType_Special"
     BEGINNER = "E_CharacterGachaPoolType_Beginner"
     JOINT = "E_CharacterGachaPoolType_Joint"
+    RERUN = "E_CharacterGachaPoolType_Rerun"
     WEAPON = ""
 
 
@@ -21,6 +22,7 @@ EndfieldCharPoolType = Literal[
     EndfieldPoolType.SPECIAL,
     EndfieldPoolType.BEGINNER,
     EndfieldPoolType.JOINT,
+    EndfieldPoolType.RERUN,
 ]
 EndfieldWeaponPoolType = Literal[EndfieldPoolType.WEAPON]
 
@@ -35,6 +37,7 @@ class EfCharGachaInfo(BaseModel):
     poolId: str
     """卡池ID"""
     poolName: str
+    poolVersion: int | None = None
     """卡池名称"""
     charId: str
     """角色ID"""
@@ -88,6 +91,7 @@ class EfWeaponGachaInfo(BaseModel):
     poolId: str
     """卡池ID"""
     poolName: str
+    poolVersion: int | None = None
     """卡池名称"""
     weaponId: str
     """武器ID"""
@@ -205,11 +209,11 @@ class EfWeaponGachaResponse(BaseModel):
     def draws_filter(cls, values) -> Any:
         values = _with_raw_page_cursor(values)
         if isinstance(values, dict) and isinstance(values.get("list"), list):
-            # A gift box has no weapon/rarity fields and is not a weapon pull.
+            # A gift has no weapon/rarity fields and is not a weapon pull.
             # Other entries still undergo strict validation; do not invent data.
             values["list"] = [
                 draw for draw in values["list"]
-                if not isinstance(draw, dict) or draw.get("kind") not in ("gift_weapon_box", "giftweaponbox")
+                if not isinstance(draw, dict) or draw.get("kind") not in ("gift_weapon", "gift_weapon_box", "giftweaponbox")
             ]
         return values
 
@@ -232,6 +236,7 @@ class EfGachaPull(BaseModel):
     is_free: bool = False
     """是否为免费抽取（角色池专用）"""
     seq_id: int
+    pool_version: int | None = None
 
 
 class EfGachaGroup(BaseModel):

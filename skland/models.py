@@ -50,6 +50,7 @@ class GachaRecord:
     gacha_ts: int
     pos: int
     character_id: int | None = None
+    pool_version: int | None = None
 
 
 @dataclass(slots=True)

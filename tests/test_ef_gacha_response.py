@@ -29,7 +29,7 @@ def extra(weapon, seq="959"):
                 gachaTs="1710000000000", seqId=seq)
 
 
-@pytest.mark.parametrize("kind", ["gift_weapon_box", "giftweaponbox"])
+@pytest.mark.parametrize("kind", ["gift_weapon_box", "giftweaponbox", "gift_weapon"])
 def test_reported_gift_box_entry_without_weapon_fields(kind):
     # Match the reported kind and seqId; receipt alone says nothing about opening a box.
     payload = {"list": [{"kind": kind, "poolId": "weapon_test", "poolName": "测试卡池",
@@ -71,7 +71,7 @@ def test_weapon_unknown_entry_is_not_silently_discarded():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("gift_kind", ["gift_weapon_box", "giftweaponbox"])
+@pytest.mark.parametrize("gift_kind", ["gift_weapon_box", "giftweaponbox", "gift_weapon"])
 async def test_weapon_gift_only_and_mixed_pages_sync_through_real_api_parser(tmp_path, monkeypatch, gift_kind):
     store = SklandStore(tmp_path / "db")
     await store.initialize()
@@ -135,3 +135,32 @@ async def test_invalid_or_repeated_cursor_fails_instead_of_returning_partial_his
     with pytest.raises(RequestException, match="翻页游标"):
         await service._all_ef_records(EndfieldPoolType.WEAPON, role, "token")
     assert api.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_upgrade_v15_rerun_pool_version_backfill_is_idempotent(tmp_path):
+    import sqlite3
+    from dataclasses import replace
+    from skland.models import GachaRecord
+    from skland.gacha import group_endfield_records
+
+    store = SklandStore(tmp_path / "v15.db")
+    await store.initialize()
+    _, role = await endfield_account(store)
+    row = GachaRecord("bot:u", role.uid, "endfield", "weapon", "rerun_wpn_test", "申领",
+                      "wpn_1", "测试", 6, False, False, 100, 45, character_id=role.id)
+    await store.save_gacha_records([row])
+    with sqlite3.connect(store.path) as db:
+        db.execute("ALTER TABLE gacha_records DROP COLUMN pool_version")
+        db.execute("PRAGMA user_version=15")
+    await store.initialize()
+    with sqlite3.connect(store.migration_summary["backup"]) as backup:
+        assert backup.execute("PRAGMA user_version").fetchone()[0] == 15
+    assert (await store.get_gacha_records("bot:u", role.uid, "endfield"))[0].pool_version is None
+    for version in (2, 2, None):
+        assert await store.save_gacha_records([replace(row, pool_version=version)]) == 0
+    saved = await store.get_gacha_records("bot:u", role.uid, "endfield")
+    assert len(saved) == 1 and saved[0].pool_version == 2
+    grouped = group_endfield_records(saved)
+    assert grouped.rerun_weapon_pools[0].total_pulls == 1
+    assert grouped.char_total_pulls == 0

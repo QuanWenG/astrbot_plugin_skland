@@ -681,15 +681,8 @@ class SklandService:
             token = self._require_access_token(account)
             grant = await SklandLoginAPI.get_grant_code(token, 1)
             role_token = await SklandLoginAPI.get_role_token_by_uid(char.uid, grant)
-            pool_types = [
-                EndfieldPoolType.STANDARD,
-                EndfieldPoolType.SPECIAL,
-                EndfieldPoolType.BEGINNER,
-                EndfieldPoolType.JOINT,
-                EndfieldPoolType.WEAPON,
-            ]
             batches = await asyncio.gather(
-                *(self._all_ef_records(pool, char, role_token) for pool in pool_types)
+                *(self._all_ef_records(pool, char, role_token) for pool in EndfieldPoolType)
             )
             records = [
                 GachaRecord(
@@ -707,6 +700,7 @@ class SklandService:
                     item.gacha_ts_sec,
                     item.seq_id_int,
                     character_id=char.id,
+                    pool_version=item.poolVersion,
                 )
                 for batch in batches
                 for item in batch
@@ -807,7 +801,7 @@ class SklandService:
     async def enrich_endfield_pools(
         self, grouped: EfGroupedGachaRecord, char: Character
     ) -> None:
-        pools = grouped.special_pools + grouped.joint_pools + grouped.weapon_pools
+        pools = grouped.special_pools + grouped.rerun_pools + grouped.joint_pools + grouped.weapon_pools
 
         async def hydrate(pool) -> None:
             try:
@@ -836,15 +830,15 @@ class SklandService:
         page = await SklandAPI.get_ef_gacha_history(
             pool_type, char.channel_master_id, token
         )
-        seen = set()
+        previous = None
         while page is not None:
             records.extend(page.gacha_list)
             cursor = page.next_seq
             if not page.hasMore:
                 break
-            if not cursor or cursor in seen:
+            if not cursor or not cursor.isdecimal() or (previous is not None and int(cursor) >= previous):
                 raise RequestException("抽卡记录翻页游标缺失或重复，无法确认历史完整性，请稍后重试")
-            seen.add(cursor)
+            previous = int(cursor)
             page = await SklandAPI.get_ef_gacha_history(
                 pool_type, char.channel_master_id, token, seq_id=cursor
             )

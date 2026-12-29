@@ -41,7 +41,7 @@ async def test_render_role_gacha_and_war_cards_with_page_boundaries(tmp_path, mo
                     missingLocalImages: [...document.images].filter(i => i.src.startsWith('file:') && !i.naturalWidth).map(i => i.src),
                     pages: [...document.querySelectorAll('#ef-pages > .ef-page')].map(p => ({
                         width: p.getBoundingClientRect().width, height: p.getBoundingClientRect().height,
-                        columns: [...p.querySelectorAll('.ef-column')].map(c => c.getBoundingClientRect().x),
+                        columns: [...p.querySelectorAll('.ef-category-columns')].map(g => [...g.querySelectorAll('.ef-column')].map(c => c.getBoundingClientRect().x)),
                         keys: [...p.querySelectorAll('[data-event-key]')].map(e => e.dataset.eventKey)
                     }))
                 })"""))
@@ -101,7 +101,8 @@ async def test_render_role_gacha_and_war_cards_with_page_boundaries(tmp_path, mo
     pages = [page for item in diagnostics for page in item["pages"]]
     assert len(pages) == len(images)
     assert all(page["width"] == 800 and page["height"] <= 1600 for page in pages)
-    assert all(len(page["columns"]) == 3 and page["columns"] == sorted(set(page["columns"])) for page in pages)
+    assert all(page["columns"] for page in pages)
+    assert all(1 <= len(columns) <= 3 and columns == sorted(set(columns)) for page in pages for columns in page["columns"])
     rendered_keys = [key for page in pages for key in page["keys"]]
     assert sorted(rendered_keys) == sorted(event.key for pool in view.pools for event in pool.events)
     assert len(rendered_keys) == len(set(rendered_keys))

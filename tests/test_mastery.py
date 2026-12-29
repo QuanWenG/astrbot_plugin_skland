@@ -11,7 +11,7 @@ from skland.api import SklandAPI, SklandLoginAPI
 from skland.exception import UnauthorizedException
 from skland.qq_message import PrivateDeliveryError
 from skland.sanity import SanityMonitor
-from skland.store import SklandStore
+from skland.store import SCHEMA_VERSION, SklandStore
 from test_account_migration import add_account
 
 
@@ -297,7 +297,7 @@ async def test_v14_database_upgrade_preserves_existing_roles_subscriptions_and_t
     with sqlite3.connect(app.store.migration_summary["backup"]) as backup:
         assert backup.execute("PRAGMA user_version").fetchone()[0] == 14
     with sqlite3.connect(app.store.path) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 15
+        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         assert db.execute("SELECT trophies,pending_trophies FROM garrison_season_trophies").fetchone() == (120, 5)
     assert (await app.store.get_characters(app.role.owner_id))[0].id == app.role.id
     assert (await app.store.list_sanity_subscriptions(app.role.owner_id))[0].private_umo == PRIVATE

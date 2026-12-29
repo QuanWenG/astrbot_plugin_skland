@@ -8,7 +8,11 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from collections.abc import Iterable
+from urllib.parse import quote, urlsplit
+
+from .api.resources import get_endfield_weapon_catalog
+from .schemas.endfield.item_icons import EfOperatorIconPage, EfWikiWeaponCatalog, build_ef_item_icons
 
 import httpx
 
@@ -26,6 +30,94 @@ from .schemas import (
 )
 
 logger = logging.getLogger("astrbot")
+
+
+class EfItemIconData:
+    """Official character and weapon icon URLs stored in the AstrBot data directory."""
+
+    def __init__(self) -> None:
+        self.icons: dict[str, str] = {}
+        self._loaded_from: Path | None = None
+
+    @property
+    def _file_path(self) -> Path:
+        return paths.DATA_DIR / "endfield" / "ItemIconTable.json"
+
+    @staticmethod
+    def _parse(raw: Any) -> dict[str, str]:
+        if not isinstance(raw, dict) or not raw:
+            raise ValueError("终末地图片资源表为空或格式错误")
+        for item_id, url in raw.items():
+            if (
+                not isinstance(item_id, str)
+                or not item_id.startswith(("chr_", "wpn_"))
+                or len(item_id) <= 4
+                or not isinstance(url, str)
+            ):
+                raise ValueError("终末地图片资源数据格式错误")
+            parsed = urlsplit(url)
+            if (
+                parsed.scheme != "https"
+                or parsed.netloc not in {"web.hycdn.cn", "bbs.hycdn.cn"}
+                or not parsed.path
+                or parsed.fragment
+            ):
+                raise ValueError("终末地图片资源必须使用官方 HTTPS 图片地址")
+        return raw
+
+    def load_cached(self) -> dict[str, str] | None:
+        cached = None
+        if self._file_path.exists():
+            try:
+                cached = self._parse(json.loads(self._file_path.read_text(encoding="utf-8")))
+            except (OSError, ValueError, TypeError) as exc:
+                logger.warning("加载终末地图片资源缓存失败：%s", type(exc).__name__)
+        if self._loaded_from != self._file_path:
+            self.icons = cached or {}
+            self._loaded_from = self._file_path
+        return cached
+
+    async def load(self, pools: Iterable[EfGachaContentPool], *, force: bool = False) -> bool:
+        cached = self.load_cached()
+        try:
+            operator_url = "https://endfield.hypergryph.com/operator"
+            async with httpx.AsyncClient(
+                timeout=30, follow_redirects=False, limits=httpx.Limits(max_connections=8, max_keepalive_connections=8)
+            ) as client:
+                response = await client.get(operator_url)
+                response.raise_for_status()
+                operators = EfOperatorIconPage.from_html(response.text, operator_url)
+                for url in operators.stylesheets:
+                    parsed = urlsplit(url)
+                    if parsed.scheme != "https" or parsed.netloc not in {"web.hycdn.cn", "endfield.hypergryph.com"}:
+                        raise ValueError("官网样式表地址无效")
+                responses = await asyncio.gather(
+                    *(client.get(url) for url in operators.stylesheets), return_exceptions=True
+                )
+                stylesheets = []
+                for response in responses:
+                    if isinstance(response, BaseException):
+                        raise response
+                    response.raise_for_status()
+                    stylesheets.append(response.text)
+                weapons = EfWikiWeaponCatalog(**(await get_endfield_weapon_catalog(client)))
+            icons = self._parse(build_ef_item_icons(pools, operators, stylesheets, weapons))
+            changed = False
+            if cached != icons:
+                replace_batch({self._file_path: json.dumps(icons, ensure_ascii=False).encode()})
+                changed = True
+        except (RequestException, httpx.HTTPError, OSError, ValueError, TypeError) as error:
+            reason = str(error) if isinstance(error, RequestException) else type(error).__name__
+            raise RequestException(f"更新终末地图片资源失败: {reason}") from error
+
+        self.icons = icons
+        return changed
+
+    def get_icon(self, item_id: str) -> str:
+        return self.icons.get(item_id, "")
+
+
+ef_item_icon_data = EfItemIconData()
 
 
 class GameDataRepository:
@@ -132,6 +224,13 @@ class GameDataRepository:
             except (RequestException, ValueError, OSError) as exc:
                 failed += 1
                 messages.append(f"终末地卡池更新失败，保留原缓存：{exc}")
+        if self.ef_pool_table:
+            try:
+                changed = await ef_item_icon_data.load(EfGachaContentPool(**v) for v in self.ef_pool_table.values())
+                messages.append("终末地官方图标索引" + ("更新成功" if changed else "已是最新"))
+            except RequestException as exc:
+                failed += 1
+                messages.append(f"终末地官方图标索引保留原缓存：{exc}")
         self.last_update_messages = messages
         for message in messages:
             logger.info(message)
@@ -151,6 +250,7 @@ class GameDataRepository:
         return local, downloaded, failed
 
     def load_cached(self) -> bool:
+        ef_item_icon_data.load_cached()
         self._load_ef_cache()
         if not all((paths.DATA_DIR / route).exists() for route in self.FILES):
             return False
