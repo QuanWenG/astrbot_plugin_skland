@@ -59,7 +59,6 @@ from .schemas import (
     PlayerBase,
     OperatorRoster,
     RogueData,
-    Status,
 )
 
 
@@ -340,18 +339,16 @@ async def render_garrison_ranking(board: GarrisonRanking) -> bytes:
 async def render_rogue_info(
     props: RogueData, bg: str | Url, id: int, is_favored: bool
 ) -> bytes:
+    records = props.history.favourRecords if is_favored else props.history.records
+    if not records or not 1 <= id <= len(records):
+        label = "收藏战绩" if is_favored else "战绩"
+        raise ValueError(f"{label}序号无效，当前共 {len(records or [])} 局")
     return await template_to_pic(
         template_path=str(TEMPLATES_DIR),
         template_name="rogue_info.html.jinja2",
         templates={
             "id": id,
-            "record": props.history.favourRecords[id - 1]
-            if is_favored and id - 1 < len(props.history.favourRecords)
-            else (
-                props.history.records[id - 1]
-                if id - 1 < len(props.history.records)
-                else None
-            ),
+            "record": records[id - 1],
             "is_favored": is_favored,
             "background_image": bg,
             "topic_img": props.topic_img,
@@ -395,7 +392,7 @@ async def render_clue_board(props: Clue):
 async def render_gacha_history(
     props: GroupedGachaRecord,
     char: Character,
-    status: Status,
+    avatar_url: str,
     begin: int | None = None,
     limit: int | None = None,
 ) -> bytes:
@@ -406,7 +403,8 @@ async def render_gacha_history(
             "record": props,
             "nickname": char.nickname,
             "channel_master_id": char.channel_master_id,
-            "status": status,
+            "avatar_url": avatar_url,
+            "level": char.level,
             "start_index": begin,
             "end_index": limit,
         },

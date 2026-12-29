@@ -210,6 +210,18 @@ class SklandAPI:
                 raise RequestException(f"获取账号 userId 失败: {e}")
 
     @classmethod
+    async def ark_avatar(cls, cred: CRED, uid: str) -> str:
+        url = f"{base_url}/game/assist/user-info?{urlencode({'uid': uid})}"
+        async with httpx.AsyncClient(timeout=8) as client:
+            response = await client.get(url, headers=await cls.get_sign_header(cred, url, method="get"))
+            response.raise_for_status()
+            payload = response.json()
+            if payload.get("code") != 0:
+                return ""
+            avatar = payload["data"].get("gameAvatar") or {}
+            return str(avatar.get("url") or "").strip()
+
+    @classmethod
     async def ark_card(cls, cred: CRED, uid: str) -> ArkCard:
         """获取明日方舟角色信息"""
         return ArkCard(**await cls.ark_card_raw(cred, uid))

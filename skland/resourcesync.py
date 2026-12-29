@@ -449,11 +449,11 @@ class GameDataRepository:
             temporary.unlink(missing_ok=True)
         return snapshot
 
-    def char_id(self, name: str) -> str:
+    def char_id(self, name: str) -> str | None:
         name = "麒麟R夜刀" if name == "麒麟X夜刀" else name
         return next(
             (x.char_id for x in self.character_table if x.name == name),
-            "char_601_cguard",
+            None,
         )
 
     def pool_id(self, name: str, timestamp: int) -> str:

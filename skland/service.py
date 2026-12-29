@@ -308,6 +308,18 @@ class SklandService:
         char = await self.require_character(owner_id, game, identity)
         return char, await self._card_for_character(char)
 
+    async def ark_avatar(self, char: Character) -> str:
+        """A missing avatar must not prevent displaying saved records."""
+        try:
+            cached = await ark_card_cache.peek(char.owner_id, _ark_card_cache_subject(char))
+            if cached is not None:
+                return cached.status.avatar.url
+            account = await self.require_account(char.owner_id, char.account_id)
+            return await self._with_refresh(account, lambda cred: SklandAPI.ark_avatar(cred, char.uid))
+        except Exception as exc:
+            logger.debug("角色头像不可用：%s", type(exc).__name__)
+            return ""
+
     async def _card_for_character(self, char: Character):
         owner_id, game = char.owner_id, char.app_code
         account = await self.require_account(owner_id, char.account_id)
@@ -770,6 +782,7 @@ class SklandService:
         if str(payload.get("info", {}).get("uid")) != char.uid:
             raise ValueError("导入的抽卡记录与当前默认角色不匹配")
         records = []
+        unknown = set()
         for timestamp, group in payload.get("data", {}).items():
             gacha_ts = int(timestamp)
             pool_name = group.get("p", "未知寻访")
@@ -778,6 +791,10 @@ class SklandService:
                 pool_name = "未知寻访"
             for pos, item in enumerate(group.get("c", [])):
                 char_name = "麒麟R夜刀" if str(item[0]) == "麒麟X夜刀" else str(item[0])
+                char_id = game_data.char_id(char_name)
+                if not char_id:
+                    unknown.add(char_name)
+                    continue
                 records.append(
                     GachaRecord(
                         owner_id,
@@ -786,7 +803,7 @@ class SklandService:
                         "char",
                         pool_id,
                         pool_name,
-                        game_data.char_id(char_name),
+                        char_id,
                         char_name,
                         int(item[1]),
                         bool(item[2]),
@@ -796,6 +813,8 @@ class SklandService:
                         character_id=char.id,
                     )
                 )
+        if unknown:
+            raise ValueError("存在未识别干员，未导入任何记录，请先更新资源：" + "、".join(sorted(unknown)[:10]))
         return len(records), await self.store.save_gacha_records(records)
 
     async def enrich_endfield_pools(

@@ -114,6 +114,12 @@
     "type": "int",
     "default": 90
   },
+  "forward_image_limit": {
+    "description": "合并转发每条最多图片数",
+    "type": "int",
+    "default": 8,
+    "hint": "适用于 OneBot 和 Satori，设为 1 时逐张发送。"
+  },
   "qq_image_max_bytes": {
     "description": "QQ 官方平台单张图片压缩目标字节数",
     "type": "int",

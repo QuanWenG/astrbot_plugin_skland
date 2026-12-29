@@ -168,6 +168,7 @@ class SklandPlugin(Star):
         runtime_config.roster_jpeg_quality = max(
             1, min(100, int(self.config.get("roster_jpeg_quality", 90)))
         )
+        runtime_config.forward_image_limit = max(1, int(self.config.get("forward_image_limit", 8)))
         runtime_config.qq_image_max_bytes = max(
             1024, int(self.config.get("qq_image_max_bytes", 4194304))
         )
@@ -723,6 +724,8 @@ class SklandPlugin(Star):
                 await self._check_context_role(owner_id, ARKNIGHTS, role_index, cached)
                 data = TypeAdapter(RogueData).validate_python(cached["data"])
                 detail_args = [arg for arg in argv[1:] if arg not in {"-f", "--favored"}]
+                if len(detail_args) > 1 or (detail_args and not detail_args[0].isdecimal()):
+                    raise ValueError("用法：/sk rginfo [正整数序号] [-f]")
                 record_id = int(detail_args[0]) if detail_args else 1
                 background = await resolve_background(topic=data.topic)
                 image = await render_rogue_info(data, background, record_id, any(x in argv for x in ("-f", "--favored")))
@@ -732,7 +735,7 @@ class SklandPlugin(Star):
                 begin, limit = self._range_options(args)
                 self._check_role_target(event, target_owner, role_index)
                 char, records, added = await self.service.arknights_gacha(target_owner, role_index)
-                _, card = await self.service.card(target_owner, ARKNIGHTS, role_index)
+                avatar_url = await self.service.ark_avatar(char)
                 grouped = group_arknights_records(records)
                 pages = self._page_ranges(
                     begin, limit, len(grouped.pools), runtime_config.gacha_render_max
@@ -744,7 +747,7 @@ class SklandPlugin(Star):
                 images = []
                 for page, (start, end) in enumerate(pages, 1):
                     image = await render_gacha_history(
-                        grouped, char, card.status, start, end
+                        grouped, char, avatar_url, start, end
                     )
                     images.append(image)
                 await send_images(event, images, prepare=image_output.prepare, title=char.nickname)

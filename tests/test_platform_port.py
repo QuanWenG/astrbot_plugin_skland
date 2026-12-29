@@ -160,3 +160,17 @@ async def test_merged_forward_and_unsupported_native_reaction(astrbot_boundary):
     unsupported = Unsupported()
     await react(unsupported, "done")
     unsupported.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_forward_batch_continuous_numbers_and_local_fallback(astrbot_boundary, monkeypatch):
+    from skland.config import config
+
+    monkeypatch.setattr(config, "forward_image_limit", 2)
+    event = Event(name="aiocqhttp")
+    event.send.side_effect = [None, RuntimeError(), None, None, None]
+    await send_images(event, [b"a", b"b", b"c", b"d", b"e"], prepare=lambda p, b, purpose: b)
+    sent = [call.args[0].chain[0] for call in event.send.await_args_list]
+    assert [node.name for batch in sent[:2] for node in batch.nodes] == [
+        f"森空岛 · 第 {number} 页" for number in range(1, 5)]
+    assert [item.data for item in sent[2:]] == [b"c", b"d", b"e"]
