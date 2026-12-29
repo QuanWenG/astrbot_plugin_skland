@@ -3,6 +3,7 @@ import json
 import hashlib
 import logging
 import time
+from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime
@@ -12,11 +13,11 @@ import aiosqlite
 
 from .garrison import garrison_match_trophies, garrison_trophy_cutoff
 from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric, read_garrison_ranking
-from .models import Account, Character, GachaRecord, SanitySubscription
+from .models import Account, Character, GachaRecord, MasterySubscription, SanitySubscription
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 15
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
@@ -59,6 +60,16 @@ SUBSCRIPTION_DDL = (
     PRIMARY KEY(owner_id,character_id))""",
     "CREATE TABLE private_sessions (owner_id TEXT PRIMARY KEY,private_umo TEXT NOT NULL)",
 )
+
+MASTERY_SUBSCRIPTION_DDL = """CREATE TABLE IF NOT EXISTS mastery_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL,
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    private_umo TEXT NOT NULL, trainee_id TEXT, trainee_name TEXT, target_skill INTEGER,
+    specialize_level INTEGER, remaining_seconds INTEGER, expected_at REAL,
+    last_checked REAL NOT NULL DEFAULT 0, notified INTEGER NOT NULL DEFAULT 0,
+    blocked INTEGER NOT NULL DEFAULT 0, retry_at REAL NOT NULL DEFAULT 0,
+    last_error TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(owner_id,character_id))"""
 
 GARRISON_DDL = (
     """CREATE TABLE garrison_records (
@@ -132,17 +143,27 @@ def _merge_garrison_record(previous: dict | None, incoming: dict) -> dict:
     if not previous or "chessSquad" not in incoming:
         return merged
     old_squad = previous.get("chessSquad", [])
+    chess_counts = Counter(unit.get("chessId") for unit in incoming["chessSquad"])
+    char_counts = Counter(unit.get("charId") or unit.get("chessInfo", {}).get("charId")
+                          for unit in incoming["chessSquad"])
     squad = []
     for unit in incoming["chessSquad"]:
         chess_id = unit.get("chessId")
         char_id = unit.get("charId") or unit.get("chessInfo", {}).get("charId")
+        if (chess_id and chess_counts[chess_id] > 1) or (not chess_id and char_counts[char_id] > 1):
+            squad.append(unit)
+            continue
         candidates = [old for old in old_squad if chess_id and old.get("chessId") == chess_id]
-        if not candidates and char_id:
+        if not candidates and char_id and char_counts[char_id] == 1:
             candidates = [old for old in old_squad
                           if (old.get("charId") or old.get("chessInfo", {}).get("charId")) == char_id
                           and (not chess_id or not old.get("chessId"))]
         if len(candidates) == 1:
             old = candidates[0]
+            old_char_id = old.get("charId") or old.get("chessInfo", {}).get("charId")
+            if char_id and old_char_id and char_id != old_char_id:
+                squad.append(unit)
+                continue
             current = old | unit
             if "chessInfo" in unit:
                 current["chessInfo"] = old.get("chessInfo", {}) | unit["chessInfo"]
@@ -176,7 +197,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -235,8 +256,10 @@ class SklandStore:
                 now = int(time.time())
                 await db.executemany("INSERT INTO role_profile_refresh(account_id,next_check_at) VALUES (?,?)",
                     ((row[0], now + _role_profile_jitter(row[0])) for row in accounts))
-            for statement in GARRISON_TROPHY_SYNC_DDL:
-                await db.execute(statement)
+            if version < 14:
+                for statement in GARRISON_TROPHY_SYNC_DDL:
+                    await db.execute(statement)
+            await db.execute(MASTERY_SUBSCRIPTION_DDL)
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -276,6 +299,7 @@ class SklandStore:
         async with self.connection() as db:
             await db.execute("INSERT INTO private_sessions VALUES (?,?) ON CONFLICT(owner_id) DO UPDATE SET private_umo=excluded.private_umo", (owner_id, private_umo))
             await db.execute("UPDATE sanity_subscriptions SET private_umo=?,revision=revision+1 WHERE owner_id=? AND private_umo<>?", (private_umo, owner_id, private_umo))
+            await db.execute("UPDATE mastery_subscriptions SET private_umo=?,revision=revision+1 WHERE owner_id=? AND private_umo<>?", (private_umo, owner_id, private_umo))
 
     async def subscribe_sanity(self, owner_id: str, character_id: int, private_umo: str, advance_minutes: int = 10) -> None:
         if not isinstance(advance_minutes, int) or advance_minutes < 0:
@@ -310,6 +334,50 @@ class SklandStore:
         async with self.connection() as db:
             sql = "DELETE FROM sanity_subscriptions WHERE owner_id=? AND character_id IN (SELECT id FROM characters WHERE owner_id=? AND app_code=?)"
             params = [owner_id, owner_id, game]
+            if character_id is not None:
+                sql += " AND character_id=?"
+                params.append(character_id)
+            return (await db.execute(sql, params)).rowcount
+
+    async def subscribe_mastery(self, owner_id: str, character_id: int, private_umo: str) -> None:
+        async with self.connection() as db:
+            await db.execute("BEGIN IMMEDIATE")
+            role = await (await db.execute(
+                "SELECT 1 FROM characters WHERE id=? AND owner_id=? AND app_code='arknights' AND is_available=1",
+                (character_id, owner_id),
+            )).fetchone()
+            if not role:
+                raise ValueError("明日方舟角色已不可用，请重新查看 /sk char")
+            await db.execute("""INSERT INTO mastery_subscriptions(owner_id,character_id,private_umo)
+                VALUES (?,?,?) ON CONFLICT(owner_id,character_id) DO UPDATE SET
+                private_umo=excluded.private_umo,revision=revision+1""", (owner_id, character_id, private_umo))
+
+    async def list_mastery_subscriptions(self, owner_id: str | None = None) -> list[MasterySubscription]:
+        async with self.connection() as db:
+            sql = "SELECT * FROM mastery_subscriptions"
+            params = ()
+            if owner_id is not None:
+                sql += " WHERE owner_id=?"
+                params = (owner_id,)
+            rows = await (await db.execute(sql + " ORDER BY owner_id,character_id", params)).fetchall()
+            return [MasterySubscription(**dict(row)) for row in rows]
+
+    async def update_mastery_subscription(self, subscription: MasterySubscription, **changes) -> bool:
+        allowed = {"trainee_id", "trainee_name", "target_skill", "specialize_level", "remaining_seconds",
+                   "expected_at", "last_checked", "notified", "blocked", "retry_at", "last_error"}
+        if not changes or changes.keys() - allowed:
+            raise ValueError("无效专精订阅状态字段")
+        async with self.connection() as db:
+            assignments = ",".join(f"{key}=?" for key in changes)
+            cursor = await db.execute(
+                f"UPDATE mastery_subscriptions SET {assignments} WHERE id=? AND revision=? AND retry_at=? AND notified=?",
+                (*changes.values(), subscription.id, subscription.revision, subscription.retry_at, subscription.notified),
+            )
+            return cursor.rowcount > 0
+
+    async def unsubscribe_mastery(self, owner_id: str, character_id: int | None = None) -> int:
+        async with self.connection() as db:
+            sql, params = "DELETE FROM mastery_subscriptions WHERE owner_id=?", [owner_id]
             if character_id is not None:
                 sql += " AND character_id=?"
                 params.append(character_id)

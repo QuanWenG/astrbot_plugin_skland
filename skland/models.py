@@ -68,3 +68,23 @@ class SanitySubscription:
     full_at: float | None = None
     last_notified: float | None = None
     revision: int = 0
+
+
+@dataclass(slots=True)
+class MasterySubscription:
+    id: int
+    owner_id: str
+    character_id: int
+    private_umo: str
+    trainee_id: str | None = None
+    trainee_name: str | None = None
+    target_skill: int | None = None
+    specialize_level: int | None = None
+    remaining_seconds: int | None = None
+    expected_at: float | None = None
+    last_checked: float = 0
+    notified: bool = False
+    blocked: bool = False
+    retry_at: float = 0
+    last_error: str = ""
+    revision: int = 0

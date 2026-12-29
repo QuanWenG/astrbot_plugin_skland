@@ -35,7 +35,6 @@ from .raw_roster import project_card
 from .recruitment import RecruitmentPoolCache, box_potentials, calculate_recruitment, normalize_tags
 from .schemas.arknights.recruitment import RecruitmentSnapshot, RecruitmentView
 from .sanity import sanity_state
-from .sanity import sanity_state
 
 T = TypeVar("T")
 ARKNIGHTS = "arknights"
@@ -327,16 +326,12 @@ class SklandService:
             )
         return card
 
-    async def sanity(self, character: Character, *, now: float):
-        """Fetch a fresh snapshot without the card display cache or rendering."""
+    async def arknights_reminder_card(self, character: Character) -> dict:
+        """Read the shared Arknights reminder data with the role's own account."""
+        if character.app_code != ARKNIGHTS:
+            raise ValueError("专精提醒仅支持明日方舟")
         account = await self.require_account(character.owner_id, character.account_id)
-        if character.app_code == ARKNIGHTS:
-            card = await self._with_refresh(account, lambda cred: SklandAPI.ark_card(cred, character.uid))
-        elif character.app_code == ENDFIELD:
-            card = await self._with_refresh(account, lambda cred: SklandAPI.endfield_card(cred, account.user_id or "", character))
-        else:
-            raise ValueError("不支持的游戏")
-        return sanity_state(character.app_code, card, now=now)
+        return await self._with_refresh(account, lambda cred: SklandAPI.ark_card_raw(cred, character.uid))
 
     async def sanity(self, character: Character, *, now: float):
         """Fetch a fresh snapshot without the card display cache or rendering."""

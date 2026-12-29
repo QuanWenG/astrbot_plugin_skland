@@ -7,6 +7,7 @@ try:
 except ModuleNotFoundError:
     pinyin = None  # Manual overlays can still load before installing the new dependency.
 
+from .garrison import HISTORY_LIMIT
 from .garrison_ranking import GarrisonRankMetric
 
 
@@ -47,6 +48,21 @@ def take_role(args):
     if value is not None and value < 1:
         raise ValueError("角色序号必须从 1 开始")
     return value, remaining
+
+
+def parse_garrison_dps(args: list[str]) -> int:
+    if not args:
+        return 1
+    usage = f"用法：卫戍协议 DPS [局序号 1–{HISTORY_LIMIT}] [-r 角色序号]"
+    if len(args) != 1:
+        raise ValueError(usage)
+    try:
+        index = int(args[0])
+    except ValueError as exc:
+        raise ValueError(usage) from exc
+    if not 1 <= index <= HISTORY_LIMIT:
+        raise ValueError(usage)
+    return index
 
 
 @dataclass(frozen=True)
@@ -184,5 +200,5 @@ def validate_shortcut(name: str, argv: list[str], reserved: set[str], existing: 
         raise ValueError("不能覆盖内置快捷指令")
     if not argv or argv[0] in {"shortcut", "--shortcut", "sk", "skland", name} or argv[0] in existing:
         raise ValueError("快捷指令必须直接指向森空岛子命令，不能递归展开")
-    if argv[0] not in {"bind", "qrcode", "unbind", "char", "card", "efcard", "box", "recruit", "clue", "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help", "sanity", "version", "版本"}:
+    if argv[0] not in {"bind", "qrcode", "unbind", "char", "card", "efcard", "box", "recruit", "clue", "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help", "sanity", "mastery", "version", "版本"}:
         raise ValueError("未知森空岛子命令")

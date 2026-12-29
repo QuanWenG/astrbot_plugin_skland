@@ -12,6 +12,10 @@ class GarrisonChessInfo(BaseModel):
     chessLevel: int = 0
     charLevel: int | None = None
     evolvePhase: int | None = None
+    skillLevel: int | None = None
+    equipLevel: int | None = None
+    bondIds: list[str] | None = None
+    garrisonIds: list[str] | None = None
 
 
 class GarrisonEquipment(BaseModel):
@@ -22,6 +26,8 @@ class GarrisonChess(BaseModel):
     charId: str = ""
     chessId: str = ""
     mergeLevel: int | None = None
+    skillId: str | None = None
+    moduleId: str | None = None
     equips: list[GarrisonEquipment] | None = None
     chessInfo: GarrisonChessInfo = Field(default_factory=GarrisonChessInfo)
 
@@ -52,6 +58,10 @@ class GarrisonBoss(BaseModel):
 
 class GarrisonRecord(BaseModel):
     id: str = ""
+    activityId: str | None = None
+    versionId: str | None = None
+    mode: str | int | None = None
+    modeId: str | None = None
     completeState: int
     passRound: int = 0
     gameEndTs: int = 0
