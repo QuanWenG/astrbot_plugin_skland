@@ -24,6 +24,7 @@ from .skland.cards import (
     render_ef_card,
     render_ef_gacha_history,
     render_gacha_history,
+    render_help,
     render_operator_roster,
     render_recruitment,
     render_rogue_card,
@@ -102,6 +103,7 @@ HELP = """森空岛助手（sk / skland）
 战争回响：/sk efwar [-s 赛季] [-w 轮换] [-r 角色]（负数赛季回溯）
 动态频道：/sk channel [-p 页码 | -a | -i 序号] [-f 我的赞] [-r 角色序号]，回复详情用 /img 或 /audio
 群推送：订阅动态频道｜取消订阅动态频道｜动态频道订阅状态｜授权动态频道｜取消动态频道授权
+图片帮助：/sk help menu｜/sk help <编号或功能名>｜/sk help box
 其他：/sk clue｜/sk background（支持引用查询图片）｜资源更新｜/sk help｜/sk version（部署检查）
 干员：方舟干员 [@用户] [筛选词...]｜/sk box [筛选词] [页码]
 公招：公招识别 [TAG...] [--all] [-r 序号]｜/sk recruit（附带或引用截图；默认高价值组合）
@@ -634,7 +636,11 @@ class SklandPlugin(Star):
                 argv = [command, *remainder]
             await react(event, "processing")
             if command in {"help", "帮助", "-h", "--help"}:
-                yield event.plain_result(HELP)
+                if len(argv) == 1:
+                    yield event.plain_result(HELP)
+                else:
+                    image = await render_help(" ".join(argv[1:]), PLUGIN_VERSION, event.is_admin())
+                    yield await self._image_result(event, image, "help")
             elif command in {"channel", "img", "audio"}:
                 message = await channel_command(self, event, argv[1:] if command == "channel" else argv)
                 if message:

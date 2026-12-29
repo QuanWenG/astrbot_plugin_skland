@@ -48,6 +48,7 @@ from .garrison_dps import DpsReport
 from .garrison_dps_engine import DPS_SAMPLE_SECONDS
 from .garrison_ranking import GarrisonRanking
 from .schemas.arknights.garrison import GarrisonHistory
+from .schemas.help import help_view, help_layout
 from .renderer import template_to_pic
 from .recruitment import recruitment_sections
 from .schemas.arknights.recruitment import RecruitmentView
@@ -62,6 +63,16 @@ from .schemas import (
     OperatorRoster,
     RogueData,
 )
+
+
+async def render_help(query: str, version: str, admin: bool) -> bytes:
+    view = help_view(query, version, admin)
+    template = "help_overview" if view.function is None else "help_detail"
+    return await template_to_pic(
+        template_path=str(TEMPLATES_DIR), template_name=template + ".html.jinja2",
+        templates={"props": view, "layout": help_layout}, pages={"viewport": {"width": 706, "height": 1}},
+        device_scale_factor=1.5, readiness="resources", type="png",
+    )
 
 
 async def render_recruitment(view: RecruitmentView) -> list[bytes]:
