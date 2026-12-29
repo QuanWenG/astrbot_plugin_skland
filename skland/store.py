@@ -3,6 +3,7 @@ import json
 import hashlib
 import logging
 import time
+from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime
@@ -142,17 +143,27 @@ def _merge_garrison_record(previous: dict | None, incoming: dict) -> dict:
     if not previous or "chessSquad" not in incoming:
         return merged
     old_squad = previous.get("chessSquad", [])
+    chess_counts = Counter(unit.get("chessId") for unit in incoming["chessSquad"])
+    char_counts = Counter(unit.get("charId") or unit.get("chessInfo", {}).get("charId")
+                          for unit in incoming["chessSquad"])
     squad = []
     for unit in incoming["chessSquad"]:
         chess_id = unit.get("chessId")
         char_id = unit.get("charId") or unit.get("chessInfo", {}).get("charId")
+        if (chess_id and chess_counts[chess_id] > 1) or (not chess_id and char_counts[char_id] > 1):
+            squad.append(unit)
+            continue
         candidates = [old for old in old_squad if chess_id and old.get("chessId") == chess_id]
-        if not candidates and char_id:
+        if not candidates and char_id and char_counts[char_id] == 1:
             candidates = [old for old in old_squad
                           if (old.get("charId") or old.get("chessInfo", {}).get("charId")) == char_id
                           and (not chess_id or not old.get("chessId"))]
         if len(candidates) == 1:
             old = candidates[0]
+            old_char_id = old.get("charId") or old.get("chessInfo", {}).get("charId")
+            if char_id and old_char_id and char_id != old_char_id:
+                squad.append(unit)
+                continue
             current = old | unit
             if "chessInfo" in unit:
                 current["chessInfo"] = old.get("chessInfo", {}) | unit["chessInfo"]

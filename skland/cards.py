@@ -1,4 +1,5 @@
 from datetime import datetime
+from math import ceil, floor, log10
 
 from pydantic import AnyUrl as Url
 
@@ -42,6 +43,8 @@ from .garrison import (
     BOND_COLUMNS, GRID_COLUMNS, IMAGE_WIDTH, MAX_IMAGE_HEIGHT, build_garrison_pages, format_garrison_win_rate,
 )
 from .garrison_assets import read_band_resources, resolve_band_resources, resolve_bond_resources, resolve_equipment_resources
+from .garrison_dps import DpsReport
+from .garrison_dps_engine import DPS_SAMPLE_SECONDS
 from .garrison_ranking import GarrisonRanking
 from .schemas.arknights.garrison import GarrisonHistory
 from .renderer import template_to_pic
@@ -208,6 +211,94 @@ async def render_garrison_history(
             readiness="resources",
         ))
     return images
+
+
+def _garrison_dps_chart(report: DpsReport) -> dict | None:
+    colors = ("#ffcf74", "#48e4bf", "#75b7ff", "#c1a1ff", "#ff8e92", "#d4e881",
+              "#53d4ee", "#f4a4d6", "#f19a62", "#96e399", "#b5c7db", "#8c94ff")
+    dash_patterns = ("none", "8 4", "2 4", "8 4 2 4")
+    ranked = [(rank, row) for rank, row in enumerate(report.rows, 1) if row.dps_series]
+    if not ranked:
+        return None
+
+    elapsed = report.elapsed
+    peak = max(max(row.dps_series) for _, row in ranked)
+    min_step = max(0.1, peak / 4)
+    magnitude = 10 ** floor(log10(min_step))
+    step = next(value * magnitude for value in (1, 2, 2.5, 5, 10) if value * magnitude >= min_step)
+    intervals = max(2, ceil(peak / step))
+    ceiling = intervals * step
+    y_labels = [f"{i * step:,.2f}".rstrip("0").rstrip(".") for i in range(intervals + 1)]
+    # Allow for thousands separators on large bursts and fractional times at the right edge.
+    left = max(62, 12 + 9 * max(map(len, y_labels)))
+    right, top, bottom = 804, 13, 224
+
+    def x_position(seconds: float) -> float:
+        return left + seconds / elapsed * (right - left)
+
+    def y_position(dps: float) -> float:
+        return bottom - dps / ceiling * (bottom - top)
+
+    time_step = next(value for value in (0.25, 0.5, 1, 2, 5, 10, 15, 20, 30, 60) if value >= elapsed / 6)
+    tick_times = [i * time_step for i in range(ceil(elapsed / time_step)) if i * time_step < elapsed * 0.92]
+    tick_times.append(elapsed)
+    lines = []
+    coincident_lines = {}
+    for index, (rank, row) in enumerate(ranked):
+        pattern, color = divmod(index, len(colors))
+        dash = dash_patterns[pattern % len(dash_patterns)]
+        samples = row.dps_series
+        sample_times = [(start + min(start + DPS_SAMPLE_SECONDS, elapsed)) / 2
+                        for start in range(0, len(samples) * DPS_SAMPLE_SECONDS, DPS_SAMPLE_SECONDS)]
+        times = [0, *sample_times, elapsed]
+        values = [samples[0], *samples, samples[-1]]
+        points = " ".join(f"{x_position(t):.2f},{y_position(dps):.2f}" for t, dps in zip(times, values, strict=True))
+        line = {"rank": rank, "slot": row.slot, "name": row.name, "color": colors[color], "points": points,
+                "dash": dash, "legend_dash": dash, "offset": 0}
+        lines.append(line)
+        coincident_lines.setdefault(points, []).append(line)
+    for group in coincident_lines.values():
+        if len(group) > 1:
+            # Draw coincident curves in alternating colors at their original coordinates.
+            for index, line in enumerate(group):
+                line.update(dash=f"7 {7 * (len(group) - 1)}", offset=-7 * index)
+    return {
+        "left": left, "right": right, "top": top, "bottom": bottom,
+        "sample_seconds": DPS_SAMPLE_SECONDS,
+        "x_ticks": [(x_position(seconds), f"{seconds:.2f}".rstrip("0").rstrip(".") + " s") for seconds in tick_times],
+        "y_ticks": [(y_position(i * step), label) for i, label in enumerate(y_labels)],
+        "lines": lines,
+        "colors": {line["slot"]: line["color"] for line in lines},
+        "missing": [row.name for row in report.rows if not row.dps_series],
+    }
+
+
+async def render_garrison_dps(report: DpsReport, nickname: str, index: int) -> bytes:
+    width = 940
+    peak = max((row.dps or 0 for row in report.rows), default=0)
+    boss_avatar = ""
+    portrait_id = report.target.portrait_id
+    if portrait_id:
+        for key in (portrait_id, portrait_id.removesuffix("_2")):
+            portrait = RES_DIR / "garrison_dps" / "boss" / f"{key}.png"
+            if portrait.is_file():
+                boss_avatar = portrait.as_uri()
+                break
+    equipment = await resolve_equipment_resources({item.id for row in report.rows for item in row.equipment})
+    bonds = await resolve_bond_resources({key for key, _, _ in report.bonds})
+    return await template_to_pic(
+        template_path=str(TEMPLATES_DIR), template_name="garrison_dps.html.jinja2",
+        templates={"report": report, "game_name": nickname, "index": index, "peak": peak,
+                   "chart": _garrison_dps_chart(report),
+                   "image_width": width, "equipment": equipment, "bond_resources": bonds, "boss_avatar": boss_avatar,
+                   "placeholder": (RES_DIR / "images/garrison/operator_empty.svg").as_uri()},
+        filters={"garrison_avatar_url": garrison_avatar_url, "garrison_decoration": garrison_decoration,
+                 "garrison_equipment_icon": lambda item: garrison_equipment_icon(item, equipment.get(item, {}).get("iconUrl", "")),
+                 "garrison_bond_icon": lambda key: garrison_bond_icon(key, bonds.get(key, {}).get("iconUrl", ""))},
+        pages={"viewport": {"width": width, "height": 1}}, device_scale_factor=1.5,
+        screenshot_timeout=config.render_timeout,
+        readiness="resources",
+    )
 
 
 async def render_garrison_ranking(board: GarrisonRanking) -> bytes:

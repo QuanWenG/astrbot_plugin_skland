@@ -167,6 +167,10 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
     }
 
 
+def recent_garrison_records(history: GarrisonHistory) -> list[GarrisonRecord]:
+    return sorted(history.records, key=lambda record: record.gameEndTs, reverse=True)[:HISTORY_LIMIT]
+
+
 def build_garrison_pages(
     history: GarrisonHistory, nickname: str, *, now: int | None = None,
     max_height: int = MAX_IMAGE_HEIGHT,
@@ -175,7 +179,7 @@ def build_garrison_pages(
     now = int(datetime.now(timezone.utc).timestamp()) if now is None else now
     overview = build_garrison_overview(history)
     records = []
-    recent = sorted(history.records, key=lambda item: item.gameEndTs, reverse=True)[:HISTORY_LIMIT]
+    recent = recent_garrison_records(history)
     for index, record in enumerate(recent, 1):
         state = record.completeState
         difficulty = record.modeDifficulty.upper()

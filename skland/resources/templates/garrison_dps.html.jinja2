@@ -1,0 +1,310 @@
+<!doctype html>
+{% from 'garrison_badges.html.jinja2' import bond_emblem, chess_level, badge_styles with context %}
+{% set backdrop = 'page_background' | garrison_decoration %}
+{% set tactical_map = 'header_decoration' | garrison_decoration %}
+{% set texture = 'card_background' | garrison_decoration %}
+{% set title_icon = 'season_logo' | garrison_decoration %}
+{% set leaders = (report.rows | selectattr('dps') | list)[:3] %}
+{% set roman = {1: 'Ⅰ', 2: 'Ⅱ', 3: 'Ⅲ', 4: 'Ⅳ', 5: 'Ⅴ', 6: 'Ⅵ'} %}
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>卫戍协议 · 干员模拟 DPS</title>
+  <style>
+    {{ badge_styles() }}
+    @font-face { font-family: Bender; src: url('../fonts/Bender-Bold.otf'); font-weight: 700; }
+    @font-face { font-family: Akrobat; src: url('../fonts/Akrobat-Bold.otf'); font-weight: 700; }
+    * { box-sizing: border-box; }
+    :root { --mint: #48e4bf; --gold: #ffcf74; --paper: #f3f7f6; --muted: #a1b3b5; --gutter: 28px; }
+    body { margin: 0; color: var(--paper); background: #0d1417;
+      font: 16px/1.4 "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    main { width: {{ image_width }}px; padding: 0 var(--gutter) 24px; overflow: hidden;
+      background: radial-gradient(ellipse at 6% 0, #15373680, transparent 58%), #0e1519; }
+
+    /* A slanted triptych uses the same operator artwork as the list. */
+    .masthead { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center;
+      margin: 0 calc(-1 * var(--gutter)); padding: 15px 0 22px 36px; min-height: 184px;
+      background: linear-gradient(90deg, #0b141be8, #102f3260 58%, #112122){% if backdrop %},
+        url('{{ backdrop }}') center / cover{% endif %}; }
+    .masthead::before { content: ""; position: absolute; z-index: -1; inset: 0;
+      background: {% if tactical_map %}url('{{ tactical_map }}') 51% 49% / 710px auto no-repeat,{% endif %}
+        repeating-linear-gradient(0deg, #b6fff606 0 1px, transparent 1px 4px);
+      opacity: .72; mask-image: linear-gradient(90deg, #0004, black 56%); }
+    .masthead::after { content: ""; height: 3px; position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(90deg, var(--mint) 0 25%, #58ddc179 25% 44%, #6e85855e 44%); }
+    .heading { position: relative; z-index: 1; width: 376px; min-width: 0; }
+    .logo { display: block; width: 208px; margin: -9px 0 9px; }
+    .season { color: #dfd09e; font-weight: bold; letter-spacing: .12em; }
+    h1 { display: flex; align-items: center; gap: 18px; width: fit-content; margin: 0;
+      font-size: 46px; font-weight: 900; line-height: 1.27; letter-spacing: .045em; text-shadow: 0 2px 12px #001316; }
+    h1::after { content: ""; width: 29px; height: 31px; transform: skewX(-16deg);
+      background: linear-gradient(90deg, var(--mint) 0 6px, transparent 6px 10px, #48e4bfa0 10px 16px,
+        transparent 16px 20px, #48e4bf45 20px 26px, transparent 26px); }
+    .identity { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 13px; margin-top: 12px;
+      color: #cbdbda; font-size: 16px; font-weight: 500; line-height: 1.4; }
+    .player { color: var(--paper); font-weight: 700; overflow-wrap: anywhere; }
+    .identity .mode { padding-left: 13px; border-left: 1px solid #74908f; }
+    .difficulty { color: #91e5d6; }
+    .podium { position: absolute; top: 0; right: -24px; bottom: 0; display: flex; gap: 5px;
+      transform: skewX(-14deg); background: #091418; border-left: 5px solid #0c171b; }
+    .leader { --medal: #c5dae2; position: relative; overflow: hidden; width: 149px;
+      border-left: 2px solid var(--medal); background: linear-gradient(145deg, #526776, #17292e 90%); }
+    .leader[data-rank="1"] { --medal: var(--gold); width: 179px; background: linear-gradient(145deg, #ad8641, #443824); }
+    .leader[data-rank="3"] { --medal: #e7ae89; background: linear-gradient(145deg, #856054, #283333); }
+    .leader:last-child { padding-right: 16px; box-sizing: content-box; }
+    .leader img { display: block; position: absolute; left: -18%; top: 0; width: 136%; height: 100%;
+      object-fit: cover; object-position: center 42%; transform: skewX(14deg); }
+    .leader:last-child img { margin-left: -9px; }
+    .leader::after { content: ""; position: absolute; inset: 0;
+      background: linear-gradient(0deg, #071013e3, #0710131a 36%, transparent 64%); }
+    .leader-rank { position: absolute; z-index: 1; bottom: 12px; left: 14px; display: flex; align-items: center;
+      gap: 7px; color: var(--medal); font: 700 24px/1 Akrobat, sans-serif; text-shadow: 0 1px 4px #000; }
+    .leader-rank::before { content: ""; width: 4px; height: 16px; background: currentColor; }
+
+    .battle { display: grid; grid-template-columns: minmax(0, 1fr) auto 151px; align-items: center;
+      margin: 0 calc(-1 * var(--gutter)); padding: 16px 34px; min-height: 100px;
+      background: linear-gradient(103deg, #1a3234ee, #14262be6 55%, #1b2b30e8){% if texture %},
+        url('{{ texture }}') center / cover{% endif %}; border-bottom: 1px solid #55717775; }
+    .target { display: contents; }
+    .target-info { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .boss-frame { position: relative; flex: 0 0 60px; padding: 3px; background: #101c20; }
+    .boss-frame::after { content: ""; position: absolute; inset: -1px; border: 2px solid #c6dddc;
+      --corner: linear-gradient(#000 0 0);
+      mask: var(--corner) top left, var(--corner) top right, var(--corner) bottom left, var(--corner) bottom right;
+      mask-size: 11px 11px; mask-repeat: no-repeat; }
+    .boss-avatar { display: block; width: 54px; height: 54px; object-fit: cover; }
+    .target-name { overflow-wrap: anywhere; font-size: 22px; font-weight: 700; line-height: 1.32; }
+    .hidden-core { display: flex; align-items: center; gap: 8px; margin-top: 4px;
+      color: var(--gold); font-size: 14px; font-weight: 700; letter-spacing: .12em; }
+    .hidden-core::before { content: ""; width: 8px; height: 8px; margin-left: 2px; transform: rotate(45deg);
+      background: currentColor; box-shadow: inset 0 0 0 2px #19282b; outline: 1px solid currentColor; }
+    .elapsed { grid-column: 3; grid-row: 1; display: flex; justify-content: flex-end; align-items: center;
+      gap: 7px; color: #eaf6f2; font: 700 25px/1 Bender, sans-serif; white-space: nowrap; }
+    .sample-label { font: 600 16px/1 "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: #b8d9d5; }
+    .clock { color: #7eb8b3; flex: 0 0 21px; width: 21px; height: 21px; }
+    .bonds { grid-column: 2; grid-row: 1; display: grid; justify-items: center;
+      grid-template-columns: repeat(var(--columns), 46px); gap: 8px 10px; padding: 0 22px 0 12px;
+      border-right: 1px solid #7eaaa847; }
+    .bond { gap: 2px; }
+    .bond-layer { font: 700 17px/19px Bender, sans-serif; }
+
+    .columns, .entry { display: grid; grid-template-columns: 54px 60px minmax(0, 1fr) 157px 195px 151px;
+      gap: 15px; align-items: center; padding-right: 18px; }
+    .columns { height: 44px; color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: .08em; }
+    .columns span:first-child { text-align: center; }
+    .operator-label { grid-column: span 2; }
+    .columns span:last-child { text-align: right; color: #d4e7e2; }
+    .list { display: grid; gap: 4px; }
+    .entry { --medal: #b3c3c7; position: relative; min-height: 79px; padding-block: 9px;
+      background: linear-gradient(100deg, #213035, #192529 77%, #1c2a30); }
+    .entry:nth-child(even) { background: linear-gradient(100deg, #1d292f, #162024 76%, #18252b); }
+    .entry::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 62px;
+      background: #ffffff07; clip-path: polygon(0 0, 100% 0, 69% 100%, 0 100%); }
+    .entry[data-rank="1"] { --medal: var(--gold);
+      background: linear-gradient(100deg, #79552690 0%, #4b4232d9 15%, #32332ecc 56%, #2c302cf5){% if texture %},
+        url('{{ texture }}') center / cover{% endif %};
+      box-shadow: inset 0 1px #ffd78985, inset 0 -1px #d8ae584d; }
+    .entry[data-rank="2"] { --medal: #d2e2eb; }
+    .entry[data-rank="3"] { --medal: #eab491; }
+    .entry:is([data-rank="1"],[data-rank="2"],[data-rank="3"])::before {
+      background: linear-gradient(140deg, #ffffff32, transparent 70%), var(--medal); }
+    .rank { position: relative; justify-self: center; padding-right: 6px; font: 700 28px/1 Akrobat, sans-serif;
+      color: var(--medal); transform: skewX(-9deg); }
+    .entry:is([data-rank="1"],[data-rank="2"],[data-rank="3"]) .rank { color: #172227; }
+    .operator-portrait { width: 60px; height: 60px; }
+    .avatar { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .name { color: #f5f8f9; font-size: 21px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .skill, .gear-text { margin-top: 4px; color: #acbdc0; font-size: 14px; overflow-wrap: anywhere; }
+    .gear-icons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .gear { width: 32px; height: 32px; object-fit: contain; border: 1px solid #778c91; background: #24383e; }
+    .gear.advanced { border-color: #dfba6a; background: #59472a; }
+    .amount { color: #e1ebec; font: 700 20px/1.15 Bender, sans-serif; }
+    .track { height: 6px; margin-top: 8px; background: #8ca2a52b; }
+    .meter { height: 100%; width: var(--amount); background: var(--series-color);
+      box-shadow: inset -2px 0 #fff7; }
+    .dps { font: 700 31px/1 Bender, sans-serif; color: #f3f8f8; text-align: right; white-space: nowrap; }
+    .entry[data-rank="1"] .dps { color: var(--gold); }
+    .dps.wide { font-size: 24px; }
+    .dps .fraction { font-size: .75em; }
+    .dps small { color: var(--muted); font: 500 13px/1.4 "Microsoft YaHei", sans-serif; }
+
+    .output-chart { position: relative; margin: 18px 0 0; padding: 0 16px 18px;
+      background: linear-gradient(160deg, #1c3036, #132026 60%); border-top: 1px solid #53747a; }
+    .output-chart::before { content: ""; width: 88px; height: 3px; position: absolute; top: -1px; left: 0;
+      background: var(--mint); }
+    .output-chart figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 17px 5px 10px; }
+    .output-chart figcaption b { display: flex; align-items: center; gap: 10px; font-size: 21px; letter-spacing: .05em; }
+    .signal { width: 26px; height: 22px; color: var(--mint); }
+    .chart-unit { color: #b7c7c9; font-size: 14px; }
+    .chart-plot { display: block; width: 100%; }
+    .gridline { stroke: #43565b; stroke-opacity: .7; }
+    .gridline.vertical { stroke-dasharray: 3 5; }
+    .axis { stroke: #739093; }
+    .chart-plot text { fill: #b8cacc; font: 700 14px Bender, sans-serif; }
+    .chart-line { fill: none; stroke-width: 2.25px; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-plot .chart-line[data-rank="1"] { stroke-width: 2.8px; }
+    .chart-legend { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px 14px;
+      padding: 12px 6px 0; margin: 6px 0 0; border-top: 1px solid #65878a4d;
+      list-style: none; color: #e4edee; font-size: 15px; }
+    .chart-legend li { display: flex; align-items: center; gap: 7px; }
+    .chart-swatch { flex: 0 0 22px; width: 22px; height: 8px; }
+    .chart-rank { color: var(--series-color); font: 700 17px Akrobat, sans-serif; }
+    .chart-name { min-width: 0; overflow-wrap: anywhere; }
+    .chart-unavailable { padding-left: 28px; color: #acc3b5; }
+    .chart-unavailable small { flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="masthead">
+      <div class="heading">
+        {% if title_icon %}<img class="logo" src="{{ title_icon }}" alt="卫戍协议">
+        {% else %}<div class="season">卫戍协议</div>{% endif %}
+        <h1>干员输出排行</h1>
+        <div class="identity">
+          <span class="player">{% if game_name %}{{ game_name }} · {% endif %}#{{ index }}</span>
+          <span class="mode">{{ report.mode }}</span><span class="difficulty">{{ report.difficulty }}</span>
+        </div>
+      </div>
+      {% if leaders %}
+      <div class="podium" aria-label="输出前三名">
+        {% for leader in leaders %}
+          {% set portrait = leader.char_id | garrison_avatar_url %}
+          {% if portrait and portrait != placeholder %}
+          <div class="leader" data-rank="{{ loop.index }}">
+            <img src="{{ portrait }}" alt="{{ leader.name }}" onerror="this.parentElement.hidden=true">
+            <span class="leader-rank">{{ '%02d' | format(loop.index) }}</span>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="battle">
+      <div class="target">
+        <div class="target-info">
+          {% if boss_avatar %}<div class="boss-frame"><img class="boss-avatar" src="{{ boss_avatar }}" alt=""></div>{% endif %}
+          <div>
+            <div class="target-name">{{ report.target.name }}</div>
+            {% if report.target.hidden %}<div class="hidden-core">隐秘核心</div>{% endif %}
+          </div>
+        </div>
+        <div class="elapsed">
+          <svg class="clock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="14" r="8.5"/><path d="M9 2h6M12 2v3m7 2 2-2m-9 4v5l3 2"/>
+          </svg>
+          {% if report.killed %}≈{{ '%.2f' | format(report.elapsed) }} s
+          {% else %}<span class="sample-label">采样</span>{{ '%g' | format(report.elapsed) }} s{% endif %}
+        </div>
+      </div>
+      {% if report.bonds %}
+        {% set rows = (report.bonds | length / 8) | round(0, 'ceil') | int %}
+        {% set columns = (report.bonds | length / rows) | round(0, 'ceil') | int %}
+        <div class="bonds" aria-label="激活盟约" style="--columns: {{ columns }}">
+          {% for id, name, layer in report.bonds %}
+            <div class="bond" data-bond-id="{{ id }}" title="{{ name }} · {{ layer }}">
+              {{ bond_emblem(id, name) }}
+              <span class="bond-layer">{{ layer }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </header>
+  <div class="columns">
+    <span>排名</span><span class="operator-label">干员</span><span>装备</span><span>总伤害</span><span>模拟 DPS</span>
+  </div>
+  <div class="list">
+    {% for row in report.rows %}
+      <article class="entry{% if row.dps is none %} unranked{% endif %}" data-slot="{{ row.slot }}"
+               {% if row.dps is not none %}data-rank="{{ loop.index }}"{% endif %}>
+        <div class="rank">{{ '%02d' | format(loop.index) if row.dps is not none else '—' }}</div>
+        <div class="operator-portrait chess-portrait{% if row.promoted %} promoted{% endif %}"
+             title="{{ row.name }}{% if row.promoted %} · 精锐化{% endif %}">
+          <img class="avatar" src="{{ (row.char_id | garrison_avatar_url) or placeholder }}" alt=""
+               data-fallback="{{ placeholder }}" onerror="this.onerror=null;this.src=this.dataset.fallback">
+          {{ chess_level(row.tier, roman.get(row.tier, '—')) }}
+        </div>
+        <div>
+          <div class="name">{{ row.name }}</div>
+          {% if row.skill %}<div class="skill">{{ row.skill }}</div>{% endif %}
+        </div>
+        <div class="gear-icons">
+          {% if '战绩缺少装备栏' in row.estimates %}<span class="gear-text">装备未知</span>{% endif %}
+          {% for item in row.equipment %}
+            {% set icon = item.id | garrison_equipment_icon %}
+            {% if icon %}<img class="gear{% if item.id.endswith('_b') %} advanced{% endif %}" src="{{ icon }}" title="{{ item.name }}" alt="{{ item.name }}">
+            {% else %}<span class="gear-text">{{ item.name }}</span>{% endif %}
+          {% endfor %}
+        </div>
+        <div>
+          {% if row.dps is not none %}
+            <div class="amount">{{ '{:,.0f}'.format(row.damage) }}</div>
+            <div class="track">
+              <div class="meter" style="--series-color: {{ chart.colors.get(row.slot, 'var(--mint)') if chart else 'var(--mint)' }};
+                                        --amount: {{ '%.3f' | format(row.dps * 100 / peak if peak else 0) }}%"></div>
+            </div>
+          {% endif %}
+        </div>
+        <div class="dps{% if (row.dps or 0) >= 1000000 %} wide{% endif %}">
+          {% if row.dps is not none %}
+            {% set integer, fraction = '{:,.1f}'.format(row.dps).split('.') %}
+            {{ integer }}<span class="fraction">.{{ fraction }}</span>
+          {% else %}<small>数据不足</small>{% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+  {% if chart %}
+    <figure class="output-chart">
+      <figcaption>
+        <b>
+          <svg class="signal" viewBox="0 0 26 22" aria-hidden="true">
+            <path d="M0 12h6l4-9 5 16 4-10 3 3h4" stroke="currentColor" stroke-width="2.3" fill="none"/>
+          </svg>
+          输出曲线
+        </b>
+        <span class="chart-unit">{{ chart.sample_seconds }} 秒平均 DPS</span>
+      </figcaption>
+      <svg class="chart-plot" viewBox="0 0 840 254" role="img" aria-label="干员输出随时间变化">
+        <defs>
+          <linearGradient id="leading-area" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="{{ chart.lines[0].color }}" stop-opacity=".19"/>
+            <stop offset="1" stop-color="{{ chart.lines[0].color }}" stop-opacity=".01"/>
+          </linearGradient>
+        </defs>
+        {% for y, label in chart.y_ticks %}
+          <line class="gridline" x1="{{ chart.left }}" y1="{{ y }}" x2="{{ chart.right }}" y2="{{ y }}"/>
+          <text x="{{ chart.left - 9 }}" y="{{ y + 4 }}" text-anchor="end">{{ label }}</text>
+        {% endfor %}
+        {% for x, label in chart.x_ticks %}
+          <line class="gridline vertical" x1="{{ x }}" y1="{{ chart.top }}" x2="{{ x }}" y2="{{ chart.bottom }}"/>
+          <text class="chart-time" x="{{ x }}" y="{{ chart.bottom + 22 }}" text-anchor="middle">{{ label }}</text>
+        {% endfor %}
+        <polygon fill="url(#leading-area)" points="{{ chart.left }},{{ chart.bottom }} {{ chart.lines[0].points }} {{ chart.right }},{{ chart.bottom }}"/>
+        <path class="axis" fill="none" d="M{{ chart.left }} {{ chart.top }} V{{ chart.bottom }} H{{ chart.right }}"/>
+        {% for line in chart.lines | reverse %}
+          <polyline class="chart-line" stroke="{{ line.color }}" stroke-dasharray="{{ line.dash }}"
+                    stroke-dashoffset="{{ line.offset }}" data-rank="{{ line.rank }}" points="{{ line.points }}"/>
+        {% endfor %}
+      </svg>
+      <ul class="chart-legend">
+        {% for line in chart.lines %}
+          <li data-rank="{{ line.rank }}" style="--series-color: {{ line.color }}">
+            <svg class="chart-swatch" viewBox="0 0 22 8" aria-hidden="true">
+              <path class="chart-line" stroke="{{ line.color }}" stroke-dasharray="{{ line.legend_dash }}" d="M2 4 H20"/>
+            </svg>
+            <span class="chart-rank">{{ '%02d' | format(line.rank) }}</span><span class="chart-name">{{ line.name }}</span>
+          </li>
+        {% endfor %}
+        {% for name in chart.missing %}
+          <li class="chart-unavailable"><span class="chart-name">{{ name }}</span><small>数据不足</small></li>
+        {% endfor %}
+      </ul>
+    </figure>
+  {% endif %}
+</main>
+</body>
+</html>

@@ -26,6 +26,7 @@ from .skland.cards import (
     render_recruitment,
     render_rogue_card,
     render_rogue_info,
+    render_garrison_dps,
     render_garrison_history,
     render_garrison_ranking,
 )
@@ -34,7 +35,9 @@ from .skland.config import RES_DIR, configure_paths
 from .skland.config import config as runtime_config
 from .skland.exception import SklandError
 from .skland.gacha import group_arknights_records, group_endfield_records
+from .skland.garrison import recent_garrison_records
 from .skland.garrison_assets import resolve_garrison_strategy
+from .skland.garrison_dps import build_garrison_dps
 from .skland.garrison_members import (
     QqRosterDiagnostics,
     garrison_group_sender_id,
@@ -59,7 +62,7 @@ from .skland.background import resolve_background, background_bytes
 from .skland.commands import (
     GARRISON_EXACT_COMMANDS, GARRISON_STRATEGY_COMMAND, GARRISON_STRATEGY_TOTAL_COMMAND,
     GARRISON_WIN_STREAK_COMMAND, GARRISON_WIN_STREAK_TOTAL_COMMAND, match_garrison_command,
-    parse_garrison_rank, take_option, take_role, validate_shortcut,
+    parse_garrison_dps, parse_garrison_rank, take_option, take_role, validate_shortcut,
 )
 from .skland.recruitment_image import resolve_recruitment_image
 from .skland.recruitment_ocr import recruitment_ocr
@@ -69,7 +72,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.8.5"
+PLUGIN_VERSION = "2.8.8"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -81,6 +84,7 @@ HELP = """森空岛助手（sk / skland）
 签到：明日方舟签到｜签到详情｜终末地签到｜终末地签到详情
 肉鸽：树海/界园/萨卡兹/萨米/水月/傀影肉鸽｜战绩详情 <序号> [-f]
 卫戍协议：卫戍协议 [-r 角色序号]｜/sk garrison [-r 角色序号]（赛季统计、最近 20 条，每行 4 个）
+单局 DPS：卫戍协议 DPS [局序号] [-r 角色序号]｜/sk garrison dps [局序号] [-r 角色序号]
 群榜：卫戍协议排行 [1–30 或 我] [指标]｜/sk garrison rank [人数或 --me] [--by 指标]
 总榜：卫戍协议总榜 [指标]｜/sk garrison rank --global [--by 指标]（前 10 名及自己）
 排行指标：奖杯（默认）、胜率（100 杯起）、连胜、游戏时长、BOSS击杀、隐秘BOSS击杀
@@ -640,17 +644,31 @@ class SklandPlugin(Star):
                 if notice:
                     yield event.plain_result(notice)
             elif command == "garrison":
-                if len(argv) != 1:
+                dps_index = None
+                if len(argv) > 1 and argv[1].casefold() == "dps":
+                    dps_index = parse_garrison_dps(argv[2:])
+                elif len(argv) != 1:
                     raise ValueError("用法：卫戍协议 [-r 角色序号] 或 /sk garrison [-r 角色序号]")
                 group_id = str(event.get_group_id() or "").strip()
                 group = None
                 if group_id and garrison_group_sender_id(event):
                     group = GarrisonGroupMember(str(event.get_platform_id()), group_id, garrison_sender_name(event))
                 char, history = await self.service.garrison_history(owner_id, role_index, group=group)
-                render_options = ({"max_height": runtime_config.qq_image_max_side}
-                                  if event.get_platform_name() == "qq_official" else {})
-                await send_images(event, await render_garrison_history(history, char.nickname, **render_options),
-                                  prepare=image_output.prepare, title=f"{char.nickname} · 卫戍协议")
+                if dps_index is not None:
+                    recent = recent_garrison_records(history)
+                    if not recent:
+                        raise ValueError("暂无卫戍协议战绩")
+                    if dps_index > len(recent):
+                        raise ValueError(f"最近只有 {len(recent)} 局可选，请查看卫戍协议战绩图上的局序号")
+                    report = await asyncio.to_thread(build_garrison_dps, recent[dps_index - 1])
+                    image = await render_garrison_dps(report, char.nickname, dps_index)
+                    await send_images(event, [image], prepare=image_output.prepare,
+                                      title=f"{char.nickname} · 卫戍协议 DPS")
+                else:
+                    render_options = ({"max_height": runtime_config.qq_image_max_side}
+                                      if event.get_platform_name() == "qq_official" else {})
+                    await send_images(event, await render_garrison_history(history, char.nickname, **render_options),
+                                      prepare=image_output.prepare, title=f"{char.nickname} · 卫戍协议")
             elif command == "recruit":
                 args = argv[1:]
                 include_all = "--all" in args

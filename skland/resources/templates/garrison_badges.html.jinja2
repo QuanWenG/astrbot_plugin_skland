@@ -1,0 +1,46 @@
+{% macro bond_emblem(bond_id, fallback_name='') %}
+  {% set bond_name = bond_resources.get(bond_id, {}).get('name', fallback_name or bond_id) %}
+  {% set bond_segments = bond_resources.get(bond_id, {}).get('activeCount', 1) %}
+  {% set bond_icon = bond_id | garrison_bond_icon %}
+  <div class="bond-emblem">
+    <svg class="bond-ring" viewBox="0 0 49 49" data-segments="{{ bond_segments }}" aria-hidden="true">
+      <circle cx="24.5" cy="24.5" r="19.25" fill="none" stroke="currentColor" stroke-width="2" pathLength="100"{% if bond_segments > 1 %} stroke-dasharray="{{ 100 / bond_segments - 2.5 }} 2.5" stroke-dashoffset="-1.25" transform="rotate(-90 24.5 24.5)"{% endif %}/>
+    </svg>
+    {% if bond_icon %}<img class="bond-icon" src="{{ bond_icon }}" alt="{{ bond_name }}" onerror="this.style.display='none';this.nextElementSibling.hidden=false">{% endif %}
+    <span class="bond-missing"{% if bond_icon %} hidden{% endif %}>{{ bond_name }}</span>
+  </div>
+{% endmacro %}
+
+{% macro chess_level(level, badge) %}
+  {% if 1 <= level <= 6 %}
+    <img class="level-icon" src="../images/garrison/level/img_chess_level_{{ level }}.png" alt="{{ badge }}">
+  {% else %}<span class="badge level-{{ level }}">{{ badge }}</span>{% endif %}
+{% endmacro %}
+
+{% macro badge_styles() %}
+  .chess-portrait { position: relative; border: 1px solid #909d98; background: #323b3b; box-shadow: 0 2px 5px #0008; }
+  .chess-portrait::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, transparent 50%, #09161575); }
+  .chess-portrait.promoted { border-color: #e9c36a; background: linear-gradient(145deg, #d8ad50, #8a6429 63%, #b48939); }
+  /* Clip the sprite's bottom fade so the gold tint reaches the frame. */
+  .chess-portrait.promoted::after { background: #ffcf62;
+    mask: url('../images/garrison/operator/char_avatar_gold_gradient.png') center calc(100% + 4px) / 100% auto no-repeat; }
+  .badge { position: absolute; z-index: 4; top: -4px; left: -7px; min-width: 23px; height: 23px;
+    border: 1px solid currentColor; border-radius: 4px 4px 0 0; padding: 0 1px; background: #111a1b;
+    font: 700 14px/21px Georgia, serif; text-align: center; text-shadow: 0 0 5px currentColor; }
+  /* The 37px artwork has a 7px transparent inset, like the text fallback's offset. */
+  .level-icon { position: absolute; z-index: 4; top: -11px; left: -14px; width: 37px; height: 37px; object-fit: contain; }
+  .bond { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .bond-emblem { position: relative; flex: 0 0 44px; width: 44px; height: 44px; }
+  .bond-emblem::before { content: ""; position: absolute; inset: 5.5px; border-radius: 50%;
+    background: radial-gradient(circle closest-side, #00ffc4cc 0%, #00ffc4cc 73.56%, #00ffc400 100%); }
+  .bond-ring { position: absolute; inset: 0; width: 44px; height: 44px; overflow: visible;
+    color: #00ffc4; filter: drop-shadow(0 0 2px #00ffc4); }
+  .bond-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: block; width: 32px; height: 32px; object-fit: contain; filter: invert(1); }
+  .bond-layer { display: block; width: 100%; color: #fff; font-size: 16px; font-weight: 700;
+    line-height: 18px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bond-missing { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 100%; max-height: 34px; overflow: hidden; overflow-wrap: anywhere;
+    color: #062a22; font-size: 10px; line-height: 16px; text-align: center; }
+{% endmacro %}

@@ -7,6 +7,7 @@ try:
 except ModuleNotFoundError:
     pinyin = None  # Manual overlays can still load before installing the new dependency.
 
+from .garrison import HISTORY_LIMIT
 from .garrison_ranking import GarrisonRankMetric
 
 
@@ -47,6 +48,21 @@ def take_role(args):
     if value is not None and value < 1:
         raise ValueError("角色序号必须从 1 开始")
     return value, remaining
+
+
+def parse_garrison_dps(args: list[str]) -> int:
+    if not args:
+        return 1
+    usage = f"用法：卫戍协议 DPS [局序号 1–{HISTORY_LIMIT}] [-r 角色序号]"
+    if len(args) != 1:
+        raise ValueError(usage)
+    try:
+        index = int(args[0])
+    except ValueError as exc:
+        raise ValueError(usage) from exc
+    if not 1 <= index <= HISTORY_LIMIT:
+        raise ValueError(usage)
+    return index
 
 
 @dataclass(frozen=True)
