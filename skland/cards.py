@@ -15,6 +15,8 @@ from .filters import (
     ark_uniequip_icon_url,
     charId_to_avatarUrl,
     garrison_avatar_url,
+    garrison_asset_url,
+    ark_skill_icon_url,
     garrison_portrait_url,
     garrison_equipment_icon,
     garrison_band_icon,
@@ -175,11 +177,12 @@ async def render_rogue_card(props: RogueData, bg: str | Url, *, server_name: str
 
 async def render_garrison_history(
     history: GarrisonHistory, nickname: str, *, max_height: int = MAX_IMAGE_HEIGHT,
+    favored: bool = False, show_all: bool = False,
 ) -> list[bytes]:
-    """Render the latest 20 matches as four-column cards."""
+    """Render the selected matches in the local four-column layout."""
     images = []
     placeholder = (RES_DIR / "images/garrison/operator_empty.svg").as_uri()
-    pages = build_garrison_pages(history, nickname, max_height=max_height)
+    pages = build_garrison_pages(history, nickname, max_height=max_height, favored=favored, show_all=show_all)
     overview = pages[0].overview
     band_ids = {record["band_id"] for page in pages for record in page.records}
     band_ids.update(item["id"] for item in overview["strategies"])
@@ -209,6 +212,19 @@ async def render_garrison_history(
             readiness="resources",
         ))
     return images
+
+
+async def render_garrison_detail(view) -> bytes:
+    width = 1080 if view.is_detail else 706
+    return await template_to_pic(
+        template_path=str(TEMPLATES_DIR), template_name="garrison_detail.html.jinja2",
+        templates={"view": view, "records": view.records, "show_summary": not view.is_detail,
+                   "page_width": width},
+        filters={"garrison_asset_url": garrison_asset_url, "ark_skill_icon_url": ark_skill_icon_url,
+                 "format_timestamp_str": format_timestamp_str},
+        pages={"viewport": {"width": width, "height": 1}},
+        device_scale_factor=1.5, type="png", readiness="resources",
+    )
 
 
 def _garrison_dps_chart(report: DpsReport) -> dict | None:

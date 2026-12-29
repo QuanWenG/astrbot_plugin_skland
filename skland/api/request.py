@@ -358,9 +358,13 @@ class SklandAPI:
                 career = data.get("career")
                 total_trophies = career.get("totalTrophyCnt") if isinstance(career, dict) else None
                 fetched_at = server_clock.response_time(payload, response.headers)
+                profile = {
+                    "career": career if isinstance(career, dict) else {},
+                    "player": data.get("gameUserInfo") if isinstance(data.get("gameUserInfo"), dict) else {},
+                }
                 history = data["history"]
                 if history is None:
-                    return GarrisonHistory(total_trophies=total_trophies, fetched_at=fetched_at)
+                    return GarrisonHistory(**profile, total_trophies=total_trophies, fetched_at=fetched_at)
                 if not isinstance(history, dict):
                     raise RequestException("卫戍协议战绩 history 格式无效")
                 records = []
@@ -379,13 +383,30 @@ class SklandAPI:
                             records.append(record)
                         if key:
                             seen.add(key)
-                return GarrisonHistory(records=records, total_trophies=total_trophies, fetched_at=fetched_at)
+                return GarrisonHistory(**profile, records=records, favourRecords=history.get("favourRecords") or [],
+                                       total_trophies=total_trophies, fetched_at=fetched_at)
             except httpx.HTTPStatusError as exc:
                 raise RequestException(f"获取卫戍协议战绩失败（HTTP {exc.response.status_code}）") from exc
             except httpx.HTTPError as exc:
                 raise RequestException(f"获取卫戍协议战绩失败：{type(exc).__name__}") from exc
             except (TypeError, ValueError) as exc:
                 raise RequestException("卫戍协议战绩数据格式无效") from exc
+
+    @classmethod
+    async def garrison_resources(cls, cred: CRED, activity_id: str):
+        from ..schemas.arknights.garrison_detail import GarrisonResources
+
+        url = f"{base_url.removesuffix('/v1')}/ms/game/arknights/garrison/resource?{urlencode({'activityId': activity_id})}"
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                response = await client.get(url, headers=await cls.get_sign_header(cred, url, method="get"))
+                response.raise_for_status()
+                payload = response.json()
+                if isinstance(payload, dict) and payload.get("code") == 0:
+                    return GarrisonResources.model_validate(payload.get("data"))
+        except (httpx.HTTPError, ValueError):
+            pass
+        raise RequestException("卫戍协议版本资源暂不可用")
 
     @classmethod
     async def get_gacha_categories(

@@ -161,7 +161,7 @@ _GARRISON_PRONUNCIATIONS = (
     ("卫戍协议总榜", _GARRISON_PINYIN + ("zong", "bang"), ("garrison", "rank", "--global")),
     ("卫戍协议", _GARRISON_PINYIN, ("garrison",)),
 )
-GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新"}
+GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新", "卫戍战绩", "卫"}
 
 
 @lru_cache(maxsize=256)

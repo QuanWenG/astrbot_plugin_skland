@@ -574,6 +574,66 @@ class SklandService:
             account = await self.require_account(owner_id, char.account_id)
             return char, await self._sync_garrison_role(char, account, group=group)
 
+    async def garrison_view(self, role: Character, history: GarrisonHistory, *,
+                            index: int | None, favored: bool = False):
+        """Single-match detail or career. Extra presentation data is best effort."""
+        from .garrison import ordered_garrison_records
+        from .schemas.arknights.garrison import GARRISON_SEASON
+        from .schemas.arknights.garrison_detail import (
+            GarrisonCareer, GarrisonData, GarrisonMatchStats, GarrisonPlayer, GarrisonResource,
+            GarrisonResources, GarrisonTeammate, GarrisonVersion, GarrisonView,
+        )
+
+        ordered = ordered_garrison_records(history, favored)
+        if index is not None and not 1 <= index <= len(ordered):
+            label = "收藏战绩" if favored else "已归档战绩"
+            raise ValueError(f"{label}编号超出范围，共 {len(ordered)} 局")
+        selected = ordered[index - 1] if index is not None else None
+        activity = (selected.activityId if selected else None) or GARRISON_SEASON
+        account = await self.require_account(role.owner_id, role.account_id)
+        try:
+            resources = await SklandAPI.garrison_resources(
+                CRED(account.cred, account.cred_token, account.user_id), activity)
+            resources.current_resource(activity)
+        except (RequestException, ValueError):
+            resources = GarrisonResources(resources=[GarrisonResource(versionInfo=GarrisonVersion(
+                activityId=activity, versionId=(selected.versionId if selected else None) or "unknown",
+                seasonName="卫戍协议"))])
+
+        async def teammate(peer, match):
+            stats = GarrisonMatchStats.from_record(match)
+            view = GarrisonTeammate.from_match(peer.nickname, resources.for_version(
+                match.versionId, match.activityId), match.bandId, None, stats.bond_layers)
+            # An optional portrait must never refresh another account's credentials.
+            try:
+                source = await self.require_account(peer.owner_id, peer.account_id)
+                view.avatar_url = await SklandAPI.ark_avatar(
+                    CRED(source.cred, source.cred_token, source.user_id), peer.uid)
+            except Exception as exc:
+                logger.debug("卫戍队友头像不可用：%s", type(exc).__name__)
+            return view
+
+        peers = await self.store.garrison_teammates(role, selected) if selected and selected.joint_scene_id else []
+        teammates = await asyncio.gather(*(teammate(peer, match) for peer, match in peers))
+        try:
+            career = GarrisonCareer.model_validate({k: v for k, v in history.career.items() if v is not None})
+        except ValueError:
+            career = GarrisonCareer.model_validate({k: v for k, v in history.career.items()
+                                                     if k.startswith("total") and type(v) is int})
+        try:
+            player = GarrisonPlayer.model_validate({k: v for k, v in history.player.items() if v is not None})
+        except ValueError:
+            player = GarrisonPlayer()
+        player.name = player.name or role.nickname
+        player.level = player.level or role.level or 0
+        data = GarrisonData(history=history.model_copy(update={"records": ordered_garrison_records(history)}),
+                            career=career, gameUserInfo=player)
+        return GarrisonView.from_data(
+            data, resources, uid=role.uid, server_name=role.display_server, channel_master_id=role.channel_master_id,
+            activity_id=activity, record_index=index, favored=favored, teammates=teammates,
+            archived_stats=[GarrisonMatchStats.from_record(record) for record in history.records],
+        )
+
     async def _sync_garrison_role(
         self, role: Character, account: Account, *, group: GarrisonGroupMember | None = None,
         refresh_scope: tuple[str, str] | None = None,

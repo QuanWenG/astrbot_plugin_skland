@@ -818,10 +818,40 @@ class SklandStore:
                 await db.execute("""INSERT INTO garrison_group_queries(platform_id,group_id,owner_id,nickname)
                     VALUES (?,?,?,?) ON CONFLICT(platform_id,group_id,owner_id) DO UPDATE SET nickname=excluded.nickname""",
                     (group.platform_id, group.group_id, owner_id, group.nickname))
+            by_id = {record.id: record for record in records if record.id}
             return GarrisonHistory(
+                career=history.career, player=history.player, fetched_at=history.fetched_at,
+                favourRecords=[by_id.get(record.id, record) for record in history.favourRecords],
                 records=records, total_trophies=total_trophies, pending_trophies=pending_trophies,
                 is_archived=True, new_count=added,
             )
+
+    async def garrison_teammates(self, role: Character, record: GarrisonRecord):
+        """Resolve only exact multiplayer matches belonging to currently bound roles."""
+        scene = record.joint_scene_id
+        if not scene or not record.activityId:
+            return []
+        async with self.connection() as db:
+            rows = await (await db.execute("""SELECT c.owner_id,c.uid,c.role_id,c.app_code,c.channel_master_id,
+                c.nickname,c.id,c.account_id,r.payload FROM garrison_records r
+                JOIN characters c ON c.id=r.character_id
+                WHERE r.season_id=? AND c.app_code='arknights' AND c.is_available=1
+                AND json_extract(r.payload,'$.sceneId')=? AND json_extract(r.payload,'$.modeType')='MULTI'
+                AND json_extract(r.payload,'$.activityId')=?
+                ORDER BY r.updated_at DESC, c.id""", (GARRISON_SEASON, scene, record.activityId))).fetchall()
+        seen = {(role.channel_master_id, role.uid)}
+        teammates = []
+        for row in rows:
+            identity = (row["channel_master_id"], row["uid"])
+            if identity in seen:
+                continue
+            seen.add(identity)
+            values = dict(row)
+            match = GarrisonRecord.model_validate_json(values.pop("payload"))
+            teammates.append((Character(**values), match))
+            if len(teammates) == 3:
+                break
+        return teammates
 
     @staticmethod
     async def _merge_garrison_trophies(

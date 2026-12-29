@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 GARRISON_SEASON = "act3autochess"
 
+
 class GarrisonChessInfo(BaseModel):
     id: str | None = None
     goldenChessId: str | None = None
@@ -58,7 +59,14 @@ class GarrisonBoss(BaseModel):
 
 class GarrisonRecord(BaseModel):
     id: str = ""
+    sceneId: str | None = None
     activityId: str | None = None
+    coinCost: int | None = None
+    killCnt: int | None = None
+    teamComplete: int | None = None
+    syncCnt: int | None = None
+    title: str | None = None
+    events: list[str] | None = None
     versionId: str | None = None
     mode: str | int | None = None
     modeId: str | None = None
@@ -75,8 +83,16 @@ class GarrisonRecord(BaseModel):
     chessSquad: list[GarrisonChess] = Field(default_factory=list)
     bondInfo: list[GarrisonBond] = Field(default_factory=list)
 
+    @property
+    def joint_scene_id(self) -> str | None:
+        return self.sceneId if self.modeType == "MULTI" and self.sceneId and self.sceneId.strip() else None
+
 
 class GarrisonHistory(BaseModel):
+    # A fresh favorite list has its own server order. Legacy archives have no such metadata.
+    favourRecords: list[GarrisonRecord] = Field(default_factory=list)
+    career: dict = Field(default_factory=dict)
+    player: dict = Field(default_factory=dict)
     records: list[GarrisonRecord] = Field(default_factory=list)
     total_trophies: int | None = Field(default=None, ge=0)
     fetched_at: int | None = None

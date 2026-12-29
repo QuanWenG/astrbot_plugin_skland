@@ -30,6 +30,7 @@ from .skland.cards import (
     render_rogue_info,
     render_garrison_dps,
     render_garrison_history,
+    render_garrison_detail,
     render_garrison_ranking,
 )
 from .skland.box_pagination import parse_box_page_arguments
@@ -86,6 +87,7 @@ HELP = """森空岛助手（sk / skland）
 签到：明日方舟签到｜签到详情｜终末地签到｜终末地签到详情
 肉鸽：树海/界园/萨卡兹/萨米/水月/傀影肉鸽｜战绩详情 <序号> [-f]
 卫戍协议：卫戍协议 [-r 角色序号]｜/sk garrison [-r 角色序号]（赛季统计、最近 20 条，每行 4 个）
+卫戍详情：卫戍协议 [-f 收藏] [-a 全部 | -i 局序号] [@某人]｜卫戍协议 -c 查看生涯
 单局 DPS：卫戍协议 DPS [局序号] [-r 角色序号]｜/sk garrison dps [局序号] [-r 角色序号]
 群榜：卫戍协议排行 [1–30 或 我] [指标]｜/sk garrison rank [人数或 --me] [--by 指标]
 总榜：卫戍协议总榜 [指标]｜/sk garrison rank --global [--by 指标]（前 10 名及自己）
@@ -531,7 +533,7 @@ class SklandPlugin(Star):
         async for result in self._run(event, ["efwar", *shlex.split(str(args))]):
             yield result
 
-    @filter.command("卫戍协议")
+    @filter.command("卫戍协议", alias={"卫戍战绩", "卫"})
     async def shortcut_garrison(self, event: AstrMessageEvent, args: GreedyStr):
         match = match_garrison_command(f"卫戍协议 {args}")
         assert match is not None
@@ -697,16 +699,26 @@ class SklandPlugin(Star):
                 if notice:
                     yield event.plain_result(notice)
             elif command == "garrison":
-                dps_index = None
+                target_owner, _ = self._target_owner(event, [])
+                self._check_role_target(event, target_owner, role_index)
+                dps_index = detail_index = None
+                favored = show_all = career = False
                 if len(argv) > 1 and argv[1].casefold() == "dps":
                     dps_index = parse_garrison_dps(argv[2:])
-                elif len(argv) != 1:
-                    raise ValueError("用法：卫戍协议 [-r 角色序号] 或 /sk garrison [-r 角色序号]")
+                else:
+                    detail_index, options = take_option(argv[1:], {"-i", "--index"}, integer=True)
+                    favored = any(x in {"-f", "--favored"} for x in options)
+                    show_all = any(x in {"-a", "--all"} for x in options)
+                    career = any(x in {"-c", "--career"} for x in options)
+                    if (any(x not in {"-a", "--all", "-f", "--favored", "-c", "--career"} for x in options)
+                            or (detail_index is not None and (detail_index < 1 or show_all))
+                            or (career and (show_all or favored or detail_index is not None))):
+                        raise ValueError("用法：卫戍协议 [-r 角色序号] [-f] [-a | -i 局序号] 或 /sk garrison -c")
                 group_id = str(event.get_group_id() or "").strip()
                 group = None
-                if group_id and garrison_group_sender_id(event):
+                if target_owner == owner_id and group_id and garrison_group_sender_id(event):
                     group = GarrisonGroupMember(str(event.get_platform_id()), group_id, garrison_sender_name(event))
-                char, history = await self.service.garrison_history(owner_id, role_index, group=group)
+                char, history = await self.service.garrison_history(target_owner, role_index, group=group)
                 if dps_index is not None:
                     recent = recent_garrison_records(history)
                     if not recent:
@@ -717,9 +729,17 @@ class SklandPlugin(Star):
                     image = await render_garrison_dps(report, char.nickname, dps_index)
                     await send_images(event, [image], prepare=image_output.prepare,
                                       title=f"{char.nickname} · 卫戍协议 DPS")
+                elif detail_index is not None or career:
+                    view = await self.service.garrison_view(char, history, index=detail_index, favored=favored)
+                    await send_images(event, [await render_garrison_detail(view)], prepare=image_output.prepare,
+                                      title=f"{char.nickname} · 卫戍协议")
+                elif favored and not history.favourRecords:
+                    yield event.plain_result("暂无收藏战绩")
                 else:
                     render_options = ({"max_height": runtime_config.qq_image_max_side}
-                                      if event.get_platform_name() == "qq_official" else {})
+                                      if event.get_platform_name() in QQ_OFFICIAL_PLATFORMS else {})
+                    if favored or show_all:
+                        render_options.update(favored=favored, show_all=show_all)
                     await send_images(event, await render_garrison_history(history, char.nickname, **render_options),
                                       prepare=image_output.prepare, title=f"{char.nickname} · 卫戍协议")
             elif command == "recruit":

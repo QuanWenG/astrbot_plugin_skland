@@ -119,7 +119,7 @@ class LocalHtmlRenderer:
         if filters:
             env.filters.update(filters)
         if config.ark_portrait_cache_enabled or template_name in {
-            "garrison.html.jinja2", "garrison_ranking.html.jinja2", "garrison_dps.html.jinja2", "recruitment.html.jinja2",
+            "garrison.html.jinja2", "garrison_detail.html.jinja2", "garrison_ranking.html.jinja2", "garrison_dps.html.jinja2", "recruitment.html.jinja2",
         }:
             with collect_missing_images() as pending_images:
                 html = env.get_template(template_name).render(**templates)
