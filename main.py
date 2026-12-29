@@ -15,6 +15,8 @@ from astrbot.core.star.filter.command import GreedyStr
 
 from .skland.support_integration import import_support_after_login
 from .skland.api import SklandLoginAPI
+from .skland.channel import channel_command
+from .skland.channel_push import ChannelMonitor
 from .skland.cards import (
     render_bound_roles_card, render_ef_war_echoes,
     render_ark_card,
@@ -22,12 +24,14 @@ from .skland.cards import (
     render_ef_card,
     render_ef_gacha_history,
     render_gacha_history,
+    render_help,
     render_operator_roster,
     render_recruitment,
     render_rogue_card,
     render_rogue_info,
     render_garrison_dps,
     render_garrison_history,
+    render_garrison_detail,
     render_garrison_ranking,
 )
 from .skland.box_pagination import parse_box_page_arguments
@@ -72,7 +76,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.8.8"
+PLUGIN_VERSION = "2.9.0"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -84,6 +88,7 @@ HELP = """森空岛助手（sk / skland）
 签到：明日方舟签到｜签到详情｜终末地签到｜终末地签到详情
 肉鸽：树海/界园/萨卡兹/萨米/水月/傀影肉鸽｜战绩详情 <序号> [-f]
 卫戍协议：卫戍协议 [-r 角色序号]｜/sk garrison [-r 角色序号]（赛季统计、最近 20 条，每行 4 个）
+卫戍详情：卫戍协议 [-f 收藏] [-a 全部 | -i 局序号] [@某人]｜卫戍协议 -c 查看生涯
 单局 DPS：卫戍协议 DPS [局序号] [-r 角色序号]｜/sk garrison dps [局序号] [-r 角色序号]
 群榜：卫戍协议排行 [1–30 或 我] [指标]｜/sk garrison rank [人数或 --me] [--by 指标]
 总榜：卫戍协议总榜 [指标]｜/sk garrison rank --global [--by 指标]（前 10 名及自己）
@@ -96,6 +101,9 @@ HELP = """森空岛助手（sk / skland）
 抽卡：方舟抽卡记录 [-b 起始] [-l 结束]｜导入抽卡记录 <URL>
       终末地抽卡记录 [-b 起始] [-l 结束]（自动更新，可用负数切片）
 战争回响：/sk efwar [-s 赛季] [-w 轮换] [-r 角色]（负数赛季回溯）
+动态频道：/sk channel [-p 页码 | -a | -i 序号] [-f 我的赞] [-r 角色序号]，回复详情用 /img 或 /audio
+群推送：订阅动态频道｜取消订阅动态频道｜动态频道订阅状态｜授权动态频道｜取消动态频道授权
+图片帮助：/sk help menu｜/sk help <编号或功能名>｜/sk help box
 其他：/sk clue｜/sk background（支持引用查询图片）｜资源更新｜/sk help｜/sk version（部署检查）
 干员：方舟干员 [@用户] [筛选词...]｜/sk box [筛选词] [页码]
 公招：公招识别 [TAG...] [--all] [-r 序号]｜/sk recruit（附带或引用截图；默认高价值组合）
@@ -107,6 +115,7 @@ BUILTIN_COMMANDS = {
     "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help",
     "sanity", "理智订阅", "理智取消", "理智订阅状态", "理智提醒测试",
     "mastery", "专精订阅", "专精取消", "专精订阅状态", "专精提醒测试",
+    "channel", "动态频道", "订阅动态频道", "授权动态频道", "取消订阅动态频道", "动态频道订阅状态", "取消动态频道授权", "img", "audio",
     "version", "版本", "recruit", "公招识别",
     "森空岛绑定", "扫码绑定", "扫码登录", "森空岛解绑", "明日方舟签到", "签到详情", "全体签到", "全体签到详情",
     "终末地签到", "终末地签到详情", "终末地全体签到", "终末地全体签到详情", "角色更新", "全体角色更新", "资源更新",
@@ -126,6 +135,7 @@ class SklandPlugin(Star):
         self.data_dir = StarTools.get_data_dir("astrbot_plugin_skland")
         self.store = SklandStore(self.data_dir / "skland.sqlite3")
         self.service = SklandService(self.store)
+        self._channel_task: asyncio.Task | None = None
         self._daily_task: asyncio.Task | None = None
         self._resource_task: asyncio.Task | None = None
         self._startup_task: asyncio.Task | None = None
@@ -168,6 +178,8 @@ class SklandPlugin(Star):
         runtime_config.roster_jpeg_quality = max(
             1, min(100, int(self.config.get("roster_jpeg_quality", 90)))
         )
+        runtime_config.channel_check_interval = max(1, int(self.config.get("channel_check_interval", 10)))
+        runtime_config.forward_image_limit = max(1, int(self.config.get("forward_image_limit", 8)))
         runtime_config.qq_image_max_bytes = max(
             1024, int(self.config.get("qq_image_max_bytes", 4194304))
         )
@@ -188,6 +200,7 @@ class SklandPlugin(Star):
         self._shortcuts = await self.store.shortcuts()
         if self.config.get("startup_update_resources", False):
             self._startup_task = asyncio.create_task(self._startup_resources())
+        self._channel_task = asyncio.create_task(ChannelMonitor(self.store, self.context).run())
         self._sanity_task = asyncio.create_task(self._sanity_monitor.run())
         self._role_profile_task = asyncio.create_task(self.service.watch_role_profiles())
         if self.config.get("auto_update_resources", True):
@@ -198,7 +211,7 @@ class SklandPlugin(Star):
 
     async def terminate(self) -> None:
         tasks = {t for t in (self._daily_task, self._resource_task, self._startup_task,
-                             self._sanity_task, self._role_profile_task) if t}
+                             self._sanity_task, self._role_profile_task, self._channel_task) if t}
         tasks.update(self._interaction_tasks)
         for task in tasks:
             task.cancel()
@@ -259,6 +272,46 @@ class SklandPlugin(Star):
         if argv and argv[0].isdigit():
             argv.insert(0, "card")
         async for result in self._run(event, argv):
+            yield result
+
+    @filter.command("动态频道")
+    async def shortcut_channel_query(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", *str(args).split()]):
+            yield result
+
+    @filter.command("订阅动态频道")
+    async def shortcut_channel_subscribe(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "sub", *str(args).split()]):
+            yield result
+
+    @filter.command("授权动态频道")
+    async def shortcut_channel_authorize(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "auth", *str(args).split()]):
+            yield result
+
+    @filter.command("取消订阅动态频道")
+    async def shortcut_channel_unsubscribe(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "unsub", *str(args).split()]):
+            yield result
+
+    @filter.command("动态频道订阅状态")
+    async def shortcut_channel_status(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "status", *str(args).split()]):
+            yield result
+
+    @filter.command("取消动态频道授权")
+    async def shortcut_channel_revoke(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "revoke", *str(args).split()]):
+            yield result
+
+    @filter.command("img")
+    async def shortcut_channel_images(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "img", *str(args).split()]):
+            yield result
+
+    @filter.command("audio")
+    async def shortcut_channel_music(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["channel", "audio", *str(args).split()]):
             yield result
 
     @filter.command("理智订阅")
@@ -482,7 +535,7 @@ class SklandPlugin(Star):
         async for result in self._run(event, ["efwar", *shlex.split(str(args))]):
             yield result
 
-    @filter.command("卫戍协议")
+    @filter.command("卫戍协议", alias={"卫戍战绩", "卫"})
     async def shortcut_garrison(self, event: AstrMessageEvent, args: GreedyStr):
         match = match_garrison_command(f"卫戍协议 {args}")
         assert match is not None
@@ -583,7 +636,15 @@ class SklandPlugin(Star):
                 argv = [command, *remainder]
             await react(event, "processing")
             if command in {"help", "帮助", "-h", "--help"}:
-                yield event.plain_result(HELP)
+                if len(argv) == 1:
+                    yield event.plain_result(HELP)
+                else:
+                    image = await render_help(" ".join(argv[1:]), PLUGIN_VERSION, event.is_admin())
+                    yield await self._image_result(event, image, "help")
+            elif command in {"channel", "img", "audio"}:
+                message = await channel_command(self, event, argv[1:] if command == "channel" else argv)
+                if message:
+                    yield event.plain_result(message)
             elif command in {"version", "版本"}:
                 if len(argv) != 1:
                     raise ValueError("用法：/sk version")
@@ -644,16 +705,26 @@ class SklandPlugin(Star):
                 if notice:
                     yield event.plain_result(notice)
             elif command == "garrison":
-                dps_index = None
+                target_owner, _ = self._target_owner(event, [])
+                self._check_role_target(event, target_owner, role_index)
+                dps_index = detail_index = None
+                favored = show_all = career = False
                 if len(argv) > 1 and argv[1].casefold() == "dps":
                     dps_index = parse_garrison_dps(argv[2:])
-                elif len(argv) != 1:
-                    raise ValueError("用法：卫戍协议 [-r 角色序号] 或 /sk garrison [-r 角色序号]")
+                else:
+                    detail_index, options = take_option(argv[1:], {"-i", "--index"}, integer=True)
+                    favored = any(x in {"-f", "--favored"} for x in options)
+                    show_all = any(x in {"-a", "--all"} for x in options)
+                    career = any(x in {"-c", "--career"} for x in options)
+                    if (any(x not in {"-a", "--all", "-f", "--favored", "-c", "--career"} for x in options)
+                            or (detail_index is not None and (detail_index < 1 or show_all))
+                            or (career and (show_all or favored or detail_index is not None))):
+                        raise ValueError("用法：卫戍协议 [-r 角色序号] [-f] [-a | -i 局序号] 或 /sk garrison -c")
                 group_id = str(event.get_group_id() or "").strip()
                 group = None
-                if group_id and garrison_group_sender_id(event):
+                if target_owner == owner_id and group_id and garrison_group_sender_id(event):
                     group = GarrisonGroupMember(str(event.get_platform_id()), group_id, garrison_sender_name(event))
-                char, history = await self.service.garrison_history(owner_id, role_index, group=group)
+                char, history = await self.service.garrison_history(target_owner, role_index, group=group)
                 if dps_index is not None:
                     recent = recent_garrison_records(history)
                     if not recent:
@@ -664,9 +735,17 @@ class SklandPlugin(Star):
                     image = await render_garrison_dps(report, char.nickname, dps_index)
                     await send_images(event, [image], prepare=image_output.prepare,
                                       title=f"{char.nickname} · 卫戍协议 DPS")
+                elif detail_index is not None or career:
+                    view = await self.service.garrison_view(char, history, index=detail_index, favored=favored)
+                    await send_images(event, [await render_garrison_detail(view)], prepare=image_output.prepare,
+                                      title=f"{char.nickname} · 卫戍协议")
+                elif favored and not history.favourRecords:
+                    yield event.plain_result("暂无收藏战绩")
                 else:
                     render_options = ({"max_height": runtime_config.qq_image_max_side}
-                                      if event.get_platform_name() == "qq_official" else {})
+                                      if event.get_platform_name() in QQ_OFFICIAL_PLATFORMS else {})
+                    if favored or show_all:
+                        render_options.update(favored=favored, show_all=show_all)
                     await send_images(event, await render_garrison_history(history, char.nickname, **render_options),
                                       prepare=image_output.prepare, title=f"{char.nickname} · 卫戍协议")
             elif command == "recruit":
@@ -723,6 +802,8 @@ class SklandPlugin(Star):
                 await self._check_context_role(owner_id, ARKNIGHTS, role_index, cached)
                 data = TypeAdapter(RogueData).validate_python(cached["data"])
                 detail_args = [arg for arg in argv[1:] if arg not in {"-f", "--favored"}]
+                if len(detail_args) > 1 or (detail_args and not detail_args[0].isdecimal()):
+                    raise ValueError("用法：/sk rginfo [正整数序号] [-f]")
                 record_id = int(detail_args[0]) if detail_args else 1
                 background = await resolve_background(topic=data.topic)
                 image = await render_rogue_info(data, background, record_id, any(x in argv for x in ("-f", "--favored")))
@@ -732,7 +813,7 @@ class SklandPlugin(Star):
                 begin, limit = self._range_options(args)
                 self._check_role_target(event, target_owner, role_index)
                 char, records, added = await self.service.arknights_gacha(target_owner, role_index)
-                _, card = await self.service.card(target_owner, ARKNIGHTS, role_index)
+                avatar_url = await self.service.ark_avatar(char)
                 grouped = group_arknights_records(records)
                 pages = self._page_ranges(
                     begin, limit, len(grouped.pools), runtime_config.gacha_render_max
@@ -744,7 +825,7 @@ class SklandPlugin(Star):
                 images = []
                 for page, (start, end) in enumerate(pages, 1):
                     image = await render_gacha_history(
-                        grouped, char, card.status, start, end
+                        grouped, char, avatar_url, start, end
                     )
                     images.append(image)
                 await send_images(event, images, prepare=image_output.prepare, title=char.nickname)

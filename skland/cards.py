@@ -15,6 +15,8 @@ from .filters import (
     ark_uniequip_icon_url,
     charId_to_avatarUrl,
     garrison_avatar_url,
+    garrison_asset_url,
+    ark_skill_icon_url,
     garrison_portrait_url,
     garrison_equipment_icon,
     garrison_band_icon,
@@ -22,7 +24,6 @@ from .filters import (
     garrison_trophy_icon,
     garrison_decoration,
     charId_to_portraitUrl,
-    ef_charId_to_avatarUrl,
     format_date_ymd,
     format_money_wan,
     format_stamina_time,
@@ -47,6 +48,7 @@ from .garrison_dps import DpsReport
 from .garrison_dps_engine import DPS_SAMPLE_SECONDS
 from .garrison_ranking import GarrisonRanking
 from .schemas.arknights.garrison import GarrisonHistory
+from .schemas.help import help_view, help_layout
 from .renderer import template_to_pic
 from .recruitment import recruitment_sections
 from .schemas.arknights.recruitment import RecruitmentView
@@ -60,8 +62,17 @@ from .schemas import (
     PlayerBase,
     OperatorRoster,
     RogueData,
-    Status,
 )
+
+
+async def render_help(query: str, version: str, admin: bool) -> bytes:
+    view = help_view(query, version, admin)
+    template = "help_overview" if view.function is None else "help_detail"
+    return await template_to_pic(
+        template_path=str(TEMPLATES_DIR), template_name=template + ".html.jinja2",
+        templates={"props": view, "layout": help_layout}, pages={"viewport": {"width": 706, "height": 1}},
+        device_scale_factor=1.5, readiness="resources", type="png",
+    )
 
 
 async def render_recruitment(view: RecruitmentView) -> list[bytes]:
@@ -177,11 +188,12 @@ async def render_rogue_card(props: RogueData, bg: str | Url, *, server_name: str
 
 async def render_garrison_history(
     history: GarrisonHistory, nickname: str, *, max_height: int = MAX_IMAGE_HEIGHT,
+    favored: bool = False, show_all: bool = False,
 ) -> list[bytes]:
-    """Render the latest 20 matches as four-column cards."""
+    """Render the selected matches in the local four-column layout."""
     images = []
     placeholder = (RES_DIR / "images/garrison/operator_empty.svg").as_uri()
-    pages = build_garrison_pages(history, nickname, max_height=max_height)
+    pages = build_garrison_pages(history, nickname, max_height=max_height, favored=favored, show_all=show_all)
     overview = pages[0].overview
     band_ids = {record["band_id"] for page in pages for record in page.records}
     band_ids.update(item["id"] for item in overview["strategies"])
@@ -211,6 +223,19 @@ async def render_garrison_history(
             readiness="resources",
         ))
     return images
+
+
+async def render_garrison_detail(view) -> bytes:
+    width = 1080 if view.is_detail else 706
+    return await template_to_pic(
+        template_path=str(TEMPLATES_DIR), template_name="garrison_detail.html.jinja2",
+        templates={"view": view, "records": view.records, "show_summary": not view.is_detail,
+                   "page_width": width},
+        filters={"garrison_asset_url": garrison_asset_url, "ark_skill_icon_url": ark_skill_icon_url,
+                 "format_timestamp_str": format_timestamp_str},
+        pages={"viewport": {"width": width, "height": 1}},
+        device_scale_factor=1.5, type="png", readiness="resources",
+    )
 
 
 def _garrison_dps_chart(report: DpsReport) -> dict | None:
@@ -341,18 +366,17 @@ async def render_garrison_ranking(board: GarrisonRanking) -> bytes:
 async def render_rogue_info(
     props: RogueData, bg: str | Url, id: int, is_favored: bool
 ) -> bytes:
+    record = props.history.select_record(id, favored=is_favored)
+    if record is None:
+        records = props.history.favourRecords if is_favored else props.history.records
+        label = "收藏战绩" if is_favored else "战绩"
+        raise ValueError(f"{label}序号无效，当前共 {len(records or [])} 局")
     return await template_to_pic(
         template_path=str(TEMPLATES_DIR),
         template_name="rogue_info.html.jinja2",
         templates={
             "id": id,
-            "record": props.history.favourRecords[id - 1]
-            if is_favored and id - 1 < len(props.history.favourRecords)
-            else (
-                props.history.records[id - 1]
-                if id - 1 < len(props.history.records)
-                else None
-            ),
+            "record": record,
             "is_favored": is_favored,
             "background_image": bg,
             "topic_img": props.topic_img,
@@ -396,7 +420,7 @@ async def render_clue_board(props: Clue):
 async def render_gacha_history(
     props: GroupedGachaRecord,
     char: Character,
-    status: Status,
+    avatar_url: str,
     begin: int | None = None,
     limit: int | None = None,
 ) -> bytes:
@@ -407,7 +431,8 @@ async def render_gacha_history(
             "record": props,
             "nickname": char.nickname,
             "channel_master_id": char.channel_master_id,
-            "status": status,
+            "avatar_url": avatar_url,
+            "level": char.level,
             "start_index": begin,
             "end_index": limit,
         },
@@ -425,10 +450,12 @@ async def render_gacha_history(
 
 
 async def render_ef_gacha_history(props: EfGachaView) -> list[bytes]:
+    from .resourcesync import ef_item_icon_data
+
     return await template_to_pic(
         template_path=str(TEMPLATES_DIR), template_name="ef_gacha.html.jinja2",
         templates={"props": props},
-        filters={"format_timestamp_md": format_timestamp_md, "ef_charId_to_avatarUrl": ef_charId_to_avatarUrl},
+        filters={"format_timestamp_md": format_timestamp_md, "ef_item_icon_url": ef_item_icon_data.get_icon},
         pages={"viewport": {"width": 800, "height": 1600}}, device_scale_factor=1.5,
         screenshot_timeout=config.render_timeout, readiness="resources",
         pagination={"maxHeight": 1600, "maxPools": config.ef_gacha_render_max},

@@ -1,6 +1,6 @@
 """Synchronize the portable part of nonebot-plugin-skland into this plugin.
 
-Only domain models, filters and presentation assets are mirrored. AstrBot-owned
+Only reviewed low-level API modules, models and presentation assets are mirrored. AstrBot-owned
 entrypoints, persistence, permissions and services are intentionally excluded.
 """
 
@@ -13,13 +13,27 @@ import subprocess
 from textwrap import dedent, indent
 from pathlib import Path
 
-UPSTREAM_COMMIT = "a33bf84199f2511ed0716fa4eb80cf89dbce9f45"
+if __package__:
+    from .upstream_audit import UPSTREAM_COMMIT
+else:
+    from upstream_audit import UPSTREAM_COMMIT
+
 TEXT_FILES = (
-    "filters.py",
+    "api/dId.py",
+    "api/resources.py",
+    "schemas/arknights/channel.py",
+    "schemas/arknights/models/status.py",
+    "schemas/arknights/rogue/history.py",
+    "schemas/arknights/gacha/pool.py",
+    "schemas/endfield/item_icons.py",
+    "resources/templates/ark_channel.html.jinja2",
+    "resources/templates/ark_channel.js",
+    "resources/templates/ark_card.html.jinja2",
+    "resources/templates/gacha_macros.html.jinja2",
+    "resources/templates/help_detail.html.jinja2",
     "schemas/arknights/operator_query.py",
     "schemas/binding.py",
     "schemas/endfield/war_echoes.py",
-    "schemas/endfield/gacha/view.py",
     "resources/templates/bound_roles.html.jinja2",
     "resources/templates/ef_gacha.html.jinja2",
     "resources/templates/ef_gacha_macros.html.jinja2",
@@ -35,6 +49,69 @@ TEXT_FILES = (
     "resources/templates/operator_roster_macros.html.jinja2",
 )
 BINARY_FILES = (
+    "resources/images/garrison/common_logo.png",
+    "resources/images/garrison/date_icon.png",
+    "resources/images/garrison/id_info_bg.png",
+    "resources/images/garrison/id_info_cup_icon.png",
+    "resources/images/garrison/img_bond_bkg.png",
+    "resources/images/garrison/like_icon.png",
+    "resources/images/garrison/matte_num.png",
+    "resources/images/garrison/modes/img_title_mode_abyss.png",
+    "resources/images/garrison/modes/img_title_mode_fast.png",
+    "resources/images/garrison/modes/img_title_mode_funny.png",
+    "resources/images/garrison/modes/img_title_mode_hard.png",
+    "resources/images/garrison/modes/img_title_mode_normal.png",
+    "resources/images/garrison/modes/img_title_mode_training.png",
+    "resources/images/garrison/operator_lv_bg.png",
+    "resources/images/garrison/round_info_boss_bg.png",
+    "resources/images/garrison/round_info_boss_bg_sp.png",
+    "resources/images/garrison/round_info_boss_complete.png",
+    "resources/images/garrison/round_info_boss_complete_sp.png",
+    "resources/images/garrison/round_info_boss_icon.png",
+    "resources/images/garrison/round_info_boss_icon_sp.png",
+    "resources/images/garrison/settlemen_personal_fail.png",
+    "resources/images/garrison/settlemen_personal_success.png",
+    "resources/images/garrison/tiers/chess_level_icon_1.png",
+    "resources/images/garrison/tiers/chess_level_icon_2.png",
+    "resources/images/garrison/tiers/chess_level_icon_3.png",
+    "resources/images/garrison/tiers/chess_level_icon_4.png",
+    "resources/images/garrison/tiers/chess_level_icon_5.png",
+    "resources/images/garrison/tiers/chess_level_icon_6.png",
+    "resources/images/garrison/time_icon.png",
+    "resources/images/garrison/title_team_logo_master.png",
+    "resources/images/garrison/title_team_logo_victor.png",
+    "resources/images/garrison/titles/comment_icon_1.png",
+    "resources/images/garrison/titles/comment_icon_1_0.png",
+    "resources/images/garrison/titles/comment_icon_1_1.png",
+    "resources/images/garrison/titles/comment_icon_1_2.png",
+    "resources/images/garrison/titles/comment_icon_2.png",
+    "resources/images/garrison/titles/comment_icon_2_0.png",
+    "resources/images/garrison/titles/comment_icon_2_1.png",
+    "resources/images/garrison/titles/comment_icon_2_2.png",
+    "resources/images/garrison/titles/comment_icon_3.png",
+    "resources/images/garrison/titles/comment_icon_3_0.png",
+    "resources/images/garrison/titles/comment_icon_3_1.png",
+    "resources/images/garrison/titles/comment_icon_3_2.png",
+    "resources/images/garrison/titles/comment_icon_4.png",
+    "resources/images/garrison/titles/comment_icon_4_0.png",
+    "resources/images/garrison/titles/comment_icon_4_1.png",
+    "resources/images/garrison/titles/comment_icon_4_2.png",
+    "resources/images/garrison/titles/comment_icon_5.png",
+    "resources/images/garrison/titles/comment_icon_5_0.png",
+    "resources/images/garrison/titles/comment_icon_5_1.png",
+    "resources/images/garrison/titles/comment_icon_5_2.png",
+    "resources/images/garrison/titles/comment_icon_6.png",
+    "resources/images/garrison/titles/comment_icon_6_0.png",
+    "resources/images/garrison/titles/comment_icon_6_1.png",
+    "resources/images/garrison/titles/comment_icon_6_2.png",
+    "resources/images/garrison/trophies/trophy_level1_icon.png",
+    "resources/images/garrison/trophies/trophy_level2_icon.png",
+    "resources/images/garrison/trophies/trophy_level3_icon.png",
+    "resources/images/garrison/trophies/trophy_level4_icon.png",
+    "resources/images/garrison/trophies/trophy_level5_icon.png",
+    "resources/images/garrison/trophies/trophy_level6_icon.png",
+    "resources/images/garrison/trophies/trophy_level7_icon.png",
+    "resources/images/garrison/trophies/trophy_level8_icon.png",
     "resources/images/ark_card/confidential_mini.png",
     "resources/images/ark_card/raft_dec_text_01.png",
     "resources/images/endfield/potential/potential_0.png",
@@ -467,22 +544,14 @@ def normalize(relative: str, source: str) -> str:
         source = source.replace("from . import operator_query", "from . import operator_query\nfrom .operator_query import OperatorOwnership, OperatorRosterQuery, OperatorSort")
     source = re.sub(r'(@model_validator\(mode="after"\)\n)    @classmethod\n    def (\w+)\(cls, values: Any\)', r'\1    def \2(values: Any)', source)
     source = source.replace("from nonebot.compat import model_validator", "from pydantic import model_validator")
-    if relative == "filters.py":
-        source = source.replace("import json\n", "import json\nimport logging\n", 1)
-        source = source.replace(
-            "from nonebot import logger\n\nfrom .config import RES_DIR, CACHE_DIR\n",
-            'from . import config as paths\nfrom .image_cache import register_missing_image\n\n'
-            'logger = logging.getLogger("astrbot")\nRES_DIR = paths.RES_DIR\n'
-            'CACHE_DIR = paths.CACHE_DIR\n\n',
-        )
-        source = source.replace(
-            "from .image_cache import register_missing_image\n\n\n",
-            "\n",
-            1,
-        )
-    if relative == "filters.py":
-        source = source.replace("CACHE_DIR = paths.CACHE_DIR\n", "")
-        source = source.replace("CACHE_DIR /", "paths.CACHE_DIR /")
+    if relative == "schemas/arknights/channel.py":
+        source = _replace_once(relative, source,
+            "from nonebot.compat import field_validator\nfrom pydantic import Field, BaseModel, StrictStr, StrictBool",
+            "from pydantic import BaseModel, Field, StrictBool, StrictStr, field_validator")
+    if relative == "resources/templates/ark_card.html.jinja2":
+        source = _replace_once(relative, source,
+            "[(status.ap.ap_now / status.ap.max) * 100, 100] | min",
+            "[100, (status.ap.ap_now / status.ap.max) * 100] | min if status.ap.max else 0")
     source = _apply_operator_snapshot_extensions(relative, source)
     source = re.sub(
         r'(@model_validator\(mode="after"\)\n)    @classmethod\n    def (\w+)\(cls, (\w+): "(\w+)"\) -> "\4":',
@@ -528,6 +597,9 @@ def main() -> int:
     ).stdout.strip()
     if commit != UPSTREAM_COMMIT:
         print(f"warning: expected upstream {UPSTREAM_COMMIT}, found {commit}")
+        if not args.check:
+            print("基线不一致，未写入任何文件。请先核对完整差异并更新审阅清单。")
+            return 1
         changed = subprocess.run(
             [
                 "git",

@@ -140,7 +140,7 @@ def test_category_slices_keep_full_totals_and_pool_local_intervals_including_emp
 
     record = EfGroupedGachaRecord(
         special_pools=[
-            _pool("special_old", [(100, [_pull(1, 4, "old_four")])]),
+            _pool("special_old", [(100, [_pull(1, 4, "old_four")])], up_six_chars=["up"]),
             _pool("special_new", [(900, [_pull(4, 6, "up")])], up_six_chars=["up"]),
             _pool("special_middle", [(500, [_pull(2, 4, "four"), _pull(3, 6, "up")])], up_six_chars=["up"]),
         ],

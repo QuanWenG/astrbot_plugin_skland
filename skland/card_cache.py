@@ -58,6 +58,12 @@ class ArkCardCache:
                 self._inflight[key] = task
         return await asyncio.shield(task)
 
+    async def peek(self, owner_id: str, subject: str) -> Any | None:
+        async with self._lock:
+            key = (owner_id, subject, self._generations.get(owner_id, 0))
+            cached = self._values.get(key)
+            return cached[0] if cached and monotonic() < cached[1] else None
+
     async def invalidate_owner(self, owner_id: str) -> None:
         async with self._lock:
             self._generations[owner_id] = self._generations.get(owner_id, 0) + 1

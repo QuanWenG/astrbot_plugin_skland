@@ -13,11 +13,12 @@ import aiosqlite
 
 from .garrison import garrison_match_trophies, garrison_trophy_cutoff
 from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric, read_garrison_ranking
+from .channel_store import CHANNEL_DDL
 from .models import Account, Character, GachaRecord, MasterySubscription, SanitySubscription
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 17
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
@@ -197,7 +198,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -260,6 +261,12 @@ class SklandStore:
                 for statement in GARRISON_TROPHY_SYNC_DDL:
                     await db.execute(statement)
             await db.execute(MASTERY_SUBSCRIPTION_DDL)
+            if version < 16:
+                columns = await (await db.execute("PRAGMA table_info(gacha_records)")).fetchall()
+                if not any(r[1] == "pool_version" for r in columns):
+                    await db.execute("ALTER TABLE gacha_records ADD COLUMN pool_version INTEGER")
+            for statement in CHANNEL_DDL:
+                await db.execute(statement)
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -540,6 +547,10 @@ class SklandStore:
             seen.add(key)
             role.account_id = account_id
             await self._upsert_role(db, role)
+        # The first UPDATE temporarily disables every role, so check only after restoring the current set.
+        await db.execute("""UPDATE channel_groups SET character_id=NULL, seen='[]', pending='[]',
+            result='expired', revision=revision+1 WHERE character_id IN
+            (SELECT id FROM characters WHERE account_id=? AND is_available=0)""", (account_id,))
         await db.execute("DELETE FROM character_defaults WHERE character_id IN (SELECT id FROM characters WHERE is_available=0)")
         for game in ("arknights", "endfield"):
             default = await (await db.execute("SELECT 1 FROM character_defaults WHERE owner_id=? AND app_code=?", (owner_id, game))).fetchone()
@@ -706,7 +717,14 @@ class SklandStore:
     @staticmethod
     async def _insert_gacha(db, record):
         data = asdict(record)
+        if data["pool_version"] is None:
+            # The legacy v0 migration also uses this path before adding the column.
+            del data["pool_version"]
         cursor = await db.execute("INSERT OR IGNORE INTO gacha_records(" + ",".join(data) + ") VALUES (" + ",".join("?" for _ in data) + ")", tuple(data.values()))
+        if cursor.rowcount == 0 and record.pool_version is not None:
+            await db.execute("""UPDATE gacha_records SET pool_version=? WHERE character_id=? AND item_type=?
+                AND gacha_ts=? AND pos=? AND pool_id=? AND pool_version IS NULL""",
+                (record.pool_version, record.character_id, record.item_type, record.gacha_ts, record.pos, record.pool_id))
         return max(cursor.rowcount, 0)
 
     async def save_gacha_records(self, records: list[GachaRecord]) -> int:
@@ -800,10 +818,40 @@ class SklandStore:
                 await db.execute("""INSERT INTO garrison_group_queries(platform_id,group_id,owner_id,nickname)
                     VALUES (?,?,?,?) ON CONFLICT(platform_id,group_id,owner_id) DO UPDATE SET nickname=excluded.nickname""",
                     (group.platform_id, group.group_id, owner_id, group.nickname))
+            by_id = {record.id: record for record in records if record.id}
             return GarrisonHistory(
+                career=history.career, player=history.player, fetched_at=history.fetched_at,
+                favourRecords=[by_id.get(record.id, record) for record in history.favourRecords],
                 records=records, total_trophies=total_trophies, pending_trophies=pending_trophies,
                 is_archived=True, new_count=added,
             )
+
+    async def garrison_teammates(self, role: Character, record: GarrisonRecord):
+        """Resolve only exact multiplayer matches belonging to currently bound roles."""
+        scene = record.joint_scene_id
+        if not scene or not record.activityId:
+            return []
+        async with self.connection() as db:
+            rows = await (await db.execute("""SELECT c.owner_id,c.uid,c.role_id,c.app_code,c.channel_master_id,
+                c.nickname,c.id,c.account_id,r.payload FROM garrison_records r
+                JOIN characters c ON c.id=r.character_id
+                WHERE r.season_id=? AND c.app_code='arknights' AND c.is_available=1
+                AND json_extract(r.payload,'$.sceneId')=? AND json_extract(r.payload,'$.modeType')='MULTI'
+                AND json_extract(r.payload,'$.activityId')=?
+                ORDER BY r.updated_at DESC, c.id""", (GARRISON_SEASON, scene, record.activityId))).fetchall()
+        seen = {(role.channel_master_id, role.uid)}
+        teammates = []
+        for row in rows:
+            identity = (row["channel_master_id"], row["uid"])
+            if identity in seen:
+                continue
+            seen.add(identity)
+            values = dict(row)
+            match = GarrisonRecord.model_validate_json(values.pop("payload"))
+            teammates.append((Character(**values), match))
+            if len(teammates) == 3:
+                break
+        return teammates
 
     @staticmethod
     async def _merge_garrison_trophies(

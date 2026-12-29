@@ -161,7 +161,7 @@ _GARRISON_PRONUNCIATIONS = (
     ("卫戍协议总榜", _GARRISON_PINYIN + ("zong", "bang"), ("garrison", "rank", "--global")),
     ("卫戍协议", _GARRISON_PINYIN, ("garrison",)),
 )
-GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新"}
+GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新", "卫戍战绩", "卫"}
 
 
 @lru_cache(maxsize=256)
@@ -200,5 +200,5 @@ def validate_shortcut(name: str, argv: list[str], reserved: set[str], existing: 
         raise ValueError("不能覆盖内置快捷指令")
     if not argv or argv[0] in {"shortcut", "--shortcut", "sk", "skland", name} or argv[0] in existing:
         raise ValueError("快捷指令必须直接指向森空岛子命令，不能递归展开")
-    if argv[0] not in {"bind", "qrcode", "unbind", "char", "card", "efcard", "box", "recruit", "clue", "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help", "sanity", "mastery", "version", "版本"}:
+    if argv[0] not in {"bind", "qrcode", "unbind", "char", "card", "efcard", "box", "recruit", "clue", "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help", "sanity", "mastery", "channel", "img", "audio", "version", "版本"}:
         raise ValueError("未知森空岛子命令")

@@ -114,6 +114,18 @@
     "type": "int",
     "default": 90
   },
+  "channel_check_interval": {
+    "description": "动态频道轮询间隔（分钟）",
+    "type": "int",
+    "default": 10,
+    "hint": "最小为 1 分钟。仅检查已单独授权并订阅的群，恢复订阅时不补发历史。"
+  },
+  "forward_image_limit": {
+    "description": "合并转发每条最多图片数",
+    "type": "int",
+    "default": 8,
+    "hint": "适用于 OneBot 和 Satori，设为 1 时逐张发送。"
+  },
   "qq_image_max_bytes": {
     "description": "QQ 官方平台单张图片压缩目标字节数",
     "type": "int",

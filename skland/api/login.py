@@ -1,11 +1,33 @@
 import httpx
 
-from ..exception import LoginException, RequestException
+from ..exception import GrantRejected, LoginException, RequestException
 from ..schemas import CRED
 from . import server_clock
 
 skland_app_code = "4ca99fa6b56cc2ba"
 web_app_code = "be36d44aa36bfb5b"
+
+
+def _grant_value(response: httpx.Response, field: str, scope: str) -> str:
+    if response.status_code in (401, 403):
+        raise GrantRejected(f"{scope}失败：授权被拒绝")
+    if not response.is_success:
+        raise RequestException(f"{scope}失败（HTTP {response.status_code}）")
+    try:
+        payload = response.json()
+    except ValueError:
+        raise RequestException(f"{scope}返回无效 JSON") from None
+    if not isinstance(payload, dict) or type(status := payload.get("status")) is not int:
+        raise RequestException(f"{scope}响应格式错误")
+    if status in (1, 401, 403):
+        raise GrantRejected(f"{scope}失败：授权被拒绝")
+    if status != 0:
+        raise RequestException(f"{scope}失败")
+    data = payload.get("data")
+    value = data.get(field) if isinstance(data, dict) else None
+    if not isinstance(value, str) or not value.strip():
+        raise RequestException(f"{scope}响应格式错误")
+    return value
 
 
 class SklandLoginAPI:
@@ -59,8 +81,10 @@ class SklandLoginAPI:
                 json={"appCode": code, "token": token, "type": grant_type},
                 headers={**cls._headers},
             )
+            if grant_type == 1:
+                return _grant_value(response, "token", "获取通行证授权")
             data = cls._auth_response(response, "获取登录授权")
-            value = data.get("code" if grant_type == 0 else "token")
+            value = data.get("code")
             if not isinstance(value, str) or not value.strip():
                 raise RequestException("获取登录授权失败：返回的授权数据无效。")
             return value
@@ -149,16 +173,9 @@ class SklandLoginAPI:
         async with httpx.AsyncClient() as client:
             get_role_token_url = "https://binding-api-account-prod.hypergryph.com/account/binding/v1/u8_token_by_uid"
             response = await client.post(
-                get_role_token_url,
-                json={"uid": uid, "token": grant_code},
-                headers={"content-type": "application/json"},
+                get_role_token_url, json={"uid": uid, "token": grant_code}, headers={"content-type": "application/json"}
             )
-            if status := response.json().get("status"):
-                if status != 0:
-                    raise RequestException(
-                        f"获取role token失败：{response.json().get('msg')}"
-                    )
-            return response.json()["data"]["token"]
+            return _grant_value(response, "token", "获取role token")
 
     @classmethod
     async def get_ak_cookie(cls, role_token: str) -> str:

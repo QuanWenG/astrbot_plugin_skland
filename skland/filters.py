@@ -121,6 +121,17 @@ def charId_to_avatarUrl(charId: str) -> str:
     return img_path.as_uri()
 
 
+def garrison_asset_url(filename: str) -> str:
+    return (RES_DIR / "images" / "garrison" / filename).as_uri()
+
+
+def ark_enemy_icon_url(enemy_id: str) -> str:
+    encoded_id = quote(enemy_id, safe="")
+    url = f"https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/enemy/{encoded_id}.png"
+    proxy = paths.config.github_proxy_url.rstrip("/")
+    return f"{proxy}/{url}" if proxy else url
+
+
 def garrison_band_icon(band_id: str, icon_url: str = "", *, local_only: bool = False) -> str:
     """Use the real strategy image, downloading missing icons into the cache."""
     if not valid_band_id(band_id):

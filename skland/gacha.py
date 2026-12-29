@@ -55,17 +55,7 @@ def group_arknights_records(records: list[GachaRecord]) -> GroupedGachaRecord:
     return GroupedGachaRecord(pools=pools)
 
 
-def _ef_category(pool_id: str) -> str:
-    value = pool_id.lower()
-    if value.startswith("joint"):
-        return "joint"
-    if value.startswith("special"):
-        return "special"
-    if value.startswith(("weapon", "wepon")):
-        return "weapon"
-    if value == "beginner":
-        return "beginner"
-    return "standard"
+_ef_category = EfGachaPoolInfo.classify
 
 
 def group_endfield_records(records: list[GachaRecord]) -> EfGroupedGachaRecord:
@@ -79,6 +69,7 @@ def group_endfield_records(records: list[GachaRecord]) -> EfGroupedGachaRecord:
         "standard": [],
         "special": [],
         "joint": [],
+        "rerun": [],
         "weapon": [],
     }
     for pool_id, timestamp_groups in grouped.items():
@@ -95,24 +86,18 @@ def group_endfield_records(records: list[GachaRecord]) -> EfGroupedGachaRecord:
                         is_new=item.is_new,
                         is_free=item.is_free,
                         seq_id=item.pos,
+                        pool_version=getattr(item, "pool_version", None),
                     )
                     for item in items
                 ],
             )
             for timestamp, items in timestamp_groups.items()
         ]
-        categories[_ef_category(pool_id)].append(
-            EfGachaPoolInfo(
-                pool_id=pool_id,
-                pool_name=groups[0].pulls[0].pool_name,
-                pool_type=groups[0].pulls[0].item_type,
-                records=groups,
-            )
+        pool = EfGachaPoolInfo(
+            pool_id=pool_id,
+            pool_name=groups[0].pulls[0].pool_name,
+            pool_type=groups[0].pulls[0].item_type,
+            records=groups,
         )
-    return EfGroupedGachaRecord(
-        beginner_pools=categories["beginner"],
-        standard_pools=categories["standard"],
-        special_pools=categories["special"],
-        joint_pools=categories["joint"],
-        weapon_pools=categories["weapon"],
-    )
+        categories[pool.pool_category].append(pool)
+    return EfGroupedGachaRecord(**{f"{key}_pools": pools for key, pools in categories.items()})

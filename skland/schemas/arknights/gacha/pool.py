@@ -19,9 +19,7 @@ class GachaPool(GachaTable):
     @classmethod
     def sort_records(cls, values) -> Any:
         if "records" in values:
-            values["records"] = sorted(
-                values["records"], key=lambda x: x.gacha_ts, reverse=True
-            )
+            values["records"] = sorted(values["records"], key=lambda x: x.gacha_ts, reverse=True)
         return values
 
     @property
@@ -42,22 +40,16 @@ class GachaPool(GachaTable):
     @property
     def total_six_stars(self) -> int:
         """该卡池的总六星角色数"""
-        return sum(
-            1 for record in self.records for pull in record.pulls if pull.rarity == 5
-        )
+        return sum(1 for record in self.records for pull in record.pulls if pull.rarity == 5)
 
     @property
     def bare_six_consume(self) -> int:
-        """该卡池的UP六星角色净消耗(不含歪卡)"""
+        """该卡池截至最后一名六星角色（含歪卡）的累计抽数，包含该次出货。"""
         all_pulls_chronological = []
         for record in reversed(self.records):
             all_pulls_chronological.extend(reversed(record.pulls))
         last_six_star_index = next(
-            (
-                i
-                for i in range(len(all_pulls_chronological) - 1, -1, -1)
-                if all_pulls_chronological[i].rarity == 5
-            ),
+            (i for i in range(len(all_pulls_chronological) - 1, -1, -1) if all_pulls_chronological[i].rarity == 5),
             -1,
         )
         return last_six_star_index + 1

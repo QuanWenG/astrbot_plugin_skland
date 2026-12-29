@@ -49,6 +49,7 @@ class GarrisonPage:
     total: int
     record_total: int
     overview: dict
+    favored: bool = False
 
 
 def garrison_trophy_cutoff(fetched_at: int) -> int:
@@ -152,6 +153,7 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
         trophies += history.pending_trophies
     return {
         "total": len(records),
+        "official_total": official_garrison_total(history),
         "is_archived": history.is_archived,
         "trophies": trophies,
         "completed": completed,
@@ -167,19 +169,35 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
     }
 
 
+def official_garrison_total(history: GarrisonHistory) -> int | None:
+    counts = [history.career.get(key) for key in ("totalSingleBattleCnt", "totalMultiBattleCnt")]
+    if not all(type(count) is int and count >= 0 for count in counts):
+        return None
+    return sum(counts)
+
+
+def ordered_garrison_records(history: GarrisonHistory, favored: bool = False) -> list[GarrisonRecord]:
+    if favored:
+        return history.favourRecords
+    return sorted(history.records, key=lambda record: record.gameEndTs, reverse=True)
+
+
 def recent_garrison_records(history: GarrisonHistory) -> list[GarrisonRecord]:
-    return sorted(history.records, key=lambda record: record.gameEndTs, reverse=True)[:HISTORY_LIMIT]
+    return ordered_garrison_records(history)[:HISTORY_LIMIT]
 
 
 def build_garrison_pages(
     history: GarrisonHistory, nickname: str, *, now: int | None = None,
-    max_height: int = MAX_IMAGE_HEIGHT,
+    max_height: int = MAX_IMAGE_HEIGHT, favored: bool = False, show_all: bool = False,
 ) -> list[GarrisonPage]:
-    """Show only the latest 20 matches in four-column pages."""
+    """Keep DPS numbering stable and number favorites in their own order."""
     now = int(datetime.now(timezone.utc).timestamp()) if now is None else now
     overview = build_garrison_overview(history)
     records = []
-    recent = recent_garrison_records(history)
+    recent = ordered_garrison_records(history, favored)
+    if not show_all:
+        recent = recent[:HISTORY_LIMIT]
+    favorites = {item.id for item in history.favourRecords if item.id}
     for index, record in enumerate(recent, 1):
         state = record.completeState
         difficulty = record.modeDifficulty.upper()
@@ -203,6 +221,7 @@ def build_garrison_pages(
         records.append({
             "id": record.id,
             "index": index,
+            "favorite": favored or record.id in favorites,
             "round": record.passRound,
             "status": "模拟成功" if state == 1 else "模拟中断" if state == 0 else f"模拟状态 {state}",
             "success": state == 1,
@@ -236,7 +255,7 @@ def build_garrison_pages(
         new_row = len(chunk) % GRID_COLUMNS == 0
         addition = (record_height + (RECORD_GAP if chunk else 0)
                     if new_row else max(0, record_height - row_height))
-        if chunk and height + addition > max_height:
+        if chunk and (len(chunk) >= HISTORY_LIMIT or height + addition > max_height):
             chunks.append(chunk)
             chunk = []
             height = PAGE_OVERHEAD + OVERVIEW_HEIGHT
@@ -247,5 +266,5 @@ def build_garrison_pages(
         height += addition
     if chunk or not chunks:
         chunks.append(chunk)
-    return [GarrisonPage(nickname, chunk, i, len(chunks), len(records), overview)
+    return [GarrisonPage(nickname, chunk, i, len(chunks), len(records), overview, favored)
             for i, chunk in enumerate(chunks, 1)]

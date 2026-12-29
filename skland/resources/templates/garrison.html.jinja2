@@ -158,19 +158,19 @@
     <header class="page-heading">
       <div class="player">
         <h1>{% if season_logo %}<img class="season-logo" src="{{ season_logo }}" alt="卫戍协议：规程" onerror="this.style.display='none';this.nextElementSibling.hidden=false">{% endif %}<span class="title-text"{% if season_logo %} hidden{% endif %}>卫戍协议</span></h1>
-        <div class="nickname">Dr.{{ page.nickname }}</div>
+        <div class="nickname">Dr.{{ page.nickname }}{% if page.favored %} · 收藏战绩{% endif %}</div>
       </div>
     </header>
     <section class="overview" aria-label="赛季统计" data-record-count="{{ page.overview.total }}">
       <div class="overview-panel season-overview">
-        <h2 class="overview-title">赛季总览</h2>
+        <h2 class="overview-title">赛季总览{% if page.overview.official_total is not none %}<span>官方 {{ page.overview.official_total }} 场</span>{% endif %}</h2>
         <div class="stat-cups"><span>总杯数</span><div class="cup-value">
           {% set trophy_icon = page.overview.trophies | garrison_trophy_icon %}
           {% if trophy_icon %}<img class="trophy-icon" src="{{ trophy_icon }}" alt="奖杯段位" onerror="this.style.display='none'">{% endif %}
           <strong>{{ page.overview.trophies if page.overview.trophies is not none else '—' }}</strong>
         </div></div>
         <div class="metrics-grid">
-          <div class="metric"><span class="metric-label">总场次</span><strong class="metric-value stat-total">{{ page.overview.total }}</strong></div>
+          <div class="metric"><span class="metric-label">已归档场次</span><strong class="metric-value stat-total">{{ page.overview.total }}</strong></div>
           <div class="metric"><span class="metric-label">BOSS 击杀</span><strong class="metric-value stat-boss">{{ page.overview.boss_kills }}<small>隐秘 {{ page.overview.hidden_boss_kills }}</small></strong></div>
           <div class="metric"><span class="metric-label">完成率</span><strong class="metric-value stat-completion">{{ page.overview.completion_rate }}</strong></div>
           <div class="metric"><span class="metric-label">游戏时长</span><strong class="metric-value metric-time stat-duration">{{ page.overview.duration }}</strong></div>
@@ -266,7 +266,7 @@
           {% if record.difficulty_key %}<span class="difficulty-icon" aria-hidden="true"></span>{% endif %}
           <span>{{ record.difficulty }}</span>
         </div>
-        <span class="record-index">#{{ record.index }}</span>
+        <span class="record-index">{% if record.favorite %}★ {% endif %}#{{ record.index }}</span>
       </div>
     </section>
     {% else %}

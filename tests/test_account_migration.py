@@ -101,6 +101,7 @@ def legacy_database(path):
         for uid in ("100", "200"):
             values = asdict(record(Character("bot:u", uid, None, "arknights", "1", "n")))
             values.pop("character_id")
+            values.pop("pool_version")
             db.execute("INSERT INTO gacha_records VALUES (" + ",".join("?" for _ in values) + ")", tuple(values.values()))
 
 

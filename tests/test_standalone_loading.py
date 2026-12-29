@@ -1,4 +1,5 @@
 """Load the real skland entrypoint with no support plugin import available."""
+from contextlib import closing
 import asyncio
 import importlib.abc
 import importlib.util
@@ -69,7 +70,7 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
             entry.game_data.load_cached = Mock()
             if existing_database:
                 await obj.store.initialize()
-                with sqlite3.connect(obj.store.path) as db:
+                with closing(sqlite3.connect(obj.store.path)) as db, db:
                     db.execute("INSERT INTO accounts(owner_id,cred,cred_token) VALUES ('bot:u','cred','token')")
                     db.execute("INSERT INTO role_profile_refresh(account_id,next_check_at) SELECT id,100 FROM accounts")
                     assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
@@ -82,6 +83,7 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
                 obj._sanity_monitor.check_once.assert_awaited_once()
                 assert not obj._sanity_task.done()
                 assert not obj._role_profile_task.done()
+                assert not obj._channel_task.done()
                 accounts = await obj.store.list_accounts("bot:u")
                 assert [account.owner_id for account in accounts] == (["bot:u"] if existing_database else [])
                 replies = [reply async for reply in obj.skland(Event(group="G"), "version")]
@@ -94,5 +96,6 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
                 await obj.terminate()
                 assert obj._sanity_task.cancelled()
                 assert obj._role_profile_task.cancelled()
+                assert obj._channel_task.cancelled()
     finally:
         sys.meta_path.remove(blocker)

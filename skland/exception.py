@@ -10,6 +10,10 @@ class RequestException(SklandError):
     pass
 
 
+class GrantRejected(RequestException):
+    """Web role grant explicitly rejected by the provider."""
+
+
 class UnauthorizedException(SklandError):
     pass
 
