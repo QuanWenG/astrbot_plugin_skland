@@ -84,7 +84,7 @@ class SklandLoginAPI:
             if grant_type == 1:
                 return _grant_value(response, "token", "获取通行证授权")
             data = cls._auth_response(response, "获取登录授权")
-            value = data.get("code" if grant_type == 0 else "token")
+            value = data.get("code")
             if not isinstance(value, str) or not value.strip():
                 raise RequestException("获取登录授权失败：返回的授权数据无效。")
             return value

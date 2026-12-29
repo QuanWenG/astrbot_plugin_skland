@@ -37,8 +37,9 @@ class EfCharGachaInfo(BaseModel):
     poolId: str
     """卡池ID"""
     poolName: str
-    poolVersion: int | None = None
     """卡池名称"""
+    poolVersion: int | None = None
+    """接口提供的卡池期次，历史记录可能缺失。"""
     charId: str
     """角色ID"""
     charName: str
@@ -84,15 +85,16 @@ class EfCharGachaInfo(BaseModel):
 class EfWeaponGachaInfo(BaseModel):
     """终末地武器池 - 单条抽卡记录（API 原始响应）"""
 
-    kind: str = ""
+    kind: Literal["draw", ""] = ""
     """类型"""
     nameText: str = ""
     """名称"""
     poolId: str
     """卡池ID"""
     poolName: str
-    poolVersion: int | None = None
     """卡池名称"""
+    poolVersion: int | None = None
+    """接口提供的卡池期次，历史记录可能缺失。"""
     weaponId: str
     """武器ID"""
     weaponName: str
@@ -155,7 +157,7 @@ def _with_raw_page_cursor(values: Any) -> Any:
 class EfCharGachaResponse(BaseModel):
     """终末地角色池抽卡响应"""
 
-    gacha_list: list[EfCharGachaInfo] = Field(default=[], alias="list")
+    gacha_list: list[EfCharGachaInfo] = Field(alias="list")
     hasMore: bool
     raw_next_seq: str | None = Field(default=None, exclude=True)
     raw_next_ts: str | None = Field(default=None, exclude=True)
@@ -187,7 +189,7 @@ class EfCharGachaResponse(BaseModel):
 class EfWeaponGachaResponse(BaseModel):
     """终末地武器池抽卡响应"""
 
-    gacha_list: list[EfWeaponGachaInfo] = Field(default=[], alias="list")
+    gacha_list: list[EfWeaponGachaInfo] = Field(alias="list")
     hasMore: bool
     raw_next_seq: str | None = Field(default=None, exclude=True)
     raw_next_ts: str | None = Field(default=None, exclude=True)
@@ -213,7 +215,7 @@ class EfWeaponGachaResponse(BaseModel):
             # Other entries still undergo strict validation; do not invent data.
             values["list"] = [
                 draw for draw in values["list"]
-                if not isinstance(draw, dict) or draw.get("kind") not in ("gift_weapon", "gift_weapon_box", "giftweaponbox")
+                if not isinstance(draw, dict) or draw.get("kind") not in ("gift_weapon", "gift_weapon_box", "giftweaponbox", "information")
             ]
         return values
 

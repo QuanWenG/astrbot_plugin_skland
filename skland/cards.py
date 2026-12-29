@@ -366,8 +366,9 @@ async def render_garrison_ranking(board: GarrisonRanking) -> bytes:
 async def render_rogue_info(
     props: RogueData, bg: str | Url, id: int, is_favored: bool
 ) -> bytes:
-    records = props.history.favourRecords if is_favored else props.history.records
-    if not records or not 1 <= id <= len(records):
+    record = props.history.select_record(id, favored=is_favored)
+    if record is None:
+        records = props.history.favourRecords if is_favored else props.history.records
         label = "收藏战绩" if is_favored else "战绩"
         raise ValueError(f"{label}序号无效，当前共 {len(records or [])} 局")
     return await template_to_pic(
@@ -375,7 +376,7 @@ async def render_rogue_info(
         template_name="rogue_info.html.jinja2",
         templates={
             "id": id,
-            "record": records[id - 1],
+            "record": record,
             "is_favored": is_favored,
             "background_image": bg,
             "topic_img": props.topic_img,

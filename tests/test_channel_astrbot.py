@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -192,13 +193,13 @@ async def test_personal_queries_and_context_do_not_cross_sessions(setup, monkeyp
 async def test_v16_backup_and_upgrade(tmp_path):
     store = SklandStore(tmp_path / "up.db")
     await store.initialize()
-    with sqlite3.connect(store.path) as db:
+    with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("DROP TRIGGER channel_role_unavailable")
         db.execute("DROP TRIGGER channel_role_deleted")
         db.execute("DROP TABLE channel_groups")
         db.execute("PRAGMA user_version=16")
     await store.initialize()
-    with sqlite3.connect(store.migration_summary["backup"]) as old:
+    with closing(sqlite3.connect(store.migration_summary["backup"])) as old, old:
         assert old.execute("PRAGMA user_version").fetchone()[0] == 16
     assert SCHEMA_VERSION >= 17 and await ChannelStore(store).subscriptions() == []
 
@@ -255,3 +256,26 @@ async def test_render_channel_escapes_post_and_hides_personal_status(tmp_path, m
             assert "Private" not in texts[-1] and "我的赞" not in texts[-1] and "<unsafe>" in texts[-1]
     finally:
         await renderer.close()
+
+
+async def test_custom_channel_shortcut_enforces_caller_permissions(setup):
+    s = setup
+    await run(s.plugin, Event(admin=True), ["shortcut", "add", "群动态", "channel", "sub"])
+    assert s.plugin._shortcuts.get("群动态") == ["channel", "sub"]
+    replies = [reply async for reply in s.plugin.dynamic_shortcut(Event(message="群动态", group="A"))]
+    assert "管理员" in texts(replies)
+    s.confirm.assert_not_called()
+
+
+async def test_full_personal_list_keeps_page_offsets_and_favorites(setup, monkeypatch):
+    s = setup
+    query = AsyncMock(return_value=(*feed(*map(str, range(9))), 0))
+    monkeypatch.setattr(channel, "get_ark_channel", query)
+    monkeypatch.setattr(channel, "render_channel", s.render)
+    deliver = AsyncMock()
+    monkeypatch.setattr(channel, "send_images", deliver)
+    assert await s.command("A", "-f", "-a") == ""
+    assert query.await_args.kwargs["page_index"] is None
+    assert query.await_args.kwargs["favored"]
+    assert [call.args[0].posts[0].index for call in s.render.await_args_list] == [1, 9]
+    assert len(deliver.await_args.args[1]) == 2

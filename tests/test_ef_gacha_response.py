@@ -1,3 +1,4 @@
+from contextlib import closing
 from copy import deepcopy
 from unittest.mock import AsyncMock
 
@@ -150,11 +151,11 @@ async def test_upgrade_v15_rerun_pool_version_backfill_is_idempotent(tmp_path):
     row = GachaRecord("bot:u", role.uid, "endfield", "weapon", "rerun_wpn_test", "申领",
                       "wpn_1", "测试", 6, False, False, 100, 45, character_id=role.id)
     await store.save_gacha_records([row])
-    with sqlite3.connect(store.path) as db:
+    with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("ALTER TABLE gacha_records DROP COLUMN pool_version")
         db.execute("PRAGMA user_version=15")
     await store.initialize()
-    with sqlite3.connect(store.migration_summary["backup"]) as backup:
+    with closing(sqlite3.connect(store.migration_summary["backup"])) as backup, backup:
         assert backup.execute("PRAGMA user_version").fetchone()[0] == 15
     assert (await store.get_gacha_records("bot:u", role.uid, "endfield"))[0].pool_version is None
     for version in (2, 2, None):
@@ -164,3 +165,37 @@ async def test_upgrade_v15_rerun_pool_version_backfill_is_idempotent(tmp_path):
     grouped = group_endfield_records(saved)
     assert grouped.rerun_weapon_pools[0].total_pulls == 1
     assert grouped.char_total_pulls == 0
+
+
+@pytest.mark.parametrize("model", [EfWeaponGachaResponse, EfCharGachaResponse])
+def test_missing_list_is_not_a_successful_empty_pool(model):
+    with pytest.raises(ValidationError):
+        model.model_validate({"hasMore": False})
+
+
+def test_even_fully_populated_bonus_is_not_a_weapon_pull():
+    payload = {"list": [dict(draw(True), kind="gift_weapon"), draw(True, "959")], "hasMore": False}
+    assert [r.seqId for r in EfWeaponGachaResponse.model_validate(payload).gacha_list] == ["959"]
+
+
+@pytest.mark.asyncio
+async def test_mixed_success_with_failed_rerun_cannot_commit_other_pools(tmp_path, monkeypatch):
+    store = SklandStore(tmp_path / "mixed.db")
+    await store.initialize()
+    _, role = await endfield_account(store)
+    service = SklandService(store)
+    monkeypatch.setattr(SklandLoginAPI, "get_grant_code", AsyncMock(return_value="grant"))
+    monkeypatch.setattr(SklandLoginAPI, "get_role_token_by_uid", AsyncMock(return_value="role"))
+    seen = set()
+    async def page(pool, *args):
+        seen.add(pool)
+        if pool is EndfieldPoolType.RERUN:
+            raise RequestException("temporary error")
+        weapon = pool is EndfieldPoolType.WEAPON
+        model = EfWeaponGachaResponse if weapon else EfCharGachaResponse
+        return model.model_validate({"list": [draw(weapon)], "hasMore": False})
+    monkeypatch.setattr(SklandAPI, "get_ef_gacha_history", page)
+    with pytest.raises(RequestException):
+        await service.endfield_gacha(role.owner_id)
+    assert seen == set(EndfieldPoolType)
+    assert not await store.get_gacha_records(role.owner_id, role.uid, "endfield", character_id=role.id)

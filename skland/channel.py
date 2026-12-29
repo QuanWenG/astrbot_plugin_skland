@@ -1,6 +1,8 @@
 """AstrBot boundary for personal queries, opt-in authorization and group management."""
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from .api.channel import ChannelFeedClient, get_ark_channel, resolve_ark_channel_illustrations
 from .channel_push import media_context, render_channel
 from .channel_store import ChannelStore
@@ -17,10 +19,10 @@ def _manager(event) -> bool:
     if event.get_platform_name() != "aiocqhttp":
         return False
     raw = getattr(event.message_obj, "raw_message", None)
-    if not isinstance(raw, dict):
+    if not isinstance(raw, Mapping):
         return False
     sender = raw.get("sender")
-    return (isinstance(sender, dict) and sender.get("role") in {"admin", "owner"}
+    return (isinstance(sender, Mapping) and sender.get("role") in {"admin", "owner"}
             and str(raw.get("group_id")) == str(event.get_group_id())
             and str(raw.get("user_id")) == str(event.get_sender_id()))
 

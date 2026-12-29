@@ -910,7 +910,9 @@ class SklandService:
             pool_type, char.channel_master_id, token
         )
         previous = None
-        while page is not None:
+        while True:
+            if page is None:
+                raise RequestException("终末地抽卡分页数据不完整")
             records.extend(page.gacha_list)
             cursor = page.next_seq
             if not page.hasMore:
