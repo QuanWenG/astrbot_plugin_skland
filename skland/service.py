@@ -658,7 +658,7 @@ class SklandService:
     async def group_garrison_ranking(
         self, platform_id: str, group_id: str, members: dict[str, str] | None, *, limit: int, requester: str, personal: bool,
         force: bool = False, refresh: bool = True, metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES,
-        recorded_only: bool = False, strategy_id: str | None = None,
+        recorded_only: bool = False, strategy_id: str | None = None, bond_id: str | None = None,
     ) -> GarrisonRanking:
         if not platform_id or not group_id:
             raise ValueError("请在群聊中使用卫戍协议排行")
@@ -678,7 +678,7 @@ class SklandService:
                 await asyncio.gather(*tasks, return_exceptions=True)
             return await self.store.garrison_ranking(platform_id, group_id, members,
                 limit=limit, personal_owner=requester, pin_personal=not personal, metric=metric,
-                recorded_only=recorded_only, strategy_id=strategy_id)
+                recorded_only=recorded_only, strategy_id=strategy_id, bond_id=bond_id)
 
     async def arknights_gacha(
         self, owner_id: str, identity: int | None = None

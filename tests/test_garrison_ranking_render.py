@@ -6,6 +6,7 @@ from PIL import Image
 
 from skland.cards import render_garrison_ranking
 from skland.config import config
+from skland.garrison_layers import GarrisonLayerStats
 from skland.garrison_ranking import GarrisonRanking, GarrisonRankMetric, GarrisonRankRow, GarrisonStrategyStats
 from skland.image_output import image_output
 from skland.renderer import renderer
@@ -220,5 +221,88 @@ async def test_group_and_personal_cards_render_one_complete_image(tmp_path, monk
                             assert font_pixels >= 15
                             (tmp_path / f"{key}-qq.jpg").write_bytes(compressed)
         assert len(layouts) == 11
+    finally:
+        await renderer.close()
+
+
+@pytest.mark.asyncio
+async def test_layer_boards_render_averages_core_icons_and_cutoff(tmp_path, monkeypatch):
+    cores = (
+        GarrisonLayerStats("yanShip", 34, 15300),
+        GarrisonLayerStats("sargonShip", 20, 7600),
+        GarrisonLayerStats("kjeragShip", 14, 4900),
+    )
+    first = GarrisonRankRow(1, "苍松", "航路观察员", 212, "76%", "25小时", 35, 2,
+                            layer_stats=GarrisonLayerStats(None, 68, 28941), favorite_cores=cores)
+    second = replace(first, rank=2, member_name="海盐汽水", doctor_name="明日方舟博士",
+                     layer_stats=GarrisonLayerStats(None, 52, 20706),
+                     favorite_cores=(GarrisonLayerStats("ursusShip", 26, 10660),
+                                     GarrisonLayerStats("yanShip", 16, 6240),
+                                     GarrisonLayerStats("egirShip", 10, 3600)))
+    third = replace(first, rank=3, member_name="林中来信", doctor_name="长夜临光",
+                    layer_stats=GarrisonLayerStats(None, 32, 10650), favorite_cores=cores[:1])
+    fourth = replace(first, rank=4, member_name="超长群名片需要省略且不能遮挡层数", doctor_name="晚星",
+                     layer_stats=GarrisonLayerStats(None, 26, 3180), favorite_cores=())
+    large = tuple(GarrisonLayerStats(key, 12, 14815) for key in ("victoriaShip", "lethaniaShip", "kazimierzShip"))
+    own = replace(first, rank=12, favorite_cores=large, layer_stats=GarrisonLayerStats("victoriaShip", 12, 14815))
+    group = GarrisonRanking([first, second, third, fourth], 4, False, False, second,
+                            metric=GarrisonRankMetric.LAYERS, layer_min_matches=21)
+    personal = replace(group, rows=[own], pinned_row=None, personal=True, bond_id="victoriaShip")
+    overall = replace(group, overall=True, pinned_row=None, bond_id="preciShip", layer_min_matches=10)
+    renderer.configure(tmp_path)
+    try:
+        await renderer.start()
+        new_context = renderer._browser.new_context
+        layouts = []
+
+        async def inspect_context(**options):
+            context = await new_context(**options)
+            await context.route("https://**/*", lambda route: route.abort())
+            close = context.close
+
+            async def inspect():
+                page, = context.pages
+                layouts.append(await page.evaluate("""() => {
+                    const all = s => Array.from(document.querySelectorAll(s));
+                    const rect = e => e.getBoundingClientRect();
+                    const rule = document.querySelector('.layer-rule');
+                    const cutoff = document.querySelector('.layer-threshold');
+                    const text = document.createRange();
+                    text.selectNodeContents(rule);
+                    return {
+                        text: document.body.innerText,
+                        assets: all('img').every(i => i.naturalWidth > 0),
+                        cores: all('.cores').map(el => Array.from(el.querySelectorAll('.core')).map(c =>
+                            [c.querySelector('small').innerText, c.querySelector('b').innerText])),
+                        averages: all('.metric-layers').map(n => n.innerText),
+                        counts: all('.layer-count').map(n => n.innerText),
+                        fit: text.getBoundingClientRect().right <= rect(cutoff).left
+                             && all('.grid,.core,.number,.labels > span,h1').every(el => el.scrollWidth <= el.clientWidth + 1),
+                        noOverlap: all('.core').every(el => rect(el).left >= rect(el.closest('.cores')).left
+                            && rect(el).right <= rect(el.closest('.cores')).right + 1),
+                        width: document.body.scrollWidth
+                    };
+                }"""))
+                await close()
+
+            monkeypatch.setattr(context, "close", inspect)
+            return context
+
+        monkeypatch.setattr(renderer._browser, "new_context", inspect_context)
+        for name, board in [("group", group), ("personal", personal), ("overall", overall)]:
+            content = await render_garrison_ranking(board)
+            (tmp_path / f"layers-{name}.png").write_bytes(content)
+            layout = layouts[-1]
+            assert layout["fit"] and layout["noOverlap"] and layout["assets"]
+            assert layout["width"] == (680 if board.personal else 1040)
+            assert "多人终极模拟" in layout["text"] and f"上榜至少 {board.layer_min_matches} 局" in layout["text"]
+            assert "常用策略" not in layout["text"] and "有效局数" in layout["text"]
+            visible = ([board.pinned_row] if board.pinned_row else []) + board.rows
+            assert layout["averages"] == [row.layer_stats.formatted for row in visible]
+            assert layout["counts"] == [str(row.layer_stats.matches) for row in visible]
+        assert layouts[0]["cores"][1] == [["炎", "450"], ["萨尔贡", "380"], ["谢拉格", "350"]]
+        assert layouts[0]["cores"][-1] == [] and "我的排名" in layouts[0]["text"]
+        assert "维多利亚" in layouts[1]["text"] and "接续名次" in layouts[1]["text"]
+        assert "精准" in layouts[2]["text"] and "只计自身" in layouts[2]["text"] and "苍松" not in layouts[2]["text"]
     finally:
         await renderer.close()
