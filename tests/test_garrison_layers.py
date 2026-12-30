@@ -74,10 +74,14 @@ async def test_combined_and_bond_scores_use_distinct_eligible_matches(store, mon
         assert board.total == 1 and board.pinned_row == board.rows[0]
         return board.rows[0]
 
-    for key, expected, count in [(None, 265, 20), ("yanShip", 280, 10), ("sargonShip", 260, 10), ("preciShip", 75, 20)]:
+    for key, expected, count in [(None, 265, 20), ("yanShip", 200, 10), ("sargonShip", 180, 10), ("preciShip", 75, 20)]:
         row = await ranked(key)
         assert row.layer_stats.average == expected and row.layer_stats.matches == count
-        assert {c.bond_id: c.average for c in row.favorite_cores} == {"yanShip": 280, "sargonShip": 260}
+        favorites = {c.bond_id: c.average for c in row.favorite_cores}
+        if key in ("yanShip", "sargonShip"):
+            assert favorites == {"yanShip": 200, "sargonShip": 180}
+        else:
+            assert favorites == {"yanShip": 280, "sargonShip": 260}
         assert not row.favorite_strategies
 
     # No refresh or re-import is needed. The threshold for one core cannot change another.
@@ -88,6 +92,26 @@ async def test_combined_and_bond_scores_use_distinct_eligible_matches(store, mon
     assert (await ranked("preciShip")).layer_stats.average == 80
     empty = await store.garrison_total_ranking("bot:u", LAYERS, bond_id="yanShip")
     assert not empty.rows and not empty.pinned_row and empty.personal_notice == "场次不足，暂未上榜"
+
+
+@pytest.mark.asyncio
+async def test_core_filter_ranks_by_core_alone_even_when_small_bonds_reverse_order(store):
+    for owner, name, layers in [
+        ("bot:a", "甲", {"yanShip": 200, "preciShip": 120, "raidShip": 80}),
+        ("bot:b", "乙", {"yanShip": 250, "preciShip": 60}),
+    ]:
+        role, = await bind(store, owner, name)
+        await store.merge_garrison_history(owner, role.id, history(*([layers] * 10), {"yanShip": 150, "preciShip": 500}))
+
+    members = {"a": "甲", "b": "乙"}
+    combined = await store.garrison_ranking("bot", "G", members, metric=LAYERS)
+    assert [row.doctor_name for row in combined.rows] == ["甲", "乙"]
+    group = await store.garrison_ranking("bot", "G", members, metric=LAYERS, bond_id="yanShip")
+    overall = await store.garrison_total_ranking("bot:a", LAYERS, bond_id="yanShip")
+    for board in (group, overall):
+        assert [(row.doctor_name, row.layer_stats.matches, row.layer_stats.total) for row in board.rows] == [
+            ("乙", 10, 2500), ("甲", 10, 2000)]
+    assert overall.pinned_row == overall.rows[1]
 
 
 @pytest.mark.asyncio
@@ -194,9 +218,10 @@ async def test_layer_commands_before_refresh_and_delivery(store, monkeypatch):
     assert [result async for result in plugin.shortcut_garrison_layer_rank(event, "炎 我")] == []
     board = render.await_args.args[0]
     assert board.personal and board.metric == LAYERS and board.bond_id == "yanShip"
-    assert board.rows[0].layer_stats.average == 260
+    assert board.rows[0].layer_stats.average == 200
     assert [result async for result in plugin.shortcut_garrison_layer_rank(event, "20")] == []
     assert render.await_args.args[0].bond_id is None
+    assert render.await_args.args[0].rows[0].layer_stats.average == 260
     assert [result async for result in plugin.shortcut_garrison_layer_total(Event(), "精准")] == []
     board = render.await_args.args[0]
     assert board.overall and board.pinned_row.layer_stats.average == 60 and board.bond_id == "preciShip"
