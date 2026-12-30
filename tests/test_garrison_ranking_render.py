@@ -265,12 +265,13 @@ async def test_layer_boards_render_averages_core_icons_and_cutoff(tmp_path, monk
                 layouts.append(await page.evaluate("""() => {
                     const all = s => Array.from(document.querySelectorAll(s));
                     const rect = e => e.getBoundingClientRect();
-                    const rule = document.querySelector('.layer-rule');
+                    const title = document.querySelector('h1');
                     const cutoff = document.querySelector('.layer-threshold');
                     const text = document.createRange();
-                    text.selectNodeContents(rule);
+                    text.selectNodeContents(title);
                     return {
                         text: document.body.innerText,
+                        headline: title.innerText,
                         assets: all('img').every(i => i.naturalWidth > 0),
                         cores: all('.cores').map(el => Array.from(el.querySelectorAll('.core')).map(c =>
                             [c.querySelector('small').innerText, c.querySelector('b').innerText])),
@@ -295,14 +296,17 @@ async def test_layer_boards_render_averages_core_icons_and_cutoff(tmp_path, monk
             layout = layouts[-1]
             assert layout["fit"] and layout["noOverlap"] and layout["assets"]
             assert layout["width"] == (680 if board.personal else 1040)
-            assert "多人终极模拟" in layout["text"] and f"上榜至少 {board.layer_min_matches} 局" in layout["text"]
+            assert not any(label in layout["text"] for label in (
+                "多人终极模拟", "所有达标盟约求和", "加同局达标小盟约", "只计自身"))
+            assert f"上榜至少 {board.layer_min_matches} 局" in layout["text"]
             assert "常用策略" not in layout["text"] and "有效局数" in layout["text"]
             visible = ([board.pinned_row] if board.pinned_row else []) + board.rows
             assert layout["averages"] == [row.layer_stats.formatted for row in visible]
             assert layout["counts"] == [str(row.layer_stats.matches) for row in visible]
         assert layouts[0]["cores"][1] == [["炎", "450"], ["萨尔贡", "380"], ["谢拉格", "350"]]
         assert layouts[0]["cores"][-1] == [] and "我的排名" in layouts[0]["text"]
-        assert "维多利亚" in layouts[1]["text"] and "接续名次" in layouts[1]["text"]
-        assert "精准" in layouts[2]["text"] and "只计自身" in layouts[2]["text"] and "苍松" not in layouts[2]["text"]
+        assert layouts[0]["headline"] == "本群层数排行"
+        assert layouts[1]["headline"] == "我的群层数排名 · 维多利亚" and "接续名次" in layouts[1]["text"]
+        assert layouts[2]["headline"] == "层数总榜 · 精准" and "苍松" not in layouts[2]["text"]
     finally:
         await renderer.close()

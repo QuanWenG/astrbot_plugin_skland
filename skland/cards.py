@@ -46,7 +46,7 @@ from .garrison import (
 from .garrison_assets import read_band_resources, resolve_band_resources, resolve_bond_resources, resolve_equipment_resources
 from .garrison_dps import DpsReport
 from .garrison_dps_engine import DPS_SAMPLE_SECONDS
-from .garrison_layers import layer_bonds, layer_thresholds
+from .garrison_layers import layer_bonds
 from .garrison_ranking import GarrisonRanking, GarrisonRankMetric
 from .schemas.arknights.garrison import GarrisonHistory
 from .schemas.help import help_view, help_layout
@@ -348,12 +348,8 @@ async def render_garrison_ranking(board: GarrisonRanking) -> bytes:
     } if strategy_ids else {}
     bonds = layer_bonds() if by_layers else {}
     title = board.title
-    layer_rule = "所有达标盟约求和"
     if board.bond_id:
-        target = bonds[board.bond_id]
-        title += f" · {target['name']}"
-        threshold = layer_thresholds()[board.bond_id]
-        layer_rule = f"{target['name']}超过 {threshold} 层，" + ("加同局达标小盟约" if target["core"] else "只计自身")
+        title += f" · {bonds[board.bond_id]['name']}"
     if board.strategy_id is not None:
         if board.overall:
             title = "策略胜率总榜"
@@ -365,7 +361,7 @@ async def render_garrison_ranking(board: GarrisonRanking) -> bytes:
         template_path=str(TEMPLATES_DIR), template_name="garrison_ranking.html.jinja2",
         templates={"board": board, "width": width, "title": title, "strategy_names": strategy_names,
                    "strategy_avatars": strategy_avatars, "avatar_placeholder": avatar_placeholder,
-                   "bonds": bonds, "layer_rule": layer_rule},
+                   "bonds": bonds},
         filters={"garrison_decoration": garrison_decoration, "garrison_trophy_icon": garrison_trophy_icon,
                  "garrison_win_rate": format_garrison_win_rate, "garrison_bond_icon": garrison_bond_icon},
         pages={"viewport": {"width": width, "height": 1}}, device_scale_factor=1.5,
