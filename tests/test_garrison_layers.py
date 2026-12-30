@@ -77,11 +77,7 @@ async def test_combined_and_bond_scores_use_distinct_eligible_matches(store, mon
     for key, expected, count in [(None, 265, 20), ("yanShip", 200, 10), ("sargonShip", 180, 10), ("preciShip", 75, 20)]:
         row = await ranked(key)
         assert row.layer_stats.average == expected and row.layer_stats.matches == count
-        favorites = {c.bond_id: c.average for c in row.favorite_cores}
-        if key in ("yanShip", "sargonShip"):
-            assert favorites == {"yanShip": 200, "sargonShip": 180}
-        else:
-            assert favorites == {"yanShip": 280, "sargonShip": 260}
+        assert {c.bond_id: c.average for c in row.favorite_cores} == {"yanShip": 200, "sargonShip": 180}
         assert not row.favorite_strategies
 
     # No refresh or re-import is needed. The threshold for one core cannot change another.
@@ -106,6 +102,7 @@ async def test_core_filter_ranks_by_core_alone_even_when_small_bonds_reverse_ord
     members = {"a": "甲", "b": "乙"}
     combined = await store.garrison_ranking("bot", "G", members, metric=LAYERS)
     assert [row.doctor_name for row in combined.rows] == ["甲", "乙"]
+    assert [row.favorite_cores[0].average for row in combined.rows] == [200, 250]
     group = await store.garrison_ranking("bot", "G", members, metric=LAYERS, bond_id="yanShip")
     overall = await store.garrison_total_ranking("bot:a", LAYERS, bond_id="yanShip")
     for board in (group, overall):
@@ -132,7 +129,7 @@ async def test_layer_archives_skip_incomplete_bonds_and_keep_sibling_layers(stor
 
 
 @pytest.mark.asyncio
-async def test_favorites_use_frequency_then_recency_and_keep_each_small_bond_once(store):
+async def test_favorites_use_frequency_then_recency_and_only_their_own_layers(store):
     role, = await bind(store, "bot:a", "常用")
     small, = await bind(store, "bot:b", "只有小盟约")
     games = [{"yanShip": 210, "raidShip": 60, "preciShip": 70}] * 5
@@ -142,9 +139,21 @@ async def test_favorites_use_frequency_then_recency_and_keep_each_small_bond_onc
     board = await store.garrison_total_ranking("bot:a", LAYERS)
     first, last = board.rows
     assert [(c.bond_id, c.matches, c.average) for c in first.favorite_cores] == [
-        ("yanShip", 5, 340), ("sargonShip", 2, 230), ("ursusShip", 2, 200)]
+        ("yanShip", 5, 210), ("sargonShip", 2, 230), ("ursusShip", 2, 200)]
     assert not last.favorite_cores and last.layer_stats.average == 55
     assert not (await store.garrison_total_ranking("bot:a", LAYERS, bond_id="yanShip")).rows
+
+
+@pytest.mark.asyncio
+async def test_high_combined_score_does_not_inflate_favorite_core_averages(store):
+    role, = await bind(store, "bot:a", "博士")
+    game = {"yanShip": 950, "sargonShip": 180, "preciShip": 80}
+    await store.merge_garrison_history(role.owner_id, role.id, history(*([game] * 10)))
+    overall = await store.garrison_total_ranking(role.owner_id, LAYERS)
+    own = await store.garrison_ranking("bot", "G", {"a": "群友"}, personal_owner=role.owner_id, metric=LAYERS)
+    for row in (overall.rows[0], overall.pinned_row, own.rows[0]):
+        assert row.layer_stats.average == 1210
+        assert {c.bond_id: c.average for c in row.favorite_cores} == {"yanShip": 950, "sargonShip": 180}
 
 
 @pytest.mark.asyncio

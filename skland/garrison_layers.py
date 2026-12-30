@@ -75,17 +75,12 @@ def _match_scores(
             layers[key] = max(layers.get(key, 0), layer)
     if not layers:
         return {}
-    if target in cores:
-        # Use each core's own layers for both the ranking and the favorites column.
-        return {key: value for key, value in layers.items() if key in cores}
-
-    small = sum(value for key, value in layers.items() if key not in cores)
-    scores: dict[str | None, int] = {key: value + small for key, value in layers.items() if key in cores}
+    # Favorites and named rankings always use the bond's own layers.
+    scores: dict[str | None, int] = {
+        key: value for key, value in layers.items() if key in cores or key == target
+    }
     if target is None:
-        # Several cores can share a small bond. Count it only once in the combined score.
         scores[None] = sum(layers.values())
-    elif target in layers:
-        scores[target] = layers[target]
     return scores
 
 
