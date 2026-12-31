@@ -79,6 +79,8 @@ CATALOG = (
                  "回复详情用 /img 取图，音乐帖用 /audio 查看官方入口。", "仅本人扫码或 token 绑定的方舟角色"),
     )),
     HelpSection("endfield", "明日方舟：终末地", "ENDFIELD", (
+        HelpItem("zmd2026", "终末地年报", "/zmd2026", "2026 年干员、养成、抽卡与高难回顾",
+                 "/zmd2026 -r 2\n/zmd2026 @群友\n别名 /ef2026、/终末地2026。私聊 /导入小黑盒 小黑盒ID 补充历史。"),
         HelpItem("efcard", "终末地角色", "/sk efcard", "角色、养成与体力信息",
                  "/sk efcard -r 2\n/sk efcard -a"),
         HelpItem("efgacha", "终末地抽卡", "/终末地抽卡记录", "重构寻访与武器申领分期统计",
