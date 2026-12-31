@@ -105,13 +105,22 @@ async def _manage(plugin, event, action, args):
 async def _media(plugin, event, action):
     reply = plugin._reply_id(event)
     group = str(event.get_group_id() or "")
-    data = None
+    data, expired = None, False
     if reply and group:
-        data = await plugin.store.get_context("channel:" + str(event.get_platform_id()), group, "channel_push", reply)
+        data, expired = await plugin.store.get_context_state(
+            "channel:" + str(event.get_platform_id()), group, "channel_push", reply
+        )
     if not data:
-        data = await plugin.store.get_context(plugin._owner_id(event), str(event.unified_msg_origin), "channel", reply)
+        data, personal_expired = await plugin.store.get_context_state(
+            plugin._owner_id(event), str(event.unified_msg_origin), "channel", reply
+        )
+        expired = expired or personal_expired
     if not data:
-        raise ValueError("请回复有效的本群公开推送或本人动态详情图片")
+        if expired:
+            raise ValueError("该动态的引用记录已过期，请用 /动态频道 -i 序号 重新查询并回复详情图片")
+        if reply:
+            raise ValueError("未找到这条动态的引用记录，可能已过期或未取得消息回执。请回复本群推送或用 /动态频道 -i 序号 重新查询")
+        raise ValueError("请回复本群公开推送或本人动态详情图片")
     if action == "audio":
         if not data.get("music"):
             raise ValueError("该动态不是音乐帖")

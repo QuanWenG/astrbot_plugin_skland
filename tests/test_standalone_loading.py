@@ -62,6 +62,8 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
             spec.loader.exec_module(entry)
             context = SimpleNamespace(get_registered_star=Mock(return_value=None))
             config = {"auto_update_resources": False}
+            if existing_database:
+                config.update(context_ttl=120, channel_context_ttl=7200)
             if startup_update:
                 config["startup_update_resources"] = True
             obj = entry.SklandPlugin(context, config)
@@ -88,6 +90,9 @@ async def test_real_plugin_loads_and_initializes_without_arksupport(tmp_path, st
                 assert [account.owner_id for account in accounts] == (["bot:u"] if existing_database else [])
                 replies = [reply async for reply in obj.skland(Event(group="G"), "version")]
                 assert f"森空岛助手运行版本：{entry.PLUGIN_VERSION}" in texts(replies)
+                assert entry.runtime_config.context_ttl == (120 if existing_database else 300)
+                expected_ttl = 7200 if existing_database else 604800
+                assert f"动态频道取图有效期：{expected_ttl} 秒" in texts(replies)
                 await obj._import_support_after_login(Event(group="B"), "bot:u")
                 context.get_registered_star.assert_called_once_with("astrbot_plugin_arksupport")
                 if existing_database:

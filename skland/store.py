@@ -1054,9 +1054,22 @@ class SklandStore:
                 await db.execute("INSERT OR REPLACE INTO query_context VALUES (?,?,?,?,?,?)", (owner, session, key, kind, json.dumps(payload, ensure_ascii=False), time.time() + ttl))
 
     async def get_context(self, owner, session, kind, message_id="") -> dict | None:
+        data, _ = await self.get_context_state(owner, session, kind, message_id)
+        return data
+
+    async def get_context_state(self, owner, session, kind, message_id="") -> tuple[dict | None, bool]:
+        """Return the live payload and whether this exact reference is known to have expired."""
         async with self.connection() as db:
-            row = await (await db.execute("SELECT payload FROM query_context WHERE owner_id=? AND session_id=? AND kind=? AND message_id=? AND expires_at>?", (owner, session, kind, str(message_id), time.time()))).fetchone()
-            return json.loads(row[0]) if row else None
+            row = await (await db.execute(
+                """SELECT payload, expires_at FROM query_context
+                   WHERE owner_id=? AND session_id=? AND kind=? AND message_id=?""",
+                (owner, session, kind, str(message_id)),
+            )).fetchone()
+        if row is None:
+            return None, False
+        if row["expires_at"] <= time.time():
+            return None, True
+        return json.loads(row["payload"]), False
 
     async def shortcuts(self) -> dict[str, list[str]]:
         async with self.connection() as db:

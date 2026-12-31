@@ -24,10 +24,10 @@
     "hint": "rogue 使用主题背景；其余可用 default、random、Lolicon 或与角色卡相同的自定义路径。失败回退内置背景。"
   },
   "context_ttl": {
-    "description": "图片查询上下文有效期（秒）",
+    "description": "普通图片查询上下文有效期（秒）",
     "type": "int",
     "default": 300,
-    "hint": "用于回复图片查询背景、线索与战绩详情，按平台实例、会话和用户隔离。"
+    "hint": "用于回复图片查询背景、线索与战绩详情。动态频道使用单独的有效期。"
   },
   "auto_sign": {
     "description": "启用每日自动签到",
@@ -125,6 +125,12 @@
     "type": "int",
     "default": 10,
     "hint": "最小为 1 分钟。仅检查已单独授权并订阅的群，恢复订阅时不补发历史。"
+  },
+  "channel_context_ttl": {
+    "description": "动态频道取图有效期（秒）",
+    "type": "int",
+    "default": 604800,
+    "hint": "默认 7 天，最少 1 秒。适用于新发送的群推送和个人动态详情的 /img、/audio。修改后不追溯旧消息。"
   },
   "forward_image_limit": {
     "description": "合并转发每条最多图片数",
