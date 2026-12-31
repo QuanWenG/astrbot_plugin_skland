@@ -8,6 +8,7 @@ from statistics import median
 import aiosqlite
 
 from .garrison import format_garrison_duration, format_garrison_win_rate
+from .garrison_layers import LAYER_MIN_MATCHES, GarrisonLayerStats, layer_entry_matches, read_layer_stats
 from .schemas.arknights.garrison import GARRISON_SEASON
 
 
@@ -22,6 +23,7 @@ class GarrisonRankMetric(StrEnum):
     TROPHIES = "trophies"
     WIN_RATE = "winrate"
     WIN_STREAK = "streak"
+    LAYERS = "layers"
     DURATION = "duration"
     BOSS_KILLS = "boss"
     HIDDEN_BOSS_KILLS = "hidden"
@@ -32,6 +34,7 @@ class GarrisonRankMetric(StrEnum):
             self.TROPHIES: "奖杯",
             self.WIN_RATE: "胜率",
             self.WIN_STREAK: "连胜",
+            self.LAYERS: "层数",
             self.DURATION: "游戏时长",
             self.BOSS_KILLS: "BOSS 击杀",
             self.HIDDEN_BOSS_KILLS: "隐秘 BOSS 击杀",
@@ -70,6 +73,8 @@ class GarrisonRankRow:
     strategy_stats: GarrisonStrategyStats | None = None
     longest_win_streak: int | None = None
     current_win_streak: int | None = None
+    layer_stats: GarrisonLayerStats | None = None
+    favorite_cores: tuple[GarrisonLayerStats, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,8 @@ class GarrisonRanking:
     strategy_id: str | None = None
     personal_notice: str | None = None
     strategy_min_matches: int | None = None
+    bond_id: str | None = None
+    layer_min_matches: int | None = None
 
     @property
     def title(self) -> str:
@@ -248,13 +255,17 @@ async def read_garrison_ranking(
     db: aiosqlite.Connection, names: dict[str, str] | None, *,
     limit: int = 10, personal_owner: str | None = None, pin_personal: bool = False,
     metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, recorded_only: bool = False,
-    strategy_id: str | None = None,
+    strategy_id: str | None = None, bond_id: str | None = None,
 ) -> GarrisonRanking:
     """Rank the supplied group members, or all locally archived users when names is None."""
     if not 1 <= limit <= 30:
         raise ValueError("排行人数必须在 1–30 之间")
     by_strategy = strategy_id is not None
+    if by_strategy and (bond_id is not None or metric == GarrisonRankMetric.LAYERS):
+        raise ValueError("层数排行不能同时指定策略")
     metric = GarrisonRankMetric.WIN_RATE if by_strategy else GarrisonRankMetric(metric)
+    if bond_id is not None:
+        metric = GarrisonRankMetric.LAYERS
     if not db.in_transaction:
         await db.execute("BEGIN")
     overall = names is None
@@ -265,10 +276,12 @@ async def read_garrison_ranking(
     # Only metrics scored from the combined totals need them for every candidate.
     by_cups = metric == GarrisonRankMetric.TROPHIES
     by_streak = metric == GarrisonRankMetric.WIN_STREAK
+    by_layers = metric == GarrisonRankMetric.LAYERS
     role_ids = [role["id"] for role in roles]
-    needs_totals_to_rank = not (by_cups or by_strategy or by_streak)
+    needs_totals_to_rank = not (by_cups or by_strategy or by_streak or by_layers)
     totals = await _rank_totals(db, role_ids) if needs_totals_to_rank else {}
     streaks = await _rank_win_streaks(db, role_ids) if by_streak else {}
+    layers, favorite_cores = await read_layer_stats(db, role_ids, bond_id) if by_layers else ({}, {})
     target_stats = {}
     if by_strategy:
         strategies = await _rank_strategies(db, role_ids, strategy_id)
@@ -283,20 +296,29 @@ async def read_garrison_ranking(
                 qq_keys[item["owner_id"]] = (item["platform_id"], item["union_key"])
     requester = qq_keys.get(personal_owner, personal_owner)
     owners = {role["id"]: qq_keys.get(role["owner_id"], role["owner_id"]) for role in roles}
-    minimum_matches = _strategy_entry_matches(roles, target_stats, owners) if by_strategy else STRATEGY_MIN_MATCHES
+    strategy_minimum = _strategy_entry_matches(roles, target_stats, owners) if by_strategy else None
+    layer_minimum = layer_entry_matches(layers, owners) if by_layers else None
     best = {}
     personal_notice = None
     for role in roles:
         owner = owners[role["id"]]
         in_main = True
-        if by_strategy:
+        if layer_minimum is not None:
+            layer = layers.get(role["id"])
+            if layer is None or layer.matches < LAYER_MIN_MATCHES:
+                if owner == requester:
+                    personal_notice = "场次不足，暂未上榜"
+                continue
+            value = layer.average
+            in_main = layer.matches >= layer_minimum
+        elif strategy_minimum is not None:
             stat = target_stats.get(role["id"])
             if stat is None:
                 if owner == requester:
                     personal_notice = "场次不足，暂未上榜"
                 continue
             value = Fraction(stat.wins, stat.matches)
-            in_main = stat.wins > 0 and stat.matches >= minimum_matches
+            in_main = stat.wins > 0 and stat.matches >= strategy_minimum
         elif by_streak:
             streak = streaks.get(role["id"])
             value = streak["longest_win_streak"] if streak is not None else None
@@ -328,7 +350,7 @@ async def read_garrison_ranking(
     visible_ids = [role["id"] for _, role, _, _ in selected]
     if not needs_totals_to_rank:
         totals = await _rank_totals(db, visible_ids)
-    favorites = await _rank_strategies(db, visible_ids)
+    favorites = {} if by_layers else await _rank_strategies(db, visible_ids)
     rows = []
     pinned_row = None
     for rank, role, listed, is_owner in selected:
@@ -344,6 +366,8 @@ async def read_garrison_ranking(
             target_stats.get(role_id),
             longest_win_streak=streak["longest_win_streak"] if streak is not None else None,
             current_win_streak=streak["current_win_streak"] if streak is not None else None,
+            layer_stats=layers.get(role_id),
+            favorite_cores=favorite_cores.get(role_id, ()),
         )
         if listed:
             rows.append(row)
@@ -352,4 +376,5 @@ async def read_garrison_ranking(
     if requester in best:
         personal_notice = None
     return GarrisonRanking(rows, listed_count, recorded_only, personal_only, pinned_row, metric, overall,
-                           strategy_id, personal_notice, strategy_min_matches=minimum_matches if by_strategy else None)
+                           strategy_id, personal_notice, strategy_min_matches=strategy_minimum,
+                           bond_id=bond_id, layer_min_matches=layer_minimum)

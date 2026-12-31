@@ -1027,7 +1027,7 @@ class SklandStore:
         self, platform_id: str, group_id: str, members: dict[str, str] | None, *,
         limit: int = 10, personal_owner: str | None = None, pin_personal: bool = False,
         metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, recorded_only: bool = False,
-        strategy_id: str | None = None,
+        strategy_id: str | None = None, bond_id: str | None = None,
     ) -> GarrisonRanking:
         if not platform_id or not group_id:
             raise ValueError("请在群聊中使用卫戍协议排行")
@@ -1038,14 +1038,15 @@ class SklandStore:
             names = {f"{platform_id}:{sender_id}": nickname for sender_id, nickname in (members or {}).items()}
             return await read_garrison_ranking(db, names, limit=limit, personal_owner=personal_owner,
                 pin_personal=pin_personal, metric=metric, recorded_only=recorded_only or members is None,
-                strategy_id=strategy_id)
+                strategy_id=strategy_id, bond_id=bond_id)
 
     async def garrison_total_ranking(
-        self, owner_id: str, metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, *, strategy_id: str | None = None,
+        self, owner_id: str, metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES, *,
+        strategy_id: str | None = None, bond_id: str | None = None,
     ) -> GarrisonRanking:
         async with self.connection() as db:
             return await read_garrison_ranking(db, None, personal_owner=owner_id, pin_personal=True, metric=metric,
-                strategy_id=strategy_id)
+                strategy_id=strategy_id, bond_id=bond_id)
 
     async def save_context(self, owner, session, kind, payload, *, message_id="", ttl=300):
         async with self.connection() as db:

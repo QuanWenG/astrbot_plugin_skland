@@ -65,7 +65,8 @@ from .skland.sanity import (
 from .skland.service import ARKNIGHTS, ENDFIELD, SklandService
 from .skland.background import resolve_background, background_bytes
 from .skland.commands import (
-    GARRISON_EXACT_COMMANDS, GARRISON_STRATEGY_COMMAND, GARRISON_STRATEGY_TOTAL_COMMAND,
+    GARRISON_EXACT_COMMANDS, GARRISON_LAYER_COMMAND, GARRISON_LAYER_TOTAL_COMMAND,
+    GARRISON_STRATEGY_COMMAND, GARRISON_STRATEGY_TOTAL_COMMAND,
     GARRISON_WIN_STREAK_COMMAND, GARRISON_WIN_STREAK_TOTAL_COMMAND, match_garrison_command,
     parse_garrison_dps, parse_garrison_rank, take_option, take_role, validate_shortcut,
 )
@@ -93,7 +94,8 @@ HELP = """森空岛助手（sk / skland）
 单局 DPS：卫戍协议 DPS [局序号] [-r 角色序号]｜/sk garrison dps [局序号] [-r 角色序号]
 群榜：卫戍协议排行 [1–30 或 我] [指标]｜/sk garrison rank [人数或 --me] [--by 指标]
 总榜：卫戍协议总榜 [指标]｜/sk garrison rank --global [--by 指标]（前 10 名及自己）
-排行指标：奖杯（默认）、胜率（100 杯起）、连胜、游戏时长、BOSS击杀、隐秘BOSS击杀
+排行指标：奖杯（默认）、胜率（100 杯起）、连胜、层数、游戏时长、BOSS击杀、隐秘BOSS击杀
+层数榜用「卫戍协议层数排行」[盟约名] [1–30 或 我] 或「卫戍协议层数总榜」[盟约名]（多人终极模拟，至少 10 局达标）
 连胜榜用「卫戍协议连胜排行」[1–30 或 我] 或「卫戍协议连胜总榜」，也可在原指令后加「连胜」（按本季多人终极模拟归档战绩的最长连胜）
 策略胜率榜用「卫戍协议策略排行」<名称或 ID> [1–30 或 我] 或「卫戍协议策略总榜」<名称或 ID>（100 杯及 10 场起）
 策略参数也可写在群榜或总榜后面，例如「卫戍协议总榜 策略 神秘顾客」
@@ -154,6 +156,7 @@ class SklandPlugin(Star):
         runtime_config.background_source = self.config.get("background_source", "default")
         runtime_config.rogue_background_source = self.config.get("rogue_background_source", "rogue")
         runtime_config.context_ttl = max(1, int(self.config.get("context_ttl", 300)))
+        runtime_config.garrison_layer_thresholds = self.config.get("garrison_layer_thresholds", {})
         runtime_config.endfield_background_simple = bool(
             self.config.get("endfield_background_simple", False)
         )
@@ -578,6 +581,16 @@ class SklandPlugin(Star):
         async for result in self._run_garrison_entry(event, GARRISON_WIN_STREAK_TOTAL_COMMAND, str(args)):
             yield result
 
+    @filter.command("卫戍协议层数排行")
+    async def shortcut_garrison_layer_rank(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, GARRISON_LAYER_COMMAND, str(args)):
+            yield result
+
+    @filter.command("卫戍协议层数总榜")
+    async def shortcut_garrison_layer_total(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run_garrison_entry(event, GARRISON_LAYER_TOTAL_COMMAND, str(args)):
+            yield result
+
     @filter.command("卫戍协议策略排行")
     async def shortcut_garrison_strategy_rank(self, event: AstrMessageEvent, args: GreedyStr):
         async for result in self._run_garrison_entry(event, GARRISON_STRATEGY_COMMAND, str(args)):
@@ -945,7 +958,8 @@ class SklandPlugin(Star):
                 aliases = await self.store.garrison_qq_aliases(platform_id, {sender: identity})
                 if sender in aliases:
                     owner_id = f"{platform_id}:{aliases[sender]}"
-            board = await self.store.garrison_total_ranking(owner_id, query.metric, strategy_id=strategy_id)
+            board = await self.store.garrison_total_ranking(owner_id, query.metric, strategy_id=strategy_id,
+                                                            bond_id=query.bond_id)
             title = "卫戍协议总榜"
             empty = "卫戍协议总榜暂无符合条件的该策略战绩。" if strategy_id else "卫戍协议总榜暂无可排名的战绩。"
         else:
@@ -954,6 +968,10 @@ class SklandPlugin(Star):
             empty = "你在本群暂未入榜。" if query.personal else "本群暂无可排名的卫戍战绩。"
             if strategy_id and not query.personal:
                 empty = "本群暂无符合条件的该策略战绩。"
+        if board.layer_min_matches is not None:
+            title = "卫戍协议层数总榜" if query.overall else "卫戍协议层数排行"
+            if not query.personal:
+                empty = f"{title}暂无符合条件的战绩，需至少 {board.layer_min_matches} 局有效的多人终极模拟。"
         if not board.rows and not board.pinned_row:
             return board.personal_notice or empty
         await send_images(event, [await render_garrison_ranking(board)], prepare=image_output.prepare, title=title)
@@ -1005,7 +1023,7 @@ class SklandPlugin(Star):
                         diagnostics.listed_members, candidate_count, len(identities), len(aliases), bound_count)
         board = await self.service.group_garrison_ranking(platform_id, group_id, members,
             limit=query.limit, requester=owner_id, personal=query.personal, force=query.force, refresh=refresh,
-            metric=query.metric, recorded_only=recorded_only, strategy_id=strategy_id)
+            metric=query.metric, recorded_only=recorded_only, strategy_id=strategy_id, bond_id=query.bond_id)
         if diagnostics is not None:
             logger.info("[卫戍群榜] 群=%s 指标=%s 入榜=%d 榜单条目=%d", group_key, query.metric, board.total, len(board.rows))
         return board
