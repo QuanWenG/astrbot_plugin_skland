@@ -1,4 +1,38 @@
-# 上游差异与特化保留清单（v2.3.0）
+# 上游差异与适配清单 · v2.9.1
+
+移植范围为 `a33bf84..9198763`。本地基线为 `develop` 上的 `d21ae86`。上游涉及 189 个文件，每项对应的本地文件、处理方式及校验值见 [审阅记录](tools/upstream_manifest.json)。
+
+| 上游变化 | AstrBot 实现 | 保留的本地行为 |
+| --- | --- | --- |
+| 重构池、武器申领、期次及赠礼 | `skland/schemas/endfield/gacha/`、`gacha.py`、`service.py`、`store.py` | 旧记录兼容、按角色隔离、负数切片、整批写入、缓存回退 |
+| 终末地图标 | `api/resources.py`、`schemas/endfield/item_icons.py`、`resourcesync.py` | 在资源更新时获取官方索引，失败保留缓存，渲染时允许缺图 |
+| 罗德岛动态频道 | `api/channel.py`、`channel.py`、`channel_push.py`、`channel_store.py` | 个人和群消息分开。群授权、订阅和进度按平台实例及群 ID 隔离 |
+| 卫戍协议查询与同局识别 | `garrison.py`、`schemas/arknights/garrison_detail.py`、`store.py`、`service.py` | 最近 20 局、DPS、策略榜和赛季统计继续使用本地档案。收藏从当前官方响应独立取号 |
+| 干员、理智、肉鸽与方舟抽卡 | `schemas/arknights/`、`cards.py`、`card_cache.py`、`service.py` | Box 指定页、完整模组、角色快照与助战导出。头像不可用时保留抽卡结果 |
+| PicMenu 帮助与 htmlrender | `schemas/help.py`、`resources/templates/help_*.jinja2`、`renderer.py` | 使用 AstrBot 原生命令和本地 Playwright，文字帮助继续可用 |
+| QQ 合并转发 | `interactions.py`、`image_output.py` | OneBot 和 Satori 默认每批 8 张。QQ 官方仍使用原压缩策略 |
+| ORM、PostgreSQL 迁移、调度 | `store.py`、`channel_store.py`、`main.py` | 继续使用 SQLite、升级前备份、版本化事务及插件启停任务 |
+
+## 动态频道与上游的差异
+
+- 本群首次订阅或授权时，必须使用发起人本人的扫码或 token 绑定角色并确认。切换默认角色不会引起授权切换。退订清空本群待发记录并保留授权。恢复订阅重新建立当前帖子基线。
+- 授权人或 AstrBot 管理员单独撤销该群授权。角色失效、解绑或明确拒绝授权时相关群保留订阅并暂停。私聊撤销校验同平台身份及目标群。
+- 公开推送隐藏点赞、已读和个人序号。回复公开消息时精确匹配本群回执，个人详情沿用用户及会话隔离。音乐帖提供官方网页入口。
+- 新推送和个人详情的引用记录默认有效 7 天，由 `channel_context_ttl` 按秒配置。普通图片查询继续使用 `context_ttl`。
+- 主动消息按平台回执区分已送达、明确失败和结果未知。已提交发送但结果未知的批次不自动重发。仅明确失败且当前仍可见的帖子保留重试资格。
+
+## 验证入口
+
+- `tests/test_channel_astrbot.py` 与 `tests/test_ark_channel_*.py` 覆盖逐群授权、重启、撤销、回执、部分发送失败、凭证与分页。
+- `tests/test_garrison_port.py` 配合本地战绩、排行和模拟 DPS 测试，验证详情、收藏顺序、同局筛选、归档和官方总数。
+- `tests/test_ef_gacha_*.py` 与 `tests/test_ef_item_icons.py` 验证期次、缺失数据、奖励页、失败回退与旧库回填。
+- `tests/test_visual_port.py`、图形帮助和频道、卫戍详情测试采用离线 Chromium。HTTP 模拟与本地事件测试无法验证真实账号权限、群内主动发送限制或 CDN 可达性。
+
+下方保留之前移植的历史记录。当前行为与命令以 [README](README.md) 为准。
+
+---
+
+## 历史记录 · 上游差异与特化保留清单（v2.3.0）
 
 本轮从 `0ac997a99d41e5d7fa36ae37e772ec919a210419` 移植至
 `a33bf84199f2511ed0716fa4eb80cf89dbce9f45`。本地起点为

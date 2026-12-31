@@ -154,6 +154,8 @@ async def test_public_facade_forwards_contract_without_host_import():
     method = next(node for node in ast.walk(tree) if isinstance(node, ast.AsyncFunctionDef) and node.name == "export_arknights_raw_rosters")
     namespace = {}
     exec(compile(ast.Module(body=[method], type_ignores=[]), "main.py", "exec"), namespace)
-    provider = SimpleNamespace(raw_operator_rosters=AsyncMock(return_value={"schema_version": 1}))
+    provider = SimpleNamespace(refresh_role_profiles_if_due=AsyncMock(),
+        raw_operator_rosters=AsyncMock(return_value={"schema_version": 1}))
     assert await namespace[method.name](SimpleNamespace(service=provider), "bot:u", allow_empty=True) == {"schema_version": 1}
+    provider.refresh_role_profiles_if_due.assert_awaited_once_with("bot:u")
     provider.raw_operator_rosters.assert_awaited_once_with("bot:u", allow_empty=True)

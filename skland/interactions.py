@@ -69,14 +69,19 @@ async def react(event, state):
 async def send_images(event, images, *, prepare, title="森空岛"):
     from astrbot.api.event import MessageChain
     from astrbot.api.message_components import Image, Node, Nodes
-    images = [prepare(event.get_platform_name(), content, "card") for content in images]
-    if len(images) > 1 and event.get_platform_name() in {"aiocqhttp", "satori"}:
-        nodes = [Node(uin=event.get_self_id(), name=f"{title} · 第 {i} 页", content=[Image.fromBytes(content)])
-                 for i, content in enumerate(images, 1)]
-        try:
-            await event.send(MessageChain([Nodes(nodes)]))
-            return
-        except Exception as exc:
-            logger.warning("合并转发失败，改为逐图发送：%s", type(exc).__name__)
-    for content in images:
-        await event.send(MessageChain([Image.fromBytes(content)]))
+    from .config import config
+
+    platform = event.get_platform_name()
+    limit = config.forward_image_limit if platform in {"aiocqhttp", "satori"} else 1
+    for offset in range(0, len(images), limit):
+        batch = [Image.fromBytes(prepare(platform, data, "card")) for data in images[offset:offset + limit]]
+        if len(batch) > 1:
+            nodes = [Node(uin=event.get_self_id(), name=f"{title} · 第 {i} 页", content=[image])
+                     for i, image in enumerate(batch, offset + 1)]
+            try:
+                await event.send(MessageChain([Nodes(nodes)]))
+                continue
+            except Exception as exc:
+                logger.warning("合并转发失败，本批改为逐图发送：%s", type(exc).__name__)
+        for image in batch:
+            await event.send(MessageChain([image]))

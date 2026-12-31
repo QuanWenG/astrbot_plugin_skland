@@ -382,6 +382,7 @@ async def test_v10_recovers_personal_entries_from_v8_backup_without_restoring_re
     with sqlite3.connect(store.path) as source, sqlite3.connect(backup) as old:
         source.backup(old)
         old.execute("DROP TABLE garrison_season_trophies")
+        old.execute("DROP TABLE role_profile_refresh")
         old.execute("DROP TABLE garrison_group_queries")
         old.execute("DROP TABLE garrison_qq_identities")
         old.execute("INSERT INTO garrison_group_members VALUES ('bot','G','bot:queried','旧查询'), ('bot','G','bot:rebound','解绑过')")
@@ -391,6 +392,7 @@ async def test_v10_recovers_personal_entries_from_v8_backup_without_restoring_re
     await store.claim_garrison_refresh("bot", "G", {"roster-only": "在线名单"})
     with sqlite3.connect(store.path) as db:
         db.execute("DROP TABLE garrison_season_trophies")
+        db.execute("DROP TABLE role_profile_refresh")
         db.execute("DROP TABLE garrison_group_queries")
         db.execute("PRAGMA user_version=10")
 

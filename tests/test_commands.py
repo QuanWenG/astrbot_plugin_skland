@@ -39,6 +39,8 @@ def test_all_source_shortcuts_are_registered():
         "卫戍协议排行",
         "卫戍协议连胜排行",
         "卫戍协议连胜总榜",
+        "卫戍协议层数排行",
+        "卫戍协议层数总榜",
         "卫戍协议策略排行",
         "卫戍协议策略总榜",
         "卫戍协议总榜",
@@ -55,6 +57,7 @@ def test_all_source_shortcuts_are_registered():
         "方舟干员",
         "公招识别",
         "理智订阅", "理智取消", "理智订阅状态", "理智提醒测试",
+        "专精订阅", "专精取消", "专精订阅状态", "专精提醒测试",
     }
     assert expected <= registered
 

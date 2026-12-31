@@ -1,27 +1,17 @@
 <!doctype html>
+{% from 'garrison_badges.html.jinja2' import bond_emblem, chess_level, badge_styles with context %}
 {% set page_background = 'page_background' | garrison_decoration %}
 {% set page_texture = 'page_texture' | garrison_decoration %}
 {% set card_background = 'card_background' | garrison_decoration %}
 {% set season_logo = 'season_logo' | garrison_decoration %}
 {% set header_decoration = 'header_decoration' | garrison_decoration %}
-{% macro bond_emblem(bond_id) %}
-  {% set bond_name = bond_resources.get(bond_id, {}).get('name', bond_id) %}
-  {% set bond_segments = bond_resources.get(bond_id, {}).get('activeCount', 1) %}
-  {% set bond_icon = bond_id | garrison_bond_icon %}
-  <div class="bond-emblem">
-    <svg class="bond-ring" viewBox="0 0 49 49" data-segments="{{ bond_segments }}" aria-hidden="true">
-      <circle cx="24.5" cy="24.5" r="19.25" fill="none" stroke="currentColor" stroke-width="2" pathLength="100"{% if bond_segments > 1 %} stroke-dasharray="{{ 100 / bond_segments - 2.5 }} 2.5" stroke-dashoffset="-1.25" transform="rotate(-90 24.5 24.5)"{% endif %}/>
-    </svg>
-    {% if bond_icon %}<img class="bond-icon" src="{{ bond_icon }}" alt="{{ bond_name }}" onerror="this.style.display='none';this.nextElementSibling.hidden=false">{% endif %}
-    <span class="bond-missing"{% if bond_icon %} hidden{% endif %}>{{ bond_name }}</span>
-  </div>
-{% endmacro %}
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width={{ image_width }}, initial-scale=1">
   <title>卫戍协议战绩</title>
   <style>
+    {{ badge_styles() }}
     * { box-sizing: border-box; }
     html, body { margin: 0; width: {{ image_width }}px; }
     body { color: #d8e0dd; font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; background: #101c1d; }
@@ -57,8 +47,7 @@
       background-size: cover; background-position: center; }
     .overview-panel::before { content: ""; position: absolute; top: 16px; bottom: 16px; left: 0; width: 3px;
       background: #12e6bc; box-shadow: 0 0 12px #00e9b46e; }
-    .overview-title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-      height: 26px; margin: 0; color: #d1e2db; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: 1px; }
+    .overview-title { height: 26px; margin: 0; color: #d1e2db; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: 1px; }
     .stat-cups { display: flex; align-items: center; justify-content: space-between;
       margin: 6px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #8da7982e;
       color: #bfcfc6; font-size: 16px; }
@@ -89,7 +78,7 @@
     .favorite-bond .bond-icon { width: 46.5px; height: 46.5px; }
     .favorite-empty { grid-column: 1 / -1; align-self: center; padding: 54px 0;
       color: #78988c; font-size: 16px; text-align: center; }
-    .records { display: grid; grid-template-columns: repeat({{ grid_columns }}, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .records { display: grid; grid-template-columns: repeat({{ grid_columns }}, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
     .record { position: relative; display: flex; flex-direction: column;
       width: 100%; min-height: 434px; padding: 18px 20px 16px;
       overflow: hidden; border: 1px solid #51686557; box-shadow: inset 0 0 32px #a4e9d01a, 0 6px 11px #0009;
@@ -114,7 +103,7 @@
     .time { color: #a9beb7; font-size: 16px; line-height: 22px; }
     .record-index { flex-shrink: 0; margin-left: auto; color: #8da59e; font-size: 14px; line-height: 22px; }
     .meta { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 32px;
-      margin-top: 16px; color: #a9beb7; font-size: 17px; line-height: 22px; }
+      margin-top: auto; color: #a9beb7; font-size: 17px; line-height: 22px; }
     .meta .sep { flex: 0 0 1px; height: 23px; background: #a3b6b53c; }
     .mode, .difficulty { display: flex; align-items: center; gap: 9px; min-width: 0; overflow-wrap: anywhere; }
     .team { display: flex; gap: 2px; align-items: flex-end; flex-shrink: 0; height: 24px; color: #a8b9b7; }
@@ -131,14 +120,7 @@
     .squad { display: grid; grid-template-columns: repeat(5, 76px); grid-auto-rows: var(--unit-height);
       row-gap: var(--squad-row-gap); column-gap: 10px; padding-bottom: var(--equipment-overhang);
       width: 420px; margin: 16px auto 0; align-content: center; }
-    .unit, .empty { position: relative; width: 76px; height: var(--unit-height); }
-    .unit { border: 1px solid #909d98; background: #323b3b; box-shadow: 0 2px 5px #0008; }
-    .unit::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: linear-gradient(180deg, transparent 50%, #09161575); }
-    .unit.promoted { border-color: #e9c36a; background: linear-gradient(145deg, #d8ad50, #8a6429 63%, #b48939); }
-    /* Clip the sprite's bottom fade so the gold tint reaches the frame. */
-    .unit.promoted::after { background: #ffcf62;
-      mask: url('../images/garrison/operator/char_avatar_gold_gradient.png') center calc(100% + 4px) / 100% auto no-repeat; }
+    .unit, .empty { width: 76px; height: var(--unit-height); }
     .unit-avatar { display: block; width: 100%; height: 100%; object-fit: cover; }
     .equipment-list { position: absolute; z-index: 2; bottom: calc(-1px - var(--equipment-overhang));
       left: 50%; width: 59px; transform: translateX(-50%);
@@ -149,33 +131,15 @@
     .equipment-missing { position: absolute; inset: 0; color: #e0e8dd; font-size: 16px; line-height: 22px; text-align: center; }
     .equipment-unknown { position: absolute; z-index: 2; bottom: 4px; left: 0; right: 0;
       color: #b0bcb4; font-size: 10px; line-height: 14px; text-align: center; text-shadow: 0 1px 3px #000; }
-    .badge { position: absolute; z-index: 4; top: -4px; left: -7px; min-width: 23px; height: 23px;
-      border: 1px solid currentColor; border-radius: 4px 4px 0 0; padding: 0 1px; background: #111a1b;
-      font: 700 14px/21px Georgia, serif; text-align: center; text-shadow: 0 0 5px currentColor; }
-    /* The 37px artwork has a 7px transparent inset, like the text fallback's offset. */
-    .level-icon { position: absolute; z-index: 4; top: -11px; left: -14px; width: 37px !important; height: 37px !important; object-fit: contain !important; }
     .level-1, .level-2 { color: #e6e8e5; }
     .level-3 { color: #20c7a6; }
     .level-4 { color: #29adc2; }
     .level-5 { color: #dfb652; }
     .level-6 { color: #e88748; }
-    .empty { border: 1px solid #9ba9a760; background: #a5b9b409; }
+    .empty { position: relative; border: 1px solid #9ba9a760; background: #a5b9b409; }
     .empty::after { content: ""; position: absolute; width: 62%; height: 1px; top: 49%; left: 19%; transform: rotate(-45deg); background: #93a29f32; }
     .bonds { display: grid; grid-template-columns: repeat({{ bond_columns }}, minmax(0, 1fr));
-      grid-auto-rows: 66px; row-gap: 10px; column-gap: 8px; width: 420px; min-height: 66px; margin: 14px auto 0; }
-    .bond { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-    .bond-emblem { position: relative; flex: 0 0 44px; width: 44px; height: 44px; }
-    .bond-emblem::before { content: ""; position: absolute; inset: 5.5px; border-radius: 50%;
-      background: radial-gradient(circle closest-side, #00ffc4cc 0%, #00ffc4cc 73.56%, #00ffc400 100%); }
-    .bond-ring { position: absolute; inset: 0; width: 44px; height: 44px; overflow: visible;
-      color: #00ffc4; filter: drop-shadow(0 0 2px #00ffc4); }
-    .bond-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      display: block; width: 32px; height: 32px; object-fit: contain; filter: invert(1); }
-    .bond-layer { display: block; width: 100%; color: #fff; font-size: 16px; font-weight: 700;
-      line-height: 18px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .bond-missing { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 100%; max-height: 34px; overflow: hidden; overflow-wrap: anywhere;
-      color: #062a22; font-size: 10px; line-height: 16px; text-align: center; }
+      grid-auto-rows: 66px; row-gap: 10px; column-gap: 8px; width: 420px; min-height: 66px; margin: 14px auto 16px; }
     .no-bonds { grid-column: 1 / -1; align-self: center; color: #879e96; font-size: 14px; text-align: center; }
     .empty-state { grid-column: 1 / -1; min-height: 220px; display: flex; align-items: center;
       justify-content: center; font-size: 28px; color: #b9c9c5; }
@@ -193,7 +157,7 @@
     <header class="page-heading">
       <div class="player">
         <h1>{% if season_logo %}<img class="season-logo" src="{{ season_logo }}" alt="卫戍协议：规程" onerror="this.style.display='none';this.nextElementSibling.hidden=false">{% endif %}<span class="title-text"{% if season_logo %} hidden{% endif %}>卫戍协议</span></h1>
-        <div class="nickname">Dr.{{ page.nickname }}</div>
+        <div class="nickname">Dr.{{ page.nickname }}{% if page.favored %} · 收藏战绩{% endif %}</div>
       </div>
     </header>
     <section class="overview" aria-label="赛季统计" data-record-count="{{ page.overview.total }}">
@@ -205,7 +169,7 @@
           <strong>{{ page.overview.trophies if page.overview.trophies is not none else '—' }}</strong>
         </div></div>
         <div class="metrics-grid">
-          <div class="metric"><span class="metric-label">总场次</span><strong class="metric-value stat-total">{{ page.overview.total }}</strong></div>
+          <div class="metric"><span class="metric-label">已归档场次</span><strong class="metric-value stat-total">{{ page.overview.total }}</strong></div>
           <div class="metric"><span class="metric-label">BOSS 击杀</span><strong class="metric-value stat-boss">{{ page.overview.boss_kills }}<small>隐秘 {{ page.overview.hidden_boss_kills }}</small></strong></div>
           <div class="metric"><span class="metric-label">完成率</span><strong class="metric-value stat-completion">{{ page.overview.completion_rate }}</strong></div>
           <div class="metric"><span class="metric-label">游戏时长</span><strong class="metric-value metric-time stat-duration">{{ page.overview.duration }}</strong></div>
@@ -264,11 +228,9 @@
       </div>
       <div class="squad" style="--unit-height: {{ record.unit_height }}px; --squad-row-gap: {{ record.squad_row_gap }}px; --equipment-overhang: {{ record.equipment_overhang }}px">
         {% for unit in record.squad %}
-        <div class="unit{% if unit.promoted %} promoted{% endif %}" title="{{ unit.name }} · {{ unit.badge }}{% if unit.promoted %} · 精锐化{% endif %}">
+        <div class="unit chess-portrait{% if unit.promoted %} promoted{% endif %}" title="{{ unit.name }} · {{ unit.badge }}{% if unit.promoted %} · 精锐化{% endif %}">
           <img class="unit-avatar" src="{{ unit.char_id | garrison_avatar_url if unit.char_id else placeholder }}" alt="{{ unit.name }}" data-fallback="{{ placeholder }}" onerror="this.onerror=null;this.src=this.dataset.fallback">
-          {% if 1 <= unit.level <= 6 %}
-          <img class="level-icon" src="../images/garrison/level/img_chess_level_{{ unit.level }}.png" alt="{{ unit.badge }}">
-          {% else %}<span class="badge level-{{ unit.level }}">{{ unit.badge }}</span>{% endif %}
+          {{ chess_level(unit.level, unit.badge) }}
           {% if unit.equips is none %}<span class="equipment-unknown">装备未知</span>
           {% elif unit.equips %}<div class="equipment-list">
             {% for equip in unit.equips %}
@@ -303,7 +265,7 @@
           {% if record.difficulty_key %}<span class="difficulty-icon" aria-hidden="true"></span>{% endif %}
           <span>{{ record.difficulty }}</span>
         </div>
-        <span class="record-index">#{{ record.index }}</span>
+        <span class="record-index">{% if record.favorite %}★ {% endif %}#{{ record.index }}</span>
       </div>
     </section>
     {% else %}

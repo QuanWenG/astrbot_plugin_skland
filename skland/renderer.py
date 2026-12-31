@@ -118,7 +118,9 @@ class LocalHtmlRenderer:
         env = Environment(loader=FileSystemLoader(root), autoescape=True)
         if filters:
             env.filters.update(filters)
-        if config.ark_portrait_cache_enabled or template_name in {"garrison.html.jinja2", "garrison_ranking.html.jinja2", "recruitment.html.jinja2"}:
+        if config.ark_portrait_cache_enabled or template_name in {
+            "garrison.html.jinja2", "garrison_detail.html.jinja2", "garrison_ranking.html.jinja2", "garrison_dps.html.jinja2", "recruitment.html.jinja2",
+        }:
             with collect_missing_images() as pending_images:
                 html = env.get_template(template_name).render(**templates)
         else:
@@ -190,7 +192,10 @@ class LocalHtmlRenderer:
                 with suppress(Exception):
                     await page.wait_for_load_state("networkidle", timeout=timeout)
             await page.wait_for_timeout(wait or 300)
-            if pagination:
+            if template_name == "ark_channel.html.jinja2":
+                await page.evaluate("height => window.layoutArkChannel(height)", int(8000 / device_scale_factor) - 1)
+                screenshot = await page.locator(".ark-channel-page").screenshot(type=type, quality=quality, timeout=timeout)
+            elif pagination:
                 count = await page.evaluate("options => window.paginateEndfieldGacha(options)", pagination)
                 await asyncio.wait_for(page.evaluate("""async () => {
                     await document.fonts.ready;

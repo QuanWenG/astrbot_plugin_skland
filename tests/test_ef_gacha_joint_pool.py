@@ -166,7 +166,7 @@ def test_joint_six_avg_is_zero_without_six_star_pulls():
     assert grouped.joint_total_six == 0
     assert grouped.joint_pity == 3
     assert grouped.joint_pity_remaining == 77
-    assert grouped.joint_six_avg == 0.0
+    assert grouped.joint_six_avg is None  # 无付费六星时不显示虚构的零均值
 
 
 def test_joint_current_pity_uses_latest_joint_pool():

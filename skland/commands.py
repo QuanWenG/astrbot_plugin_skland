@@ -7,6 +7,8 @@ try:
 except ModuleNotFoundError:
     pinyin = None  # Manual overlays can still load before installing the new dependency.
 
+from .garrison import HISTORY_LIMIT
+from .garrison_layers import resolve_garrison_bond
 from .garrison_ranking import GarrisonRankMetric
 
 
@@ -49,6 +51,21 @@ def take_role(args):
     return value, remaining
 
 
+def parse_garrison_dps(args: list[str]) -> int:
+    if not args:
+        return 1
+    usage = f"用法：卫戍协议 DPS [局序号 1–{HISTORY_LIMIT}] [-r 角色序号]"
+    if len(args) != 1:
+        raise ValueError(usage)
+    try:
+        index = int(args[0])
+    except ValueError as exc:
+        raise ValueError(usage) from exc
+    if not 1 <= index <= HISTORY_LIMIT:
+        raise ValueError(usage)
+    return index
+
+
 @dataclass(frozen=True)
 class GarrisonRankQuery:
     limit: int
@@ -57,6 +74,7 @@ class GarrisonRankQuery:
     force: bool
     metric: GarrisonRankMetric
     strategy: str | None = None
+    bond_id: str | None = None
 
 
 _GARRISON_METRICS = {
@@ -69,6 +87,8 @@ _GARRISON_METRICS = {
     "win-rate": GarrisonRankMetric.WIN_RATE,
     "连胜": GarrisonRankMetric.WIN_STREAK,
     "最长连胜": GarrisonRankMetric.WIN_STREAK,
+    "层数": GarrisonRankMetric.LAYERS,
+    "叠层": GarrisonRankMetric.LAYERS,
     "时长": GarrisonRankMetric.DURATION,
     "游戏时长": GarrisonRankMetric.DURATION,
     "归档时长": GarrisonRankMetric.DURATION,
@@ -86,10 +106,11 @@ def _garrison_metric(value: str) -> GarrisonRankMetric | None:
 
 
 def parse_garrison_rank(args: list[str]) -> GarrisonRankQuery:
-    usage = ("用法：卫戍协议排行 [1–30 或 我] [奖杯｜胜率｜连胜｜游戏时长｜BOSS击杀｜隐秘BOSS击杀｜策略 <名称或 ID>]。"
-             "总榜用 卫戍协议总榜 [指标或策略 <名称或 ID>]")
+    usage = ("用法：卫戍协议排行 [1–30 或 我] [奖杯｜胜率｜连胜｜层数 [盟约名]｜游戏时长｜BOSS击杀｜隐秘BOSS击杀｜策略 <名称或 ID>]。"
+             "总榜用 卫戍协议总榜 [指标]。层数榜例如「卫戍协议层数排行 炎」")
     by, options = take_option(args, {"--by", "--sort"})
     strategy, options = take_option(options, {"策略", "--strategy"})
+    bond, options = take_option(options, {"盟约", "--bond"})
     if strategy is not None:
         strategy = strategy.strip()
         if not strategy:
@@ -111,26 +132,39 @@ def parse_garrison_rank(args: list[str]) -> GarrisonRankQuery:
             limit = int(option)
         elif metric is None and (sort := _garrison_metric(option)) is not None:
             metric = sort
+        elif (metric == GarrisonRankMetric.LAYERS and bond is None and not option.startswith("-")
+              and not option.isdecimal() and option not in {"我", "总榜", "强制刷新"}):
+            bond = option
         else:
             raise ValueError(usage)
     if overall and (limit is not None or personal or force):
         raise ValueError("卫戍协议总榜固定显示前 10 名和自己的名次，可指定排行指标或策略")
     if personal and limit is not None:
         raise ValueError(usage)
+    if bond is not None:
+        if metric not in (None, GarrisonRankMetric.LAYERS) or strategy is not None:
+            raise ValueError("指定盟约时请按层数排行")
+        metric = GarrisonRankMetric.LAYERS
     if strategy is not None:
         if metric not in (None, GarrisonRankMetric.WIN_RATE):
             raise ValueError("指定策略时请按胜率排行")
         metric = GarrisonRankMetric.WIN_RATE
-    return GarrisonRankQuery(limit or 10, personal, overall, force, metric or GarrisonRankMetric.TROPHIES, strategy)
+    return GarrisonRankQuery(limit or 10, personal, overall, force, metric or GarrisonRankMetric.TROPHIES,
+                             strategy, resolve_garrison_bond(bond) if bond is not None else None)
 
 
 GARRISON_WIN_STREAK_COMMAND = ("garrison", "rank", "--by", GarrisonRankMetric.WIN_STREAK.value)
 GARRISON_WIN_STREAK_TOTAL_COMMAND = (*GARRISON_WIN_STREAK_COMMAND, "--global")
+GARRISON_LAYER_COMMAND = ("garrison", "rank", "--by", GarrisonRankMetric.LAYERS.value)
+GARRISON_LAYER_TOTAL_COMMAND = (*GARRISON_LAYER_COMMAND, "--global")
 GARRISON_STRATEGY_COMMAND = ("garrison", "rank", "策略")
 GARRISON_STRATEGY_TOTAL_COMMAND = ("garrison", "rank", "--global", "策略")
 _GARRISON_PINYIN = ("wei", "shu", "xie", "yi")
 _GARRISON_STRATEGY_PINYIN = _GARRISON_PINYIN + ("ce", "lve")
 _GARRISON_PRONUNCIATIONS = (
+    ("卫戍协议层数排行", _GARRISON_PINYIN + ("ceng", "shu", "pai", "hang"), GARRISON_LAYER_COMMAND),
+    ("卫戍协议层数排行", _GARRISON_PINYIN + ("ceng", "shu", "pai", "xing"), GARRISON_LAYER_COMMAND),
+    ("卫戍协议层数总榜", _GARRISON_PINYIN + ("ceng", "shu", "zong", "bang"), GARRISON_LAYER_TOTAL_COMMAND),
     ("卫戍协议连胜排行", _GARRISON_PINYIN + ("lian", "sheng", "pai", "hang"), GARRISON_WIN_STREAK_COMMAND),
     ("卫戍协议连胜排行", _GARRISON_PINYIN + ("lian", "sheng", "pai", "xing"), GARRISON_WIN_STREAK_COMMAND),
     ("卫戍协议连胜总榜", _GARRISON_PINYIN + ("lian", "sheng", "zong", "bang"), GARRISON_WIN_STREAK_TOTAL_COMMAND),
@@ -145,7 +179,7 @@ _GARRISON_PRONUNCIATIONS = (
     ("卫戍协议总榜", _GARRISON_PINYIN + ("zong", "bang"), ("garrison", "rank", "--global")),
     ("卫戍协议", _GARRISON_PINYIN, ("garrison",)),
 )
-GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新"}
+GARRISON_EXACT_COMMANDS = {word for word, _, _ in _GARRISON_PRONUNCIATIONS} | {"卫戍协议强制刷新", "卫戍战绩", "卫"}
 
 
 @lru_cache(maxsize=256)
@@ -184,5 +218,5 @@ def validate_shortcut(name: str, argv: list[str], reserved: set[str], existing: 
         raise ValueError("不能覆盖内置快捷指令")
     if not argv or argv[0] in {"shortcut", "--shortcut", "sk", "skland", name} or argv[0] in existing:
         raise ValueError("快捷指令必须直接指向森空岛子命令，不能递归展开")
-    if argv[0] not in {"bind", "qrcode", "unbind", "char", "card", "efcard", "box", "recruit", "clue", "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help", "sanity", "version", "版本"}:
+    if argv[0] not in {"bind", "qrcode", "unbind", "char", "card", "efcard", "box", "recruit", "clue", "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "zmd2026", "efyearimport", "import", "arksign", "efsign", "sync", "background", "help", "sanity", "mastery", "channel", "img", "audio", "version", "版本"}:
         raise ValueError("未知森空岛子命令")

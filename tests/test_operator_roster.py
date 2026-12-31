@@ -87,3 +87,10 @@ def test_multiple_natural_filters_are_combined_with_and_semantics():
     assert [
         entry.char_id for entry in catalog.entries if query.matches(entry, owned)
     ] == ["match"]
+
+
+def test_chinese_star_names():
+    for number, name in enumerate("一二三四五六", 1):
+        expected = OperatorRosterQuery.from_input(_catalog(), filters=(f"{number}星",))
+        assert OperatorRosterQuery.from_input(_catalog(), filters=(name + "星",)) == expected
+        assert OperatorRosterQuery.from_input(_catalog(), rarities=name) == expected

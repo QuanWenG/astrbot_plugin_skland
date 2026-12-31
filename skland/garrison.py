@@ -1,9 +1,9 @@
-"""Presentation data for Stronghold Protocol history cards."""
+"""Statistics and presentation data for Stronghold Protocol history."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from .schemas.arknights.garrison import GarrisonHistory
+from .schemas.arknights.garrison import GarrisonHistory, GarrisonRecord
 
 
 # Match the four-column recent-history layout used by Integrated Strategies.
@@ -20,6 +20,9 @@ PAGE_OVERHEAD = 236  # Canvas padding, themed heading and footer.
 OVERVIEW_HEIGHT = 268  # A 244px overview row and the gap below it.
 RECORD_GAP = 20
 PREFERENCE_LIMIT = 5
+TROPHY_REFRESH_TIMEZONE = timezone(timedelta(hours=8))
+TROPHY_REFRESH_HOUR = 10
+MULTI_WIN_TROPHIES = {"FUNNY": 3, "NORMAL": 4, "HARD": 5, "ABYSS": 6}
 ROMAN_LEVELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI"}
 MODE_LABELS = {"MULTI": "联合模拟", "SINGLE": "单人模拟", "LOCAL": "本地模拟"}
 DIFFICULTY_LABELS = {
@@ -46,6 +49,34 @@ class GarrisonPage:
     total: int
     record_total: int
     overview: dict
+    favored: bool = False
+
+
+def garrison_trophy_cutoff(fetched_at: int) -> int:
+    """Return the first match time outside the expected official batch."""
+    local_time = datetime.fromtimestamp(fetched_at, TROPHY_REFRESH_TIMEZONE)
+    midnight = local_time.replace(hour=0, minute=0, second=0, microsecond=0)
+    if local_time.hour < TROPHY_REFRESH_HOUR:
+        midnight -= timedelta(days=1)
+    return int(midnight.timestamp())
+
+
+def garrison_match_trophies(record: GarrisonRecord) -> int:
+    if record.modeType != "MULTI":
+        return 0
+    before, after = record.trophyBefore, record.trophyAfter
+    if before is not None and after is not None and 0 <= before <= after:
+        return after - before
+    if record.completeState != 1:
+        return 0
+    difficulty = record.modeDifficulty
+    cups = MULTI_WIN_TROPHIES.get(difficulty, 0)
+    if difficulty in ("HARD", "ABYSS"):
+        hidden_bosses = [boss for boss in record.acBossInfo if boss.isHidden]
+        cleared_hidden_boss = any(boss.isKilled for boss in hidden_bosses) if hidden_bosses else record.passRound >= 15
+        if cleared_hidden_boss:
+            cups += 2
+    return cups
 
 
 def relative_time(timestamp: int, now: int) -> str:
@@ -118,8 +149,11 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
     trophies = history.total_trophies
     if trophies is None:
         trophies = records[0].trophyAfter if records else 0
+    else:
+        trophies += history.pending_trophies
     return {
         "total": len(records),
+        "official_total": official_garrison_total(history),
         "is_archived": history.is_archived,
         "trophies": trophies,
         "completed": completed,
@@ -135,15 +169,35 @@ def build_garrison_overview(history: GarrisonHistory) -> dict:
     }
 
 
+def official_garrison_total(history: GarrisonHistory) -> int | None:
+    counts = [history.career.get(key) for key in ("totalSingleBattleCnt", "totalMultiBattleCnt")]
+    if not all(type(count) is int and count >= 0 for count in counts):
+        return None
+    return sum(counts)
+
+
+def ordered_garrison_records(history: GarrisonHistory, favored: bool = False) -> list[GarrisonRecord]:
+    if favored:
+        return history.favourRecords
+    return sorted(history.records, key=lambda record: record.gameEndTs, reverse=True)
+
+
+def recent_garrison_records(history: GarrisonHistory) -> list[GarrisonRecord]:
+    return ordered_garrison_records(history)[:HISTORY_LIMIT]
+
+
 def build_garrison_pages(
     history: GarrisonHistory, nickname: str, *, now: int | None = None,
-    max_height: int = MAX_IMAGE_HEIGHT,
+    max_height: int = MAX_IMAGE_HEIGHT, favored: bool = False, show_all: bool = False,
 ) -> list[GarrisonPage]:
-    """Show only the latest 20 matches in four-column pages."""
+    """Keep DPS numbering stable and number favorites in their own order."""
     now = int(datetime.now(timezone.utc).timestamp()) if now is None else now
     overview = build_garrison_overview(history)
     records = []
-    recent = sorted(history.records, key=lambda item: item.gameEndTs, reverse=True)[:HISTORY_LIMIT]
+    recent = ordered_garrison_records(history, favored)
+    if not show_all:
+        recent = recent[:HISTORY_LIMIT]
+    favorites = {item.id for item in history.favourRecords if item.id}
     for index, record in enumerate(recent, 1):
         state = record.completeState
         difficulty = record.modeDifficulty.upper()
@@ -167,6 +221,7 @@ def build_garrison_pages(
         records.append({
             "id": record.id,
             "index": index,
+            "favorite": favored or record.id in favorites,
             "round": record.passRound,
             "status": "模拟成功" if state == 1 else "模拟中断" if state == 0 else f"模拟状态 {state}",
             "success": state == 1,
@@ -200,7 +255,7 @@ def build_garrison_pages(
         new_row = len(chunk) % GRID_COLUMNS == 0
         addition = (record_height + (RECORD_GAP if chunk else 0)
                     if new_row else max(0, record_height - row_height))
-        if chunk and height + addition > max_height:
+        if chunk and (len(chunk) >= HISTORY_LIMIT or height + addition > max_height):
             chunks.append(chunk)
             chunk = []
             height = PAGE_OVERHEAD + OVERVIEW_HEIGHT
@@ -211,5 +266,5 @@ def build_garrison_pages(
         height += addition
     if chunk or not chunks:
         chunks.append(chunk)
-    return [GarrisonPage(nickname, chunk, i, len(chunks), len(records), overview)
+    return [GarrisonPage(nickname, chunk, i, len(chunks), len(records), overview, favored)
             for i, chunk in enumerate(chunks, 1)]

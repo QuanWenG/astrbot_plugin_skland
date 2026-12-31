@@ -160,3 +160,30 @@ async def test_merged_forward_and_unsupported_native_reaction(astrbot_boundary):
     unsupported = Unsupported()
     await react(unsupported, "done")
     unsupported.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_forward_batch_continuous_numbers_and_local_fallback(astrbot_boundary, monkeypatch):
+    from skland.config import config
+
+    monkeypatch.setattr(config, "forward_image_limit", 2)
+    event = Event(name="aiocqhttp")
+    event.send.side_effect = [None, RuntimeError(), None, None, None]
+    await send_images(event, [b"a", b"b", b"c", b"d", b"e"], prepare=lambda p, b, purpose: b)
+    sent = [call.args[0].chain[0] for call in event.send.await_args_list]
+    assert [node.name for batch in sent[:2] for node in batch.nodes] == [
+        f"森空岛 · 第 {number} 页" for number in range(1, 5)]
+    assert [item.data for item in sent[2:]] == [b"c", b"d", b"e"]
+
+
+@pytest.mark.asyncio
+async def test_channel_platform_discovery_is_not_a_delivery_receipt(astrbot_boundary, monkeypatch):
+    from skland.channel_store import ChannelGroup
+    from skland.channel_push import send_group_image, image_output
+
+    monkeypatch.setattr(image_output, "prepare", lambda _, data, purpose: data)
+    group = ChannelGroup("bot", "123", "bot:GroupMessage:123")
+    platform = SimpleNamespace(meta=lambda: SimpleNamespace(name="satori"))
+    context = SimpleNamespace(get_platform_inst=lambda _: platform, send_message=AsyncMock(side_effect=[True, False]))
+    assert (await send_group_image(context, group, b"file")).result == "unknown"
+    assert (await send_group_image(context, group, b"file")).result == "failed"

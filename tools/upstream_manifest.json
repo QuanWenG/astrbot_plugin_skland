@@ -1,62 +1,109 @@
 {
-  "previous_commit": "0ac997a99d41e5d7fa36ae37e772ec919a210419",
-  "upstream_commit": "a33bf84199f2511ed0716fa4eb80cf89dbce9f45",
+  "previous_commit": "a33bf84199f2511ed0716fa4eb80cf89dbce9f45",
+  "upstream_commit": "9198763f35f2ba24ace61732432dc6f819cd5f09",
   "files": {
-    "_conf_schema.json": "2ee4c850ac583b92c9445e5a76954feb821fe43dac5b1109048d41e95bae8af7",
-    "main.py": "b74f96d12c3c00e1ea20966f89b7e2aa166b11b4364ed1f9243daf2d2ab5b044",
-    "metadata.yaml": "a99991cd4ad44200ccf81160a0ed7cf478ab24b123d48bbc02c43b26476585ff",
+    "_conf_schema.json": "2414e59a5c628b2b43993196681ad9127c94e94f543cdb477a137fe5854b8b11",
+    "main.py": "4063020ebd73dfaf505037387765b0aa6595eb28f9fd71256e2b1b5f5d2eedf3",
+    "metadata.yaml": "889a0a86eedc6f11f7016c9712312b1eb5f57631d782cc588c5b6d521e431762",
     "skland/__init__.py": "d3beb5b4d475fc7079a703de441c753d50860cf744978a0994d0a2ab0c562f68",
     "skland/api/__init__.py": "02430dc5d63491a002929985f5dd914d6c05b4ef56f787a2f88ad5d79c202605",
-    "skland/api/dId.py": "2f6fdd8a00cd88894c17527be91c27adf7618fa0bd7a37f308e2508ead01f88f",
-    "skland/api/login.py": "069c23d473198675389717425c8d212407ef731e804e4f1b63047244a57caaaa",
-    "skland/api/request.py": "2e9c3952acae46ec49149f3c17ab38845a3053174769ab079bdffb8efb618dea",
+    "skland/api/channel.py": "70ffb7c0dd6d6c688df0ab5305ab1ee2b9a668d8942a73fe8574cb9c6e128d87",
+    "skland/api/dId.py": "faf772db2c928df621935bc2c1877e6520bc76367d201dce2a4725fe537b770b",
+    "skland/api/login.py": "fb0de2cc24014802f0862a84fac672b4a6a6e63f9c886301139d1e5faa2e2079",
+    "skland/api/request.py": "ccee28a19c0b1d7db054dabb35264adcdf1249d4e5afcf1abc3e72f2cbd74b54",
+    "skland/api/resources.py": "df9b38940bb3022a36f77085d2ef82dd69d30dc554a29031380ae227d6fb361b",
+    "skland/api/server_clock.py": "5890aa4a39d3c8c7d8c1a85170a3f78e951f7a2bc43cddd2460132ffdeb16e74",
     "skland/background.py": "bdc3629b31bc6b54b58d16031ee8611b511486b24c1f62ff2c8d8c6bbe33ed2b",
-    "skland/binding.py": "ccc59c9d52741f0ee939a994b8ab4d1667158de280d1cf8f39442cda406a9abb",
+    "skland/binding.py": "52a98274877a4db494a762732693ceed06115b0d2b2a54d9ff1951d4cb7e9bf0",
     "skland/box_pagination.py": "65fc71578955235c6693676d905b5c9215f9f3e64e03bed2f85a191a121b6fc1",
-    "skland/card_cache.py": "d9089ca95a120e15d992eb663eb4c2297a0aa6456d6be43f4b09e5e7a9b575ac",
-    "skland/cards.py": "1ad104b1eb678c5836b1e9908fd48634212877cb57fbfb0a3b7e51f4b1c58142",
-    "skland/commands.py": "4c761457c5efe3556dccb0f31727c161b32ab461193fb542f3d9614cd528468c",
-    "skland/config.py": "817dfa4f474685508fab7c2e0e46c02c2ca2fb8e0cdab75b18913abedb286a86",
+    "skland/card_cache.py": "7ed93d810add0c0405a47ba771b23dd593f16d0e57b7c876a4895338a29d0700",
+    "skland/cards.py": "336278cad2b6282ceec1b024d564341cf725f843681daf2f58a38508802e0904",
+    "skland/channel.py": "9a358f37ae6a55945f1fb94f8ad1867e9ba2b7406165575d66e66ed097c04fdd",
+    "skland/channel_push.py": "3d686974382a043b611e34d216c0570ce5f230b3b9939427ad6be76447ae3327",
+    "skland/channel_store.py": "4df730cf6afcb16325ef76a144f3c02dce23554bbb1c8bc5ff5874385354e8b0",
+    "skland/commands.py": "f9a10bbe8421574f50cb4d1620d0eef97f65f0a9c305eded303c279cdb764a51",
+    "skland/config.py": "9e2ff5e7c3426833625b117cee3ee5e5057c57acf926ac15f12090f48e2b5d37",
     "skland/download.py": "b8d935a424e404a0408f84cdafafc8be75960e5b3642e7b5f6580440c63faa45",
-    "skland/exception.py": "88cc404a3b31b9ad12ee5458212843fb042e30405527075360d5f953da6c797f",
-    "skland/filters.py": "5a7a1166e34753a8bce969362db279f57ad2d9ab46b74e1bda13dcfdbf9b4228",
-    "skland/gacha.py": "77a6d841fee6402512c18734ae6d3f165d46215ac9dcbf89ee49159ee662e2bc",
-    "skland/image_cache.py": "75065a654f45caadace183f85f6f8843ce3917a800fceb90eb055638188a7530",
+    "skland/ef_year/__init__.py": "65603090d9586691b5d2f5763991f77ad12fbf5e0662a2fe18ad1332f87de5ec",
+    "skland/ef_year/battles.py": "e03fb03e0e71b890f6ff37bb3e7b873e98d6caeb805bf05df293cbf817932829",
+    "skland/ef_year/font_cache.py": "b0ce38d69a4aa8e761c5356ac085de8a80621fd3705e599e666094a1f49017d0",
+    "skland/ef_year/heybox.py": "c3ec63651fbdde8e460862b70d5c61bcc688d5c209d1a9cf2bb4d15ad901de67",
+    "skland/ef_year/models.py": "114f0006ed05f786ddd11c369e1db3e9a95f3ee767ac23325007d8e293986a07",
+    "skland/ef_year/pulls.py": "5c3d783ca995c3e2da6693d2b565df7cfdb58b4c59da551b293f0068208aae3e",
+    "skland/ef_year/render.py": "a381b69dce7d75ceaa5009ef7e9b507199cab2a2cd050179c2d6760edf976723",
+    "skland/ef_year/report.py": "6eee36157b5a147cb545aed302380725d9276627895e42113c71adfcaeb1d396",
+    "skland/ef_year/story.py": "2daa290501ba6d22e1310e31291288505428ff968e0ca28689f0b8bfc93bf023",
+    "skland/ef_year/training.py": "6d23b6c774796d25e4339f08cf32f3372a31b02ef96dee1b132c6d07def7148c",
+    "skland/exception.py": "e3ee1138f2c7ecbeeba913c09ef99ad6ab3f699aec34d57793231093e77820e8",
+    "skland/filters.py": "1946e434e364ac1b2421b8d7641b72f3c79e7c69d7f5331a473399ec9c5c871b",
+    "skland/gacha.py": "91b597cca386c973af0bc8ee408d3ff843cc61acaa4f9c69a20d3cd2a6025de1",
+    "skland/game_tables.py": "1699fe7cb0c18a8e6d8d0bdd30749e8e596ee4cde39722d3e109776151d1d0b0",
+    "skland/garrison.py": "64bd710ee0a2bf81fae7c723004b4d180ba619ac84e7fa631bdb14ad526553bb",
+    "skland/garrison_assets.py": "5e075992e1f54e237930ae31ffdb91bf39029663c695650679ae7b4df46baefc",
+    "skland/garrison_dps.py": "6306536f7899281c2c72911f9838ccfd8d536cd69cc13a8bbb1e7fb5b3931149",
+    "skland/garrison_dps_engine.py": "44c5cad1d955adf2694aa0318e236ff95aa55a5cb1cae6b01c82c111341bcc2a",
+    "skland/garrison_layers.py": "0d741124eb6788018033b4177de38e4d788648d2def091bab0f0714a79081c20",
+    "skland/garrison_members.py": "eea402f09e25dc864afdcae4959201c246cab9f24a1ee176119d4b84ff228d2b",
+    "skland/garrison_ranking.py": "1aac7d431a707319fe9a18a53345ef91567ad112b89115a03f3ee8157768f24f",
+    "skland/garrison_support.py": "70d900c59df0c81ac27d367ce3b19df8c6f7cfaa775950de66c84d31073e9a67",
+    "skland/image_cache.py": "49a8289afed8154b55e6a44ad26f2b0001d60b210143a1696fa8ace8d7832971",
     "skland/image_output.py": "a5d17a20fc46c1ede85a1df7c434eada5e97c92f3e52679b312ec162775ca02a",
-    "skland/interactions.py": "6b8d96b5b172aec059b538a2ec04d922fda906264757ef012d8252884454b52c",
-    "skland/models.py": "56dbab86ad798757c1346b65255aa1b0594dcc07eae77a9110d4861fa4a8e286",
+    "skland/interactions.py": "689ef4b785ff463e773a13772bed7e2fa8f57d13ad714cf1bfb44918d6b9383b",
+    "skland/mastery.py": "d343e5d30b9c702477492f8bfb0ce79135ba56249a30fd7b08453464dd4199f3",
+    "skland/models.py": "bf362af92a5bd27cac7041d6c4b1eb930e335c8f9e28bb2e155a43774e64bfa7",
     "skland/operator_snapshot.py": "2b538ccf7dbbc452935e78c56cc8c2cbbc40c6571376cf1e0a2451511d2a258c",
     "skland/qq_message.py": "31e63b44455afa6ee22373e4d6235bfd19a406fec03c80f9e83bb61452cdb52b",
     "skland/qrcode_card.py": "44f5f739bafd566e9d7ef3004e7301cc298ebfa867c6c290ddb7c3f507647cd4",
+    "skland/raw_roster.py": "9d2ea9cb87756ce3098f284b13a30f32c1900eddc25de4902ae1754dc8193a37",
+    "skland/recruitment.py": "a8f7a24718cb049d678ffaf6d15d724dc5ee1de3268aef40402a5bbb34b3e8e4",
+    "skland/recruitment_image.py": "bcf07a16134e3b251329e07af0ad45077ae9ce26b18d6687562af68882870f6f",
+    "skland/recruitment_ocr.py": "c1fc794545be7844d835e62adeb958d0193555d2533d9da852d58873338d7038",
     "skland/render.py": "26e42830c776bf60a80584af413d79ffa6bbd9699da1d0c611aaf11eb1f3a253",
-    "skland/renderer.py": "e642cfe3b3d74b6f4058b24d9116ea418c2997ff70b34cf08d9ef49084ae47ce",
-    "skland/resources/templates/ark_card.html.jinja2": "91924c2ae9802ca4ddb991ddf82c97975a04bc49fd6c6604e83e213ddf153c7b",
+    "skland/renderer.py": "f3a3a296960621b352bf7a2da63617c3b6025f9661aa139df52f8a319e1985d0",
+    "skland/resources/templates/ark_card.html.jinja2": "33d78142aedd3f5aa2882324079a4daa8271fb2128cc04025a7bd22f68528798",
+    "skland/resources/templates/ark_channel.html.jinja2": "adeba708b749a9724e3694891cd1ebf71e8d944154cbba8dc260381d20d722c1",
+    "skland/resources/templates/ark_channel.js": "ac7ab59f62d72df79ce128554839f2b835ac361395fecd4e2e75156d3e89c6fe",
     "skland/resources/templates/bound_roles.html.jinja2": "69f964cb9b4bc1faa6c9d2e881dbf43bc88687f6fa68d76b84847ae2b40513e9",
     "skland/resources/templates/clue.html.jinja2": "d05de4f0278a546e73477c5fda326d78911f3e06a324d1571845da589c9560d1",
-    "skland/resources/templates/ef_gacha.html.jinja2": "dfe308a0b5b3eccdee3811866d685a7a5f61f19e803cd4da784813ea152dca2d",
-    "skland/resources/templates/ef_gacha.js": "7884e2b0ffb1dd07905c0be7f8d7f9285834f547c3c4e5bc27f4c6068278a810",
-    "skland/resources/templates/ef_gacha_macros.html.jinja2": "cc5567c4d978f7f3b307371f4a0ee0d3333712adc5f32ac7bcd4adf36c2c604c",
+    "skland/resources/templates/ef_gacha.html.jinja2": "36c13f3ffa58853784f41fefb8d291dae93ac5856acec2d8234ca9f81c93375a",
+    "skland/resources/templates/ef_gacha.js": "1068b9a06b2f797f73db2fc324e16f53a84f3668b60e27de529077597f7f9582",
+    "skland/resources/templates/ef_gacha_macros.html.jinja2": "e03101ae684e22bce63e3fccf68d06a322fde111fdf58f4fc6069b409f1108ba",
     "skland/resources/templates/ef_war_echoes.html.jinja2": "008f7aad92731c49b4a204039c2e0a443a751449f278688833f0ba3403b89e29",
+    "skland/resources/templates/ef_year.html.jinja2": "bc27e89a3074bf40ece4afb09dcf743d2f3cff0e9f3bcd7c5cd2e96dfe70ad3b",
     "skland/resources/templates/endfield_card.html.jinja2": "b8bc8978c06a4a1edf637c786ddb9aa29be928ba133ef025cfdb283c1da21c12",
     "skland/resources/templates/endfield_macros.html.jinja2": "ea2d79215ef765809c83a648a875b1835a4737e601de56bb03e601791d2fd440",
-    "skland/resources/templates/gacha.html.jinja2": "58a04b61570a700488261de423340ceb94085898f23a6717bc1c04ec85ddd18e",
-    "skland/resources/templates/gacha_macros.html.jinja2": "60988f35f0ea57e4c5a7fe3d9b39ba55fe3f262decf99b509bc8726727f63d35",
-    "skland/resources/templates/index.css": "13a449248d0208c6a6695369769e7866820b99c64f70d1a7166cdd85dde860d5",
+    "skland/resources/templates/gacha.html.jinja2": "2262f99c0bc84c59f8715a1adf9c783a55e5b7c8d92c21261f39fdbf1a9dc5d4",
+    "skland/resources/templates/gacha_macros.html.jinja2": "36441dbf16fea1c4793b23e8e1a4fb31e9b04fb4a428de0ab8329dcb23c998c7",
+    "skland/resources/templates/garrison.html.jinja2": "41edee8baa3a760df2a267290cdfa591b5fe089ae5df3fc15d31050aa83fd2e2",
+    "skland/resources/templates/garrison_badges.html.jinja2": "4665535c1885bd74366a128311fdbee86f5ed5c58910ef20ca688fec4b43ef5a",
+    "skland/resources/templates/garrison_detail.html.jinja2": "93859292dcfa82b54c0f98448db516f641b0370788ec8a43bcd1cc9e99feb077",
+    "skland/resources/templates/garrison_dps.html.jinja2": "e1e4b825c5d0ec4ddcf53e7bba3543c2872aeeb640bc7245fdc61353806b2df0",
+    "skland/resources/templates/garrison_macros.html.jinja2": "dc3866070173d85d7b769870e51315ea5ede7ea6741cb6c628307702db837137",
+    "skland/resources/templates/garrison_ranking.html.jinja2": "ff7adb1b9f459f045b7e037c0c270d27aa1a24c7570c90a705df9941aaba00cd",
+    "skland/resources/templates/help_detail.html.jinja2": "aa487d9e7b049c30372e4789fd079070547fdda09c14863e53ad5d307806521c",
+    "skland/resources/templates/help_macros.html.jinja2": "1ff957765cd6fa5813f52966308b10e5e68cf5924f9b898c436f53a64485c264",
+    "skland/resources/templates/help_overview.html.jinja2": "0b72642051f98bdf92853a992c99cf863bcc52067dc0671a7108c79fcd457be2",
+    "skland/resources/templates/index.css": "d78f7d1563afc2d33c37bec9f3b484b643f991e96c2e8cbaa5df6c3e38cb7b21",
     "skland/resources/templates/macros.html.jinja2": "a3173b52712a17f16d405d4ecdaf70f78617dde5b5069f41d9d9662e350809c8",
     "skland/resources/templates/operator_roster.html.jinja2": "ea2c89e7755dc2fd62e52d005066f4074694d1ec0208da024c659737a7df977b",
-    "skland/resources/templates/operator_roster_macros.html.jinja2": "8e2170efb239f5c7351ff136cf7e763fa6ef8ed4c08a8065ea56207f1ce8949f",
+    "skland/resources/templates/operator_roster_macros.html.jinja2": "98d8d7f22cce93b4ba5eee9ecd5c97241630da2cc56bfd75b8de0e3028684c28",
+    "skland/resources/templates/recruitment.html.jinja2": "8b2788440d05a388d4929e63d69c064cfadf1f2f86223f0554a22008ef0998a4",
     "skland/resources/templates/rogue.html.jinja2": "5dc539370a88f726d52ed158d1da01c64a9ef9f77c58a5ac753fb012ab9babe6",
     "skland/resources/templates/rogue_info.html.jinja2": "a3bb7dedbc3ed3f1168be5d7be23206646469098366aa61458e7b7ad0abdf512",
     "skland/resources/templates/rogue_macros.html.jinja2": "928233c34a2a1285394f3a94299cc62cc36590e2365d1d6f2dfdcf3a391ab24a",
-    "skland/resourcesync.py": "9cfb0abee263dbf923b0be28eb99d5ae0278b116a7e40de121d7f908b1ce6324",
-    "skland/schemas/__init__.py": "c171832f767726579fac52f6d63124ee603ff94bcf8ac16c3b162be962e1fb27",
-    "skland/schemas/arknights/__init__.py": "d8e0c20b91c672ba9baab9214468a0f60f1177692b24b14e4a83752b1e216d6f",
+    "skland/resourcesync.py": "645992c3bbb8d2856e0bea176d3e6f14bc590bcb150ca35b11ce636fdabbabf5",
+    "skland/sanity.py": "d26ec7838c4713c241bda9b6c7e25390bb301684b378cc200998ec0751a979da",
+    "skland/schemas/__init__.py": "827b1c30db9c6ef06bb1a4ea892f5d54af3b9c5725acee10dfd62940a23536f2",
+    "skland/schemas/arknights/__init__.py": "9ec5d19cdbeed4df94fa44efc922807f85a3d7765a327518e2456099124532c3",
     "skland/schemas/arknights/card.py": "937a3e119022c9bad95744210f0f4a8342043371dad78879f9c7414ba9baad82",
+    "skland/schemas/arknights/channel.py": "cb851f0d70241c92af46c0c4d2fcacf612f66eec1fd2c33d227393910f028aba",
     "skland/schemas/arknights/gacha/__init__.py": "bf6e662cb450debdc3fb3cb9c06daf2d9d9c1282586d256c70b1b964f7a5dd7b",
     "skland/schemas/arknights/gacha/base.py": "f90f89fc13c6d5a7a9e032ab3346c4faf6f5273ce1e83f6b9ea122c19d5afea2",
-    "skland/schemas/arknights/gacha/pool.py": "0bfd689b6ad73819ab18fdc6d32f5b72f4c167810c80e71c87c240b7df482f69",
+    "skland/schemas/arknights/gacha/pool.py": "3161f6ad3406bed37a29c8d5e0db37fe6c8fef535e3a18d498f329761f0517fc",
     "skland/schemas/arknights/gacha/statistics.py": "27951feda64f18a072446510abcd145b06383d73b74fa739496224fc7a1f1eda",
     "skland/schemas/arknights/game_data.py": "7a34ea546672a868d28da40217e86f8df0e1b763f83772630383250ea596a95d",
+    "skland/schemas/arknights/garrison.py": "ff61024d18914c767b63408392154583a15f4dc5c82bb30aa239f42821b4562b",
+    "skland/schemas/arknights/garrison_detail.py": "0bc6c9d093ea21838f39516a10bf3133d7d691a7bc44840f877ebebda42c9022",
     "skland/schemas/arknights/models/__init__.py": "c6e77ccdc19e22ff89f978fdc1a41199ec082a821861c489e3f593c0f6705b02",
     "skland/schemas/arknights/models/assist_chars.py": "ea118db8401034a6c1e266a502947197218fc4ea55a6f8af64252dc0feceaed9",
     "skland/schemas/arknights/models/base.py": "1f5bd0f6e45deaa657429ea808dca38f536604232ca6af05b0b5078b98d94851",
@@ -78,35 +125,33 @@
     "skland/schemas/arknights/models/recruit.py": "239a6cee9ba3d1ef63268fd1bf7e12b0e0731bc562719db943c69b83cba7bec5",
     "skland/schemas/arknights/models/routine.py": "c6375b53d68f2bae530c4eb9e7576d670fa93dba223b7122713e7a8ccffeac80",
     "skland/schemas/arknights/models/skins.py": "9a6c97ea89f032bd616537c1b48e97f2ccbb6fb6dbf02f50ef33660408bda779",
-    "skland/schemas/arknights/models/status.py": "3f67adad621d5d971898d6d3b30b4b27e753c6bc53367bae56c8347415a29e0c",
+    "skland/schemas/arknights/models/status.py": "b72d6f34944ec8463f9bde61bc4580eaef40a49d2081526dcbec3143162827d6",
     "skland/schemas/arknights/models/tower.py": "c82e0f1965264c1708c235ccd598b4d48a05ca878e06c06fec4be2be62779aeb",
-    "skland/schemas/arknights/operator_query.py": "e93ea3ad1335a72f83c5bbe09284b1e72e0b595d6d737b4d4e3ac01a4f1abbe4",
-    "skland/schemas/arknights/operators.py": "758b6a5f804183e2fb555ba643cfb80623c32dba751b841e05817dfd2099815a",
+    "skland/schemas/arknights/operator_query.py": "6bcb009d4f9051af64207ab188beb8abbd1a16ee2896c5217754122f004f5f7d",
+    "skland/schemas/arknights/operators.py": "4f8ce08ff26f882a19c689c9d79b41b1c4b9c4be3467ca5bd2c10d2b9466ef9b",
+    "skland/schemas/arknights/recruitment.py": "09da874b33ba662651cdbeeea87a6c27de50a76057bdd160748500fa157e83a8",
     "skland/schemas/arknights/rogue/__init__.py": "fe4e36f7a93a8f637d4b0f368d0e9232f81bce630be142c40b31e47f1ee16982",
     "skland/schemas/arknights/rogue/career.py": "44bc9fd573d0d8fc62ba6bf972d282f811234ef12792a203d031c8bb5d64c9ce",
     "skland/schemas/arknights/rogue/data.py": "f2d0855b9f29366b56935bd0123e795f0dfc6c574c899e9d1183c63f389ef32c",
-    "skland/schemas/arknights/rogue/history.py": "23f5fe81aa1a0354901a3b9b0c73a2fd798bd4afbd46225419b23e0721e0f5ff",
+    "skland/schemas/arknights/rogue/history.py": "3fd2ef4797feac489761e3aa0cdbede32f00b147c70bd3c9035968534a4276fc",
     "skland/schemas/arknights/sign.py": "cfbb7b23a118d5dc6d3d5489167b884ef9bc7c9d780227d0ce084219cb6da118",
     "skland/schemas/binding.py": "b287e62804dca7b897e74da36fb4fa42cd1cc486258465eb84e264126edc6e61",
     "skland/schemas/cred.py": "d786cecfa7c9ecb91574c22642c121e644f8db24c26b0053786d76c40a302564",
     "skland/schemas/endfield/__init__.py": "7b079900301266203188be98246b56a9dabd5a15e42e800408c75a356b3867d8",
     "skland/schemas/endfield/card.py": "2200c023a26866b4d57c90fc2a1467b3946cc798f13f0da980c6a0de319f3366",
     "skland/schemas/endfield/gacha/__init__.py": "614557294e71a580086584255e2c3243e1434110b4a7b03f0de3e7efe7478d4b",
-    "skland/schemas/endfield/gacha/base.py": "6060bbfea27025635482b391d43924e535b37ec307db82754f9e5420a4715b4a",
-    "skland/schemas/endfield/gacha/pool.py": "edd40472274be7060eed7fafce8e1d19a51d26dc65f1f64ad18dedf0e3e10e21",
-    "skland/schemas/endfield/gacha/statistics.py": "9e2390924ad77a2ec995d7bf6f6c1a00ae91b3a7a2992d5cf25c18a9858a3e79",
-    "skland/schemas/endfield/gacha/view.py": "96e9cd2ec4de82c54dd8983ea6612f0e423556c99f46869bf93ed54f45757786",
+    "skland/schemas/endfield/gacha/base.py": "609b63848d16a047570011f91010972ad9091dc7cf762b6186a72a552820800b",
+    "skland/schemas/endfield/gacha/pool.py": "e2e8475116862accdb78040a42c6ae681c142655d79b2eebb187ab841828174d",
+    "skland/schemas/endfield/gacha/statistics.py": "ccf6a3f840911b9cd8e11df5c54cca8a5db6ded76ef0c1f9418f529c8882ddb8",
+    "skland/schemas/endfield/gacha/view.py": "6a1efeccc81e818ba822eacfda7b450b627f926179c3c5ad69c34d9f18d0cb8e",
+    "skland/schemas/endfield/item_icons.py": "029324fda4d9904aeca69339f5739024360b5444daf663faa501cb5025aa45f6",
     "skland/schemas/endfield/sign.py": "22005036af26c57ddce4d1ba6fa3b566afb65ee1e5786a157c029d9b7f9db3ef",
     "skland/schemas/endfield/war_echoes.py": "7d2b35d6e6c326cd2f912c20ad26708fa287b28d6138217b72127670c32bc77c",
-    "skland/sanity.py": "1c5194db3b7337492528b5fce6e79790f3c8de9ef9effe16fe0bf3922d02f2ca",
+    "skland/schemas/help.py": "a0271c68750ee418e26630a7e3824c42c9c94df6203ead1cb827c328ec212b40",
     "skland/schemas/sign.py": "4a6785ea5883d9cd857070b4b0cf8dc90adf96b974774b5757b3a63eebc28e63",
-    "skland/service.py": "1d6ea7e040bf6b9f1b557dd8e983533c3ed48be549083a421609c44b860a5381",
-    "skland/store.py": "559d0d0619b5617c889f03bd25cce698351d95ba529ca6598a72716b6b7d0a67",
-    "skland/support_integration.py": "a6731887585c258f614a33b4dd4a5e0b145d9b23957fee9e4c37b4a14c4008ad",
-    "skland/raw_roster.py": "9d2ea9cb87756ce3098f284b13a30f32c1900eddc25de4902ae1754dc8193a37",
-    "skland/garrison_members.py": "eea402f09e25dc864afdcae4959201c246cab9f24a1ee176119d4b84ff228d2b",
-    "skland/garrison_ranking.py": "88d945b1595f32321552584102a5e7aeb4584a9edf8234b123d97da3f237441e",
-    "skland/resources/templates/garrison_ranking.html.jinja2": "2c5345c337eb352f63b269c047745362653e20079e0850392a19e569a2a5c251"
+    "skland/service.py": "64bb2b5b91e33eedcb834e96a32f2949261092c6ec14e2d1010a0f5e5ef971a1",
+    "skland/store.py": "69126202447cb2c21b1656099917ec6e26c70ce6d3a1d778642777ede73e6ba8",
+    "skland/support_integration.py": "a6731887585c258f614a33b4dd4a5e0b145d9b23957fee9e4c37b4a14c4008ad"
   },
   "assets": {
     "skland/resources/fonts": {
@@ -114,11 +159,21 @@
       "sha256": "956db6b93720e514a4940c139481a7abab9d5134ec947f8df0bcec0d54e39c20"
     },
     "skland/resources/images": {
-      "count": 277,
-      "sha256": "6a37c6172ec22afd83aaddf1c9d7b0a7866b5a9651a210f4a1d43c6fece64542"
+      "count": 634,
+      "sha256": "a20cbd11fd87b1af1139c6527094a1ae6050527ad02456dcc09f13b2761771cf"
     }
   },
   "reviews": {
+    ".pre-commit-config.yaml": {
+      "status": "M",
+      "disposition": "documentation",
+      "reason": "上游说明、构建或开发配置；由本地说明和运行配置承接",
+      "targets": [
+        "README.md",
+        "UPSTREAM_DIFF.md"
+      ],
+      "upstream_sha256": "f58b5f0acd5d0a32114c4813af18fa08f2b4bcebc8097c13578c8c95b112b75a"
+    },
     "AGENTS.md": {
       "status": "M",
       "disposition": "documentation",
@@ -127,7 +182,7 @@
         "README.md",
         "UPSTREAM_DIFF.md"
       ],
-      "upstream_sha256": "a2ef8b2a7a9f3b300380d93a7ebcdb2b364a7367672d3ad6bb17e5f4a5570743"
+      "upstream_sha256": "b536dda232a73058cca54adc4503c2a62775cc235c27005dba7e76ae0d654c1a"
     },
     "README.md": {
       "status": "M",
@@ -137,17 +192,47 @@
         "README.md",
         "UPSTREAM_DIFF.md"
       ],
-      "upstream_sha256": "97ee19781144c7128e428ad23e6eb00a67b0ecef9502d55c0cc2f9336e47eed5"
+      "upstream_sha256": "8665636907baf60143e59876cf6d70bc8635a615f61c7061557339e21d33e56b"
     },
-    "docs/ef_gacha.png": {
-      "status": "M",
+    "docs/ef_war_echoes.png": {
+      "status": "A",
       "disposition": "documentation",
       "reason": "上游说明、构建或开发配置；由本地说明和运行配置承接",
       "targets": [
         "README.md",
         "UPSTREAM_DIFF.md"
       ],
-      "upstream_sha256": "5c25e744581cc7026634688b3699e531b398a3c392b8771640a9577cc66165a3"
+      "upstream_sha256": "75be6275272e87a266b60f26bf152718f34cfba020268bcabbf0d29b424f4238"
+    },
+    "docs/help_detail.png": {
+      "status": "A",
+      "disposition": "documentation",
+      "reason": "上游说明、构建或开发配置；由本地说明和运行配置承接",
+      "targets": [
+        "README.md",
+        "UPSTREAM_DIFF.md"
+      ],
+      "upstream_sha256": "a20e616a5ab1bf06b8acb272b6cba7d9ee4dbe48c35eb32c2be5e1998b6d2cea"
+    },
+    "docs/help_overview.png": {
+      "status": "A",
+      "disposition": "documentation",
+      "reason": "上游说明、构建或开发配置；由本地说明和运行配置承接",
+      "targets": [
+        "README.md",
+        "UPSTREAM_DIFF.md"
+      ],
+      "upstream_sha256": "577405523d47d50df0830be2b96e8dcaf63e40eafca6f6bc9e11efada9a969b0"
+    },
+    "docs/help_roster.png": {
+      "status": "A",
+      "disposition": "documentation",
+      "reason": "上游说明、构建或开发配置；由本地说明和运行配置承接",
+      "targets": [
+        "README.md",
+        "UPSTREAM_DIFF.md"
+      ],
+      "upstream_sha256": "cd86a675b66747e1da02c34a2d3dd2ff8b71a1520f0e877975616196a1402238"
     },
     "nonebot_plugin_skland/__init__.py": {
       "status": "M",
@@ -156,26 +241,72 @@
       "targets": [
         "main.py"
       ],
-      "upstream_sha256": "31cf0c9e831ba5573929eae104246867c8ba47bd8ebdb0c791bf9463e23f8415"
+      "upstream_sha256": "cd2c2785a388a9c7dfc13767a2bb4fed474b85155dd5381d0c2a51533854e07f"
     },
     "nonebot_plugin_skland/account.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "adapted",
       "reason": "稳定账号/角色 ID 与默认选择使用 SQLite 实现",
       "targets": [
         "skland/store.py",
         "skland/binding.py"
       ],
-      "upstream_sha256": "7a59c624c0b9d9b570d998fab6e483ec905fe37b25db9a7e86ccd3fa81be3cd1"
+      "upstream_sha256": "46f6aefc3f4d13d762599739afaccb967a9586c3e350d852008db933c384f5a7"
+    },
+    "nonebot_plugin_skland/api/__init__.py": {
+      "status": "M",
+      "disposition": "adapted",
+      "reason": "按职责直接导入 API，沿用本地导出兼容层",
+      "targets": [
+        "skland/api/__init__.py"
+      ],
+      "upstream_sha256": "9fe4643b29cad6345e7358451ff0116d347d80beb5a2b4941019d34a21023574"
+    },
+    "nonebot_plugin_skland/api/channel.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "无框架依赖的频道客户端，音乐帖仅提供官方入口",
+      "targets": [
+        "skland/api/channel.py",
+        "skland/channel.py"
+      ],
+      "upstream_sha256": "01b910d4c0b167181cef44a8f2ab7e36ee7f2c5c0c7bd60b484d5cacd093a4b5"
+    },
+    "nonebot_plugin_skland/api/dId.py": {
+      "status": "M",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/api/dId.py"
+      ],
+      "upstream_sha256": "faf772db2c928df621935bc2c1877e6520bc76367d201dce2a4725fe537b770b"
+    },
+    "nonebot_plugin_skland/api/login.py": {
+      "status": "M",
+      "disposition": "adapted",
+      "reason": "通行证拒绝与网络错误分开处理，保留本地 cred 刷新及时间校准",
+      "targets": [
+        "skland/api/login.py"
+      ],
+      "upstream_sha256": "a76ceba48dc12fa92efd3aff55befa3870e4cb5ae869a6d51fba2c487168f69f"
     },
     "nonebot_plugin_skland/api/request.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "战争回响 API；保留本地签名与凭证适配",
+      "reason": "卫戍详情资源、轻量头像及终末地抽卡。保留本地签名与凭证适配",
       "targets": [
         "skland/api/request.py"
       ],
-      "upstream_sha256": "d3b3ea49428d64d9cc7e47ff4ac20abb2687fb9d9efbd26abeb087877251ded7"
+      "upstream_sha256": "611da8d7277bfe60b3ee8691eb45e0bdda67a306abc50a36e933c6403b71e619"
+    },
+    "nonebot_plugin_skland/api/resources.py": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/api/resources.py"
+      ],
+      "upstream_sha256": "df9b38940bb3022a36f77085d2ef82dd69d30dc554a29031380ae227d6fb361b"
     },
     "nonebot_plugin_skland/commands/__init__.py": {
       "status": "M",
@@ -186,29 +317,7 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "6d01001b3916b9a340454cece4cb8c6f2efdf50729e8b19425734d70eef0c9e8"
-    },
-    "nonebot_plugin_skland/commands/arksign.py": {
-      "status": "M",
-      "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
-      "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
-      ],
-      "upstream_sha256": "63d245dcd6ce4961965847c993db150bfefb99df3f53114899f0c475cca6219d"
-    },
-    "nonebot_plugin_skland/commands/bind.py": {
-      "status": "M",
-      "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
-      "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
-      ],
-      "upstream_sha256": "967d5077d6923b39521b7bba0997d5c733d77d01ebef8f8e42b60bfc4b4b1ffa"
+      "upstream_sha256": "c396f934da51a008d23b785b519ce34103cbcb7acd9b4378afb70743ea286991"
     },
     "nonebot_plugin_skland/commands/box.py": {
       "status": "M",
@@ -219,7 +328,7 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "71febf54dad129c8bf94e917ad096f3a4fa42df2c38969bf1156059efd05094c"
+      "upstream_sha256": "476cb3b0f2cc0352dab02f1491d6389d61d16099b41e51337d1ccc1126b5df34"
     },
     "nonebot_plugin_skland/commands/card.py": {
       "status": "M",
@@ -230,29 +339,27 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "5072c46773400f13fbfdf8077fad4b202215112ddf3361535675f2af9d9c0b53"
+      "upstream_sha256": "b1cd8ed73bca27bd53778557e5cfa812da2607ac743c1428ba231ff345a1ec38"
     },
-    "nonebot_plugin_skland/commands/char.py": {
-      "status": "M",
+    "nonebot_plugin_skland/commands/channel.py": {
+      "status": "A",
       "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
+      "reason": "本人绑定角色、指定页、我的赞、详情及引用取图",
       "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
+        "skland/channel.py",
+        "main.py"
       ],
-      "upstream_sha256": "50092cfc5c22aeb77b64acab95287e4cf792208b995c9555f690eefb2b8156db"
+      "upstream_sha256": "00dae394b771f9ddfde9297030484acf5b9d05f513e370e6e3226c1a83b4d5a6"
     },
-    "nonebot_plugin_skland/commands/endfield/__init__.py": {
-      "status": "M",
+    "nonebot_plugin_skland/commands/channel_subscription.py": {
+      "status": "A",
       "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
+      "reason": "逐群权限校验和 60 秒同会话确认，退订保留授权",
       "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
+        "skland/channel.py",
+        "tests/test_channel_astrbot.py"
       ],
-      "upstream_sha256": "c5a977ea9736affbb6ac6e5fd33d609d3dee280754f9915f466cc93ab8c510fd"
+      "upstream_sha256": "204187ae8cd17530870fae91a76e2385336cf06efd01c17088902120cdaa486a"
     },
     "nonebot_plugin_skland/commands/endfield/card.py": {
       "status": "M",
@@ -263,7 +370,7 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "31dd74e394fc830df9aa62593ffc87e4bce6e9049d1f18c40b3ec794e0881ce8"
+      "upstream_sha256": "0ae295b85abd8d685000c38e4d138251808f5413a0c3f15b2808a51c8ca55258"
     },
     "nonebot_plugin_skland/commands/endfield/gacha.py": {
       "status": "M",
@@ -274,9 +381,9 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "662c670372a5af9b48e0f1eabbbb02719075252e72b9ba81c82d76023e07b046"
+      "upstream_sha256": "fe89bb4f6aa8a8f707d14709a89967d0f0bdd375fe540f77f8a657e98cb9e77d"
     },
-    "nonebot_plugin_skland/commands/endfield/sign.py": {
+    "nonebot_plugin_skland/commands/endfield/war_echoes.py": {
       "status": "M",
       "disposition": "adapted",
       "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
@@ -285,29 +392,7 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "50c7d35566a72bf0e9d1846dc752e277cb4b6017571b173b6ccb896b1e34e70e"
-    },
-    "nonebot_plugin_skland/commands/endfield/utils.py": {
-      "status": "D",
-      "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
-      "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
-      ],
-      "upstream_sha256": null
-    },
-    "nonebot_plugin_skland/commands/endfield/war_echoes.py": {
-      "status": "A",
-      "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
-      "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
-      ],
-      "upstream_sha256": "bacdd02d87e47478f788032872eb5284ae025ba2a7f1dab841987ecb85d21804"
+      "upstream_sha256": "200899cf705269e3bef84d023f5e2854fb6e823f4d79fe961f21b6e1625966dd"
     },
     "nonebot_plugin_skland/commands/gacha.py": {
       "status": "M",
@@ -318,7 +403,17 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "e9170bf358f085fb14a171651c89910965efe1f3ec3f6090facf7756a0667cb8"
+      "upstream_sha256": "480266bb61a7151f5423fb11a4d4547eb3ca419bedf4a4fb565d3717a8532ab9"
+    },
+    "nonebot_plugin_skland/commands/garrison.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "新增收藏、全量、详情和生涯选项，兼容本地默认列表和 DPS",
+      "targets": [
+        "main.py",
+        "skland/garrison.py"
+      ],
+      "upstream_sha256": "a6dfa656a66d9e9ad338a03c22400f2b4b3229410e4052a94abd78d980511748"
     },
     "nonebot_plugin_skland/commands/rogue.py": {
       "status": "M",
@@ -329,18 +424,7 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "2fb6c38533c605f2a5ec5b1312a0f9de68a306944923b7000999116c79446b33"
-    },
-    "nonebot_plugin_skland/commands/selection.py": {
-      "status": "A",
-      "disposition": "adapted",
-      "reason": "NoneBot 命令/角色选择改写为 AstrBot 统一解析、权限与服务调用",
-      "targets": [
-        "main.py",
-        "skland/service.py",
-        "skland/commands.py"
-      ],
-      "upstream_sha256": "761cbb95a0ac42e587ab90d23f643538f36a4520c22a716e5067156fabf79588"
+      "upstream_sha256": "1b4ef19234c19359460bd2b58cc77c6bf77bf84dadae18d16d5b3ca5f7cc205e"
     },
     "nonebot_plugin_skland/commands/sync.py": {
       "status": "M",
@@ -351,26 +435,35 @@
         "skland/service.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "a9477429191f7d92ec8e02d1c29c83639457f0cf0c39f626fb7b8053c5960b7d"
+      "upstream_sha256": "c6092cfe8d8adbf7fc570673faa0a9ab3b88b25481fb08facdca173a203e08d8"
+    },
+    "nonebot_plugin_skland/compact.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "本地 Playwright 管理浏览器和截图生命周期",
+      "targets": [
+        "skland/renderer.py"
+      ],
+      "upstream_sha256": "06be1378a9bdfc8865d5d54592d32df713aa053800b412630777f3c3f9a1c5e2"
     },
     "nonebot_plugin_skland/config.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "保留已有配置值并新增背景、上下文、每日更新默认值",
+      "reason": "增加频道轮询间隔和每批合并转发图片数",
       "targets": [
         "skland/config.py",
         "_conf_schema.json"
       ],
-      "upstream_sha256": "a14083f460f79e889d4c442fbb9489f8e107b552221fc011fcf519530f135e3c"
+      "upstream_sha256": "ff5a596f3e70d5dd18bd03c689ef32201b4dbd10632b6919f6a089962ae64bb2"
     },
     "nonebot_plugin_skland/data_source.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "数据校验、固定提交与缓存回退使用本地更新服务",
+      "reason": "本地更新服务接入终末地官方图标索引与缓存回退",
       "targets": [
         "skland/resourcesync.py"
       ],
-      "upstream_sha256": "4a791b7bcc6b9b58be3ad2d8f8c1eb16779097c6235b82edaec78df73cedbc74"
+      "upstream_sha256": "9f276d0df70e504d7422959e54297fb2772a991b568628315420672cd01ab637"
     },
     "nonebot_plugin_skland/db_handler.py": {
       "status": "M",
@@ -379,7 +472,7 @@
       "targets": [
         "skland/store.py"
       ],
-      "upstream_sha256": "f19a15651892b788beb0b404ce82d6a6fe25c5a05819cb0100d76fcce2f2a73c"
+      "upstream_sha256": "baddf434984d2f5c784957fdfd52e234587333628ee9f104aa14133f94bc5d14"
     },
     "nonebot_plugin_skland/download.py": {
       "status": "M",
@@ -389,7 +482,7 @@
         "skland/download.py",
         "skland/resourcesync.py"
       ],
-      "upstream_sha256": "3b672f9011245a9f39175587ad80a34459cd1f4e8061dbd51859cb17fa8fa4d3"
+      "upstream_sha256": "d80bdb4a8fe9b26259b93817296d7be7508207b2d13aa8058e7f776590e0be74"
     },
     "nonebot_plugin_skland/exception.py": {
       "status": "M",
@@ -399,7 +492,7 @@
         "skland/exception.py",
         "main.py"
       ],
-      "upstream_sha256": "460426f734f1a92570c935ff94daa0721e3d25549b518c460fc32d4922e600a1"
+      "upstream_sha256": "d94b753253eaf80fae9ec2ac0e6f010183a2d2a917f20db4f8ab80f542bc274d"
     },
     "nonebot_plugin_skland/extras.py": {
       "status": "M",
@@ -409,16 +502,16 @@
         "main.py",
         "skland/interactions.py"
       ],
-      "upstream_sha256": "ea8d17a4a2d432d3f818f63b6c79e6f5fffd33a1be48d533c1e004c5fb13d6f6"
+      "upstream_sha256": "a6d8e3a3fa7cd661808d3093a7150984a12a3e154523cd0fcd932054cb2a5ea9"
     },
     "nonebot_plugin_skland/filters.py": {
       "status": "M",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
+      "disposition": "adapted",
+      "reason": "保留本地卫戍资源、动态路径与缓存校验，增加详情素材",
       "targets": [
         "skland/filters.py"
       ],
-      "upstream_sha256": "612521c5924d92758b15636b3de2b7582e897830bd52de544ab00c97c03bca9d"
+      "upstream_sha256": "d6e4d6c38b477b073af1f512d0a72c0d5aa63afb380847160b7bf28addfa3a64"
     },
     "nonebot_plugin_skland/hook.py": {
       "status": "M",
@@ -428,7 +521,7 @@
         "skland/interactions.py",
         "skland/qq_message.py"
       ],
-      "upstream_sha256": "4434ea7c1ff7189b3ec8a3e951e9388ea220fcee8a36aa410515eaf56edb06ea"
+      "upstream_sha256": "d33d4f82515f3a38d754f47e53c9ae12ecb7e8b782457baa1510309d05464607"
     },
     "nonebot_plugin_skland/image_cache.py": {
       "status": "M",
@@ -438,7 +531,26 @@
         "skland/image_cache.py",
         "skland/filters.py"
       ],
-      "upstream_sha256": "4d1d6d275207905fa4748f2dd5ae39709aae382ddae4865604edb622c2481562"
+      "upstream_sha256": "62cee207ed7e148fd74733f5308e99d21c086f92ba3fcf2f71176ad1454d3206"
+    },
+    "nonebot_plugin_skland/integrations/__init__.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "帮助菜单直接使用 AstrBot 命令",
+      "targets": [
+        "main.py"
+      ],
+      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nonebot_plugin_skland/integrations/picmenu.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "图片菜单按 AstrBot 权限及指令生成，保留文字帮助",
+      "targets": [
+        "skland/schemas/help.py",
+        "skland/cards.py"
+      ],
+      "upstream_sha256": "6de6fd6cff2f44f43ac98ea41d9ead62c182439953616344b75fb750e9cd3323"
     },
     "nonebot_plugin_skland/matcher.py": {
       "status": "M",
@@ -448,9 +560,9 @@
         "main.py",
         "skland/commands.py"
       ],
-      "upstream_sha256": "fb29df85ae6ac00fcc2a675c4b3efb4da62fa6fd0f2b3b03137eeaa89fe4c1e1"
+      "upstream_sha256": "bfd72856145ae7c09fb25eb5b13addb39d77fd129025042ccc14fe327295c568"
     },
-    "nonebot_plugin_skland/migrations/6f2c3a9b8d71_multi_account_binding.py": {
+    "nonebot_plugin_skland/migrations/4b71c2a9e650_garrison_match.py": {
       "status": "A",
       "disposition": "adapted",
       "reason": "Alembic 迁移改为带备份的版本化 SQLite 事务迁移，歧义历史保留待归属",
@@ -458,7 +570,37 @@
         "skland/store.py",
         "tests/test_account_migration.py"
       ],
-      "upstream_sha256": "aac4c84c671f11446127aaa4a8cc14c4deaaa4837c24f71c328992014ff96762"
+      "upstream_sha256": "ecddcf566c2791d16dac8d5b87d602e19eeb11c7c9dcdb530a1f641ee5a4cbf6"
+    },
+    "nonebot_plugin_skland/migrations/6f2c3a9b8d71_multi_account_binding.py": {
+      "status": "M",
+      "disposition": "adapted",
+      "reason": "Alembic 迁移改为带备份的版本化 SQLite 事务迁移，歧义历史保留待归属",
+      "targets": [
+        "skland/store.py",
+        "tests/test_account_migration.py"
+      ],
+      "upstream_sha256": "a41eaa6e3b5ebf3ce8ae3cea9730ec4cb6e840bb860bf23594658144eac28363"
+    },
+    "nonebot_plugin_skland/migrations/8f35cd914ae2_channel_subscription.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "Alembic 迁移改为带备份的版本化 SQLite 事务迁移，歧义历史保留待归属",
+      "targets": [
+        "skland/store.py",
+        "tests/test_account_migration.py"
+      ],
+      "upstream_sha256": "b16765669483cce5bb45564c39e0777d66a9ddbd8467235b43523d70a18f4fe9"
+    },
+    "nonebot_plugin_skland/migrations/c8d95f314a62_ef_gacha_pool_version.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "Alembic 迁移改为带备份的版本化 SQLite 事务迁移，歧义历史保留待归属",
+      "targets": [
+        "skland/store.py",
+        "tests/test_account_migration.py"
+      ],
+      "upstream_sha256": "35c0ae7117ede76cb54ca36a497f04160912837c404bba710948eca8c798e66a"
     },
     "nonebot_plugin_skland/model.py": {
       "status": "M",
@@ -468,7 +610,7 @@
         "skland/models.py",
         "skland/store.py"
       ],
-      "upstream_sha256": "eefa679be150f03d5942777bc6105d155110fade7af74f54da05d0c7fb303354"
+      "upstream_sha256": "95933db563d6460cf6cd4ae504b3a8451e872acb208535e79bb28605731a264a"
     },
     "nonebot_plugin_skland/player_data.py": {
       "status": "M",
@@ -478,324 +620,612 @@
         "skland/service.py",
         "skland/card_cache.py"
       ],
-      "upstream_sha256": "96652d3d19fa1d11c0f3301836308ef2e2cf3300d8df0d0532e378b3656a80c3"
+      "upstream_sha256": "7588d88d0c404444058324d828aff5714d92b01f28d73520793a7c00e4697dd2"
     },
     "nonebot_plugin_skland/render.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "Playwright 渲染、三列按高度分页及 QQ 图片策略",
+      "reason": "Playwright 动态频道、卫戍协议、图形帮助、重构卡池分页与 QQ 图片策略",
       "targets": [
         "skland/cards.py",
         "skland/renderer.py",
         "skland/image_output.py"
       ],
-      "upstream_sha256": "96fde94dda7d8d8fe5e223eeab770df7a3559cc32b5743ddb4082781b2fb15a6"
+      "upstream_sha256": "00429bc306354425ba5dee6819f2c1e6d7533dd72261661cfead4fcc46fe727f"
     },
-    "nonebot_plugin_skland/resources/images/endfield/potential/potential_0.png": {
+    "nonebot_plugin_skland/resources/images/garrison/common_logo.png": {
       "status": "A",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/resources/images/endfield/potential/potential_0.png"
+        "skland/resources/images/garrison/common_logo.png"
       ],
-      "upstream_sha256": "8247ba70bd647a56f38fb41870b7c7948be923af6ea9c0e6756f0e155aa26bb5"
+      "upstream_sha256": "c80f4e3f49ae07244cef90c251a78c86f95ddd85f8def64a48791f24faf4c405"
     },
-    "nonebot_plugin_skland/resources/images/endfield/potential/potential_1.png": {
+    "nonebot_plugin_skland/resources/images/garrison/date_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/date_icon.png"
+      ],
+      "upstream_sha256": "815dbddfc20b8d1bd139e41864c6ef621051f01fd925c2e7f38241c833f6dc47"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/id_info_bg.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/id_info_bg.png"
+      ],
+      "upstream_sha256": "898df416f54de44bf7516c21b4a32d961f85026d5ccfa68f1931824b30882678"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/id_info_cup_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/id_info_cup_icon.png"
+      ],
+      "upstream_sha256": "c8a45f9bf48a182cbf951ca40c90253ae487177658b32a40faea9700be29bfa4"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/img_bond_bkg.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/img_bond_bkg.png"
+      ],
+      "upstream_sha256": "9a56d89997b352b839abd5a835cbd2c8d26517d3250e052ece02ab7bb57cc172"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/like_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/like_icon.png"
+      ],
+      "upstream_sha256": "9b111d1e50112431843abdf8b81f9515307c2005999d2e08c1456578b9689d89"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/matte_num.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/matte_num.png"
+      ],
+      "upstream_sha256": "99249e2a7f76e0af067979fb63fcc36dd766dadf4231037bfa7ac35b7b71917f"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/modes/img_title_mode_abyss.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/modes/img_title_mode_abyss.png"
+      ],
+      "upstream_sha256": "ebe3ff60bbceec477a97ea26234354d423456a7f020bb394f55b2a980a8af43b"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/modes/img_title_mode_fast.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/modes/img_title_mode_fast.png"
+      ],
+      "upstream_sha256": "65be353557c5f967d9bedc45d74c2c192fd782a486fb8cde12b3890b24089772"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/modes/img_title_mode_funny.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/modes/img_title_mode_funny.png"
+      ],
+      "upstream_sha256": "8d0d4c907f73ba760dc787e6532d5455c37320127a33be2dc028efd77eafa760"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/modes/img_title_mode_hard.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/modes/img_title_mode_hard.png"
+      ],
+      "upstream_sha256": "e51cdefb19ccb8d77601a8b65192988e78e0cf0a3f5978e70ba2ae8dc603f64a"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/modes/img_title_mode_normal.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/modes/img_title_mode_normal.png"
+      ],
+      "upstream_sha256": "3ef19a8488d4b26517d7d2ee466fe6d667cf4fd7b69e6eb67b5c51d9cf326391"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/modes/img_title_mode_training.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/modes/img_title_mode_training.png"
+      ],
+      "upstream_sha256": "d643e926393cdd800c61f4417bf138faacbf55b771b6481ec705a051ce1fd200"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/operator_lv_bg.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/operator_lv_bg.png"
+      ],
+      "upstream_sha256": "e745d24e077d0fd00aa44c13e5efd3aaf5ed3ff86dfdd6b96dfef14aaa6d02db"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/round_info_boss_bg.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/round_info_boss_bg.png"
+      ],
+      "upstream_sha256": "0265611ac55889b16f9a905addca35eb2e368cad6b9544bf9a8126c1beca4708"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/round_info_boss_bg_sp.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/round_info_boss_bg_sp.png"
+      ],
+      "upstream_sha256": "29b81bfb97c5af969c7f56f17f2236f3f1bf19cad6570c5c95261be903a8320b"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/round_info_boss_complete.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/round_info_boss_complete.png"
+      ],
+      "upstream_sha256": "8a37d09343c745c3b9253ad3cef098a5419583a7e5fa47ce83e16d32f3d2f064"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/round_info_boss_complete_sp.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/round_info_boss_complete_sp.png"
+      ],
+      "upstream_sha256": "8b70fd24bf05f911d9c6b977c2a8627689732631aa340e9d758015112b312d87"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/round_info_boss_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/round_info_boss_icon.png"
+      ],
+      "upstream_sha256": "fd9105100e00326aef97b637cc4f92ea26311e68e67efd50cbb72170ee4dbb93"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/round_info_boss_icon_sp.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/round_info_boss_icon_sp.png"
+      ],
+      "upstream_sha256": "a9fa75468e8b769464e60c910c2f6cc3f295d8d443794f9abb70316d4cd0526e"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/settlemen_personal_fail.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/settlemen_personal_fail.png"
+      ],
+      "upstream_sha256": "04fce89b63e95f6c23c9e1c721914ae8c8833ec520d49b79702de6333beb6de1"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/settlemen_personal_success.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/settlemen_personal_success.png"
+      ],
+      "upstream_sha256": "c06be44ced07043db780272233dde8cae7f6cf2a911565920a6fb8f7c378be95"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/tiers/chess_level_icon_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/tiers/chess_level_icon_1.png"
+      ],
+      "upstream_sha256": "492e0f69e2363b95d3b3e9381d1c04920e0a6c2fa21e3fc6be0947f65d09a72e"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/tiers/chess_level_icon_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/tiers/chess_level_icon_2.png"
+      ],
+      "upstream_sha256": "7e0842187d62a56d06922a280f03b0cf1ed6ea78ae727f88b835e9861772b24c"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/tiers/chess_level_icon_3.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/tiers/chess_level_icon_3.png"
+      ],
+      "upstream_sha256": "927540f53bae491add1699d6b5f095ba4eaf9cf50d530269b15402a80da4fd72"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/tiers/chess_level_icon_4.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/tiers/chess_level_icon_4.png"
+      ],
+      "upstream_sha256": "dd89d12dd4c489ff10fa5673ea7b5f7288af7d511f4333ad97f2ef35cce676b9"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/tiers/chess_level_icon_5.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/tiers/chess_level_icon_5.png"
+      ],
+      "upstream_sha256": "54c24320ed668dd5abf107c46b3ca4cb748267f72af7eb3bbf26c73234573b60"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/tiers/chess_level_icon_6.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/tiers/chess_level_icon_6.png"
+      ],
+      "upstream_sha256": "490f9296be5a230a6c8d4b7194bf3d72ea9fb2399ac27c7bf03e36cf2a8b327e"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/time_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/time_icon.png"
+      ],
+      "upstream_sha256": "837716cecee12f33e67d39b430a5eb0accc69d325cde051b9519d2379622cf9f"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/title_team_logo_master.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/title_team_logo_master.png"
+      ],
+      "upstream_sha256": "2d5c0377fbac7e610a67e98314c1ba7aa8f82c063edcb2a25fcc3ab7b207ba8b"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/title_team_logo_victor.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/title_team_logo_victor.png"
+      ],
+      "upstream_sha256": "54023a83bd8ca775fb845adad4d72844aff32e2150a312bf684ad0a70b77484d"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_1.png"
+      ],
+      "upstream_sha256": "d3fd7cab30e186d658aac564c54c7855ec747339a6712639c153187c1918e794"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_1_0.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_1_0.png"
+      ],
+      "upstream_sha256": "8d5003c081567f3e58268efd280c0f8b71e003cc1fe15978feba82489f7b7b0f"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_1_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_1_1.png"
+      ],
+      "upstream_sha256": "c858929ae8adfdf688dd05943aa51b701eb2d69124dc99a29c94aec3492097e9"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_1_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_1_2.png"
+      ],
+      "upstream_sha256": "d40e3042a114c2b4eb9c98ee74af847cf7ba344bf48033d00a1ec3d4942783c2"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_2.png"
+      ],
+      "upstream_sha256": "c858929ae8adfdf688dd05943aa51b701eb2d69124dc99a29c94aec3492097e9"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_2_0.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_2_0.png"
+      ],
+      "upstream_sha256": "f380fe2976eddabe826b5d2e611935c672ae1b050358167405e1a580f683d8e1"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_2_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_2_1.png"
+      ],
+      "upstream_sha256": "28915f434b102c761d54e1abb38443a9fc9f536142e3282080b65d408d67ae68"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_2_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_2_2.png"
+      ],
+      "upstream_sha256": "05d6f715917af847a16663c68e89aa197b98dd4c7d368fac3dd3eb64d4238cb6"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_3.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_3.png"
+      ],
+      "upstream_sha256": "4291b7427d0e4a1d8e71afdaa88ecb96ffb7b5969798efa79cdb5e4243447eb6"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_3_0.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_3_0.png"
+      ],
+      "upstream_sha256": "2e1c124210a4ea42f7cbce6d256d1d5be6c1690da41c6518b2c8f66e1580ab5f"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_3_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_3_1.png"
+      ],
+      "upstream_sha256": "8f7c7643b4d6acc676651f80be940ca1495a9bd4ad19e8fae597e055fee85a21"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_3_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_3_2.png"
+      ],
+      "upstream_sha256": "ce1aae4883e81b98eb311fa5704873256b5612fb0401126f5f94e61c2d3ef277"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_4.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_4.png"
+      ],
+      "upstream_sha256": "0a03d21eb1f6f7a29d5952bcc3f335638b047f58f81fb77ffb29cd771ee9b9c9"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_4_0.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_4_0.png"
+      ],
+      "upstream_sha256": "c6909c5ea2d93213e5da6c9ee57d216f061501d01ac43a54432e162de3fd1467"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_4_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_4_1.png"
+      ],
+      "upstream_sha256": "75c221aaa5bd40744c94dedcc1be414ba58c89a882be7b636d141a5c0ffa5d0c"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_4_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_4_2.png"
+      ],
+      "upstream_sha256": "545427055765a0969120a5a913734432b1027d7fb294eb9dcda0c5d2d50996d1"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_5.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_5.png"
+      ],
+      "upstream_sha256": "8f7c7643b4d6acc676651f80be940ca1495a9bd4ad19e8fae597e055fee85a21"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_5_0.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_5_0.png"
+      ],
+      "upstream_sha256": "35cacb28dc841c549402ac4256433b4ee11be3148283fd3c68b97a7b975bcfc9"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_5_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_5_1.png"
+      ],
+      "upstream_sha256": "fe3b01e2ce233c42c05fa6b8bbc025f06669310767e627d0fa5cae7a62b0b4a5"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_5_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_5_2.png"
+      ],
+      "upstream_sha256": "4519bec4166ffd164e89bc7e6c9cea31226ea354c2da273636c761b6453240dd"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_6.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_6.png"
+      ],
+      "upstream_sha256": "d7ce0b8dc76ee3ad9f5f31bcbad4b5c05cd62c389ecc2bf083e3649e9460bdec"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_6_0.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_6_0.png"
+      ],
+      "upstream_sha256": "c6dcc328391ff787f5198701c444593324624e5a7b620284aa3c2e11129dd275"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_6_1.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_6_1.png"
+      ],
+      "upstream_sha256": "b5a2c39f1db87de39afd67311ae12ef48eeb2fdf3cdd286d129133199374ed7f"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/titles/comment_icon_6_2.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/titles/comment_icon_6_2.png"
+      ],
+      "upstream_sha256": "80a5e51fb340efb17e8c03f93e7541277e945eded5476a5f977107f140640983"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level1_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level1_icon.png"
+      ],
+      "upstream_sha256": "60e54443205edb85ebd1b202f193c364463f5832f7a31f9aaffc18385ce4c03d"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level2_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level2_icon.png"
+      ],
+      "upstream_sha256": "049d9cc0e693a2a6f579e371906de403d2dfd08b5928d5b4ba8e2a7c3f924ed2"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level3_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level3_icon.png"
+      ],
+      "upstream_sha256": "5a2f824436b6224b3820877a0ee75332874b273b7858a050eec6cc35520903de"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level4_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level4_icon.png"
+      ],
+      "upstream_sha256": "c83daa81d7895fa5ff9267fd81283089cd4a0fb92a0002e032cb82d998d0f8fd"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level5_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level5_icon.png"
+      ],
+      "upstream_sha256": "342e171a43a2696ee4e0d1ce2bb381cd22d86b26cc032791aad643a77bf1c551"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level6_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level6_icon.png"
+      ],
+      "upstream_sha256": "027ad67918fa856b29cb086f32ded30d800f1812c49e4f20fbd691f462b6314c"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level7_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level7_icon.png"
+      ],
+      "upstream_sha256": "05b56010600e4410b59aa0d614c32ca4b45cd37a5effcf2d1e67d9a208d8107a"
+    },
+    "nonebot_plugin_skland/resources/images/garrison/trophies/trophy_level8_icon.png": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/images/garrison/trophies/trophy_level8_icon.png"
+      ],
+      "upstream_sha256": "91a3e28619ac4ff035e002382460d03317616a84d6e8db8e30164c296adc71c1"
+    },
+    "nonebot_plugin_skland/resources/templates/ark_card.html.jinja2": {
       "status": "M",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/resources/images/endfield/potential/potential_1.png"
+        "skland/resources/templates/ark_card.html.jinja2"
       ],
-      "upstream_sha256": "7a0f56d87f64037d672dfd8ce503965a3b6cf54dac07c6579c93ec8c510057df"
+      "upstream_sha256": "5540b117bc5a1d704951631f81ba4d7990ea1e154f0fc02f09dd7e80b481d9d9"
     },
-    "nonebot_plugin_skland/resources/images/endfield/potential/potential_2.png": {
-      "status": "M",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/potential/potential_2.png"
-      ],
-      "upstream_sha256": "7dae62904cceadce8882e24ea75e13e67e2755f50603449a05129efa6695aaba"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/potential/potential_3.png": {
-      "status": "M",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/potential/potential_3.png"
-      ],
-      "upstream_sha256": "e09f3e0594078a1829fbf0b5f91e9414b72663761bde668234db191cbb561a0e"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/potential/potential_4.png": {
-      "status": "M",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/potential/potential_4.png"
-      ],
-      "upstream_sha256": "c88d310201bb179cb76e358c4ef7bf6fb722d3d0ab0efdc65b5d8ebf8cb944c2"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/potential/potential_5.png": {
-      "status": "M",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/potential/potential_5.png"
-      ],
-      "upstream_sha256": "c5025ad273101cce09963924533e311e9225243523aa60d9f774d380fccc6ca9"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/content.png": {
+    "nonebot_plugin_skland/resources/templates/ark_channel.html.jinja2": {
       "status": "A",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/resources/images/endfield/war_echoes/content.png"
+        "skland/resources/templates/ark_channel.html.jinja2"
       ],
-      "upstream_sha256": "fa65e0edf6a66acb8a85888e08d50c021196f266d05066d8446d0db46cb3c6e0"
+      "upstream_sha256": "adeba708b749a9724e3694891cd1ebf71e8d944154cbba8dc260381d20d722c1"
     },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/dungeon.png": {
+    "nonebot_plugin_skland/resources/templates/ark_channel.js": {
       "status": "A",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/resources/images/endfield/war_echoes/dungeon.png"
+        "skland/resources/templates/ark_channel.js"
       ],
-      "upstream_sha256": "f806b4c51d911300f35ba8a8617004d3528f023d69563f039b1756498242f884"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/dungeon_empty.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/dungeon_empty.png"
-      ],
-      "upstream_sha256": "34e8e7e1ac9dad446834519f9535ec5c6ec0d1046b419805e59d59ba27569789"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/honor_bronze.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/honor_bronze.png"
-      ],
-      "upstream_sha256": "a86d090bfb20e405bc8ba10c496776293145821c986b49337fb6b6873abba881"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/honor_gold.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/honor_gold.png"
-      ],
-      "upstream_sha256": "77806c45bdd9252ec49d9376a52954dfdc793815a270b8c3164f7c0ba10f552e"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/honor_silver.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/honor_silver.png"
-      ],
-      "upstream_sha256": "e55262816617b9d55479a5f4488afae11fe123e7687e74d951f44126e28c0bf8"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/operator_empty.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/operator_empty.png"
-      ],
-      "upstream_sha256": "f943f743154eb9e8a88fe33612b860ef49ee6d6a8bbc8e80eeaca845170ae8a3"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_a.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_a.png"
-      ],
-      "upstream_sha256": "023e00240584f49971c563cbd42d4137b7f3971f5e7ee27c796db1e29fee6cd6"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_b.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_b.png"
-      ],
-      "upstream_sha256": "aa9edc5baa3cc5882a5fb8122bb6b259b14447445bc8568b4978e3bfab1f4167"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_c.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_c.png"
-      ],
-      "upstream_sha256": "16f18d4efe4b58ccd35f0e47323f18bf844aaaee88a67ba3b4c83bfe08385493"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_d.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_d.png"
-      ],
-      "upstream_sha256": "e61e560398cedfdd1963c1545110b676a25bc2135513e395886a081eba6e7222"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_empty.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_empty.png"
-      ],
-      "upstream_sha256": "8193fbab525ac5dbe5903a744b0a8a504fd1511738bcb126e5c99223574104e0"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_s.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_s.png"
-      ],
-      "upstream_sha256": "6b5d18b1b603157f575f2fbb65d94d54fa8c91f28e49c1435749ad3d2d1f227a"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/rating_s_plus.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/rating_s_plus.png"
-      ],
-      "upstream_sha256": "67e49da54837097be16097a1b32bafd56cb4c3b938b736e88fc6f17a08ba2b21"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/season_switch.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/season_switch.png"
-      ],
-      "upstream_sha256": "db0a724b012da7366ee68ff1ff7dd45afeeaff012e0e10e04b4180676710f2c6"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/stage_0.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/stage_0.png"
-      ],
-      "upstream_sha256": "67fab19c2007edf61f08aa8007ca92cd68fc407153a3bc1e7bfe0f56fde98d60"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/stage_1.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/stage_1.png"
-      ],
-      "upstream_sha256": "273505af08f512c199d140bbb82e6a6a0b87f6a317ccf673633d92ddc07e053d"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/stage_2.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/stage_2.png"
-      ],
-      "upstream_sha256": "de500a74b3409ed4333bfcba1622069924a92ee0c1e0bf6fd75097f7030d60d8"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/stage_3.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/stage_3.png"
-      ],
-      "upstream_sha256": "39446064611bf476441ac1ce6a6d7c83767a4b043eae01e4d7789a8d33a21c79"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/stage_plus.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/stage_plus.png"
-      ],
-      "upstream_sha256": "15dba963f9dd4d39f23644f24bdfc0969030f5eadfdcb817a26f1cfc0bf8c640"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/summary_honor.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/summary_honor.png"
-      ],
-      "upstream_sha256": "bd1c149d8574bd8e740dde06302a3ea2099a63656388a24f3595c5084ba09056"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/summary_rating.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/summary_rating.png"
-      ],
-      "upstream_sha256": "838c853f36ca464f45c827e1d24ec9ef9d831bd815ad715393e5e90eaad0c1c8"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/time.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/time.png"
-      ],
-      "upstream_sha256": "106d9c2625a5d2c67a1b384226cbec8606fcf2181ffc38c877a01d887e946233"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/title_rule.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/title_rule.png"
-      ],
-      "upstream_sha256": "27c27860b9d05cd3b6e258bad7bb27bcc092babed2d7dcb77d757aea49812d55"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/week_1.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/week_1.png"
-      ],
-      "upstream_sha256": "16409bfb566eec854a2bff87d344488e82e646feed2af68fff8aa702214636c2"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/week_2.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/week_2.png"
-      ],
-      "upstream_sha256": "3b2dbeb147620cb3bf92dced2dd3fa321dea97dd64c2963a210166326937c300"
-    },
-    "nonebot_plugin_skland/resources/images/endfield/war_echoes/week_3.png": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/images/endfield/war_echoes/week_3.png"
-      ],
-      "upstream_sha256": "e820dd58a4d04fb6f84fcac35baf4637b71358d0975336055312e9080fb5efd1"
-    },
-    "nonebot_plugin_skland/resources/templates/bound_roles.html.jinja2": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
-      "targets": [
-        "skland/resources/templates/bound_roles.html.jinja2"
-      ],
-      "upstream_sha256": "69f964cb9b4bc1faa6c9d2e881dbf43bc88687f6fa68d76b84847ae2b40513e9"
+      "upstream_sha256": "ac7ab59f62d72df79ce128554839f2b835ac361395fecd4e2e75156d3e89c6fe"
     },
     "nonebot_plugin_skland/resources/templates/ef_gacha.html.jinja2": {
       "status": "M",
@@ -804,16 +1234,16 @@
       "targets": [
         "skland/resources/templates/ef_gacha.html.jinja2"
       ],
-      "upstream_sha256": "dfe308a0b5b3eccdee3811866d685a7a5f61f19e803cd4da784813ea152dca2d"
+      "upstream_sha256": "36c13f3ffa58853784f41fefb8d291dae93ac5856acec2d8234ca9f81c93375a"
     },
     "nonebot_plugin_skland/resources/templates/ef_gacha.js": {
-      "status": "A",
+      "status": "M",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
         "skland/resources/templates/ef_gacha.js"
       ],
-      "upstream_sha256": "7884e2b0ffb1dd07905c0be7f8d7f9285834f547c3c4e5bc27f4c6068278a810"
+      "upstream_sha256": "1068b9a06b2f797f73db2fc324e16f53a84f3668b60e27de529077597f7f9582"
     },
     "nonebot_plugin_skland/resources/templates/ef_gacha_macros.html.jinja2": {
       "status": "M",
@@ -822,16 +1252,71 @@
       "targets": [
         "skland/resources/templates/ef_gacha_macros.html.jinja2"
       ],
-      "upstream_sha256": "cc5567c4d978f7f3b307371f4a0ee0d3333712adc5f32ac7bcd4adf36c2c604c"
+      "upstream_sha256": "e03101ae684e22bce63e3fccf68d06a322fde111fdf58f4fc6069b409f1108ba"
     },
-    "nonebot_plugin_skland/resources/templates/ef_war_echoes.html.jinja2": {
+    "nonebot_plugin_skland/resources/templates/gacha.html.jinja2": {
+      "status": "M",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/templates/gacha.html.jinja2"
+      ],
+      "upstream_sha256": "1fc747769952a30ffa5bfd2959f0d0978916dec22404d1a5a568f33419d569de"
+    },
+    "nonebot_plugin_skland/resources/templates/gacha_macros.html.jinja2": {
+      "status": "M",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/templates/gacha_macros.html.jinja2"
+      ],
+      "upstream_sha256": "ec12cd05baa5a3ebed6885bae472b7d90edbb5ba6f559f7e11846cd98325055e"
+    },
+    "nonebot_plugin_skland/resources/templates/garrison.html.jinja2": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "保留四列战绩与编号，详情及生涯使用上游版式",
+      "targets": [
+        "skland/resources/templates/garrison.html.jinja2",
+        "skland/resources/templates/garrison_detail.html.jinja2"
+      ],
+      "upstream_sha256": "4fbe1fddc7ec36d1d357d8eb9da8f5cf98c9258e46b6ced99311990cd68d1b02"
+    },
+    "nonebot_plugin_skland/resources/templates/garrison_macros.html.jinja2": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "兼容旧战绩的缺失字段和收藏编号",
+      "targets": [
+        "skland/resources/templates/garrison_macros.html.jinja2"
+      ],
+      "upstream_sha256": "09af2b78d8b6c798aaa790e89c29c1ee94499a2c5f16dd07b8b1f40f8cdd1e14"
+    },
+    "nonebot_plugin_skland/resources/templates/help_detail.html.jinja2": {
       "status": "A",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/resources/templates/ef_war_echoes.html.jinja2"
+        "skland/resources/templates/help_detail.html.jinja2"
       ],
-      "upstream_sha256": "ffbfa20973118fbadf43e4a4a9e7cc001c37b395ab2674b9d05c4d31fe9127b7"
+      "upstream_sha256": "aa487d9e7b049c30372e4789fd079070547fdda09c14863e53ad5d307806521c"
+    },
+    "nonebot_plugin_skland/resources/templates/help_macros.html.jinja2": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "调整菜单导航与权限提示",
+      "targets": [
+        "skland/resources/templates/help_macros.html.jinja2"
+      ],
+      "upstream_sha256": "b6670d8221ab0c199b0d40a26346e84c13fbb53792634b9ea5e40e5e3ab46dd3"
+    },
+    "nonebot_plugin_skland/resources/templates/help_overview.html.jinja2": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "替换为本地指令用法",
+      "targets": [
+        "skland/resources/templates/help_overview.html.jinja2"
+      ],
+      "upstream_sha256": "c99fac6f5b76954581b3af880e45aa7a17be55c178443e2a290bb941a95262e9"
     },
     "nonebot_plugin_skland/resources/templates/index.css": {
       "status": "M",
@@ -840,7 +1325,16 @@
       "targets": [
         "skland/resources/templates/index.css"
       ],
-      "upstream_sha256": "13a449248d0208c6a6695369769e7866820b99c64f70d1a7166cdd85dde860d5"
+      "upstream_sha256": "d78f7d1563afc2d33c37bec9f3b484b643f991e96c2e8cbaa5df6c3e38cb7b21"
+    },
+    "nonebot_plugin_skland/resources/templates/operator_roster_macros.html.jinja2": {
+      "status": "M",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/resources/templates/operator_roster_macros.html.jinja2"
+      ],
+      "upstream_sha256": "98d8d7f22cce93b4ba5eee9ecd5c97241630da2cc56bfd75b8de0e3028684c28"
     },
     "nonebot_plugin_skland/schemas/__init__.py": {
       "status": "M",
@@ -849,7 +1343,7 @@
       "targets": [
         "skland/schemas/__init__.py"
       ],
-      "upstream_sha256": "8fd2566922953ccd80998d3e451fd410166190bd7dfd929372433f5a9a120304"
+      "upstream_sha256": "c55e96b741172e5ee31a49a088896737f14769726f2b9d016831f39811e84858"
     },
     "nonebot_plugin_skland/schemas/arknights/__init__.py": {
       "status": "M",
@@ -858,25 +1352,53 @@
       "targets": [
         "skland/schemas/arknights/__init__.py"
       ],
-      "upstream_sha256": "ed843194418a0c9daf8060324987f761111ebcdeba78264aa849c4266cd9a3cd"
+      "upstream_sha256": "33931c6ccff4387b75c8a76a15e3c12a487f851126c372d7daac2cd574cb0286"
     },
-    "nonebot_plugin_skland/schemas/arknights/card.py": {
-      "status": "M",
-      "disposition": "adapted",
-      "reason": "保留本地模型兼容导出；新模型由根 schemas 导出",
+    "nonebot_plugin_skland/schemas/arknights/channel.py": {
+      "status": "A",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/schemas/arknights/card.py"
+        "skland/schemas/arknights/channel.py"
       ],
-      "upstream_sha256": "4a3381bcc7f5fef55e79744e4327a8d1ff9c23dbb3e9e1e604559af9184091de"
+      "upstream_sha256": "6871f97ebd877f5a5a42b29aa5954914d4cbfa8992f8d0216b138b8462ca45d9"
+    },
+    "nonebot_plugin_skland/schemas/arknights/gacha/pool.py": {
+      "status": "M",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/schemas/arknights/gacha/pool.py"
+      ],
+      "upstream_sha256": "1c99946d8b8bf02feb83644a4347eb0939932f4d2b05fbfd2bc8238ec9481e0f"
+    },
+    "nonebot_plugin_skland/schemas/arknights/garrison.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "本地战绩模型增加联合对局标识及官方生涯数据，扩展详情视图",
+      "targets": [
+        "skland/schemas/arknights/garrison.py",
+        "skland/schemas/arknights/garrison_detail.py"
+      ],
+      "upstream_sha256": "79ae05076d927c2f427335747a851bc69e10c2bde9cfa1f5150af23432bc52d0"
+    },
+    "nonebot_plugin_skland/schemas/arknights/models/status.py": {
+      "status": "M",
+      "disposition": "mirror",
+      "reason": "确定性同步及本地兼容叠加",
+      "targets": [
+        "skland/schemas/arknights/models/status.py"
+      ],
+      "upstream_sha256": "b72d6f34944ec8463f9bde61bc4580eaef40a49d2081526dcbec3143162827d6"
     },
     "nonebot_plugin_skland/schemas/arknights/operator_query.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
         "skland/schemas/arknights/operator_query.py"
       ],
-      "upstream_sha256": "c823b743d87e45ffdc76057315e0b538bdc7fe1ad956512a3c0ba4f2fc5aca38"
+      "upstream_sha256": "c6eeee47b07389de15dea4b39dcc1c65768b98c290d2863981e4a66e9ced2528"
     },
     "nonebot_plugin_skland/schemas/arknights/operators.py": {
       "status": "M",
@@ -885,102 +1407,76 @@
       "targets": [
         "skland/schemas/arknights/operators.py"
       ],
-      "upstream_sha256": "6b08c427ddd9ae6202fefdeb1968f73d1ef3f5f4a17065427be3f5ec6c697bdd"
+      "upstream_sha256": "5f6eafcb5372a169e9d0ba483578c4bad52e9d4fb7c34533367a6504aded72f4"
     },
-    "nonebot_plugin_skland/schemas/arknights/sign.py": {
-      "status": "M",
-      "disposition": "adapted",
-      "reason": "保留本地模型兼容导出；新模型由根 schemas 导出",
-      "targets": [
-        "skland/schemas/arknights/sign.py"
-      ],
-      "upstream_sha256": "01dbb493e2f3b261dbcd13149b04809530327846f11c5917814bec41c3604344"
-    },
-    "nonebot_plugin_skland/schemas/binding.py": {
+    "nonebot_plugin_skland/schemas/arknights/rogue/history.py": {
       "status": "M",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/schemas/binding.py"
+        "skland/schemas/arknights/rogue/history.py"
       ],
-      "upstream_sha256": "4f59ab6b5f50216b379392864a57b5282b1dc1540c515b220ace03738b33e1c2"
+      "upstream_sha256": "3fd2ef4797feac489761e3aa0cdbede32f00b147c70bd3c9035968534a4276fc"
     },
-    "nonebot_plugin_skland/schemas/endfield/__init__.py": {
+    "nonebot_plugin_skland/schemas/endfield/gacha/base.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "保留本地模型兼容导出；新模型由根 schemas 导出",
+      "reason": "保留武器可选字段兼容；过滤赠送武器、礼盒与角色附加条目，保留原始分页游标，空抽卡页继续同步并拒绝异常游标",
       "targets": [
-        "skland/schemas/endfield/__init__.py"
+        "skland/schemas/endfield/gacha/base.py",
+        "skland/service.py",
+        "tests/test_ef_gacha_response.py"
       ],
-      "upstream_sha256": "3f4cb96e6c17eba0e1f2c0aabc01437a78ee5f482d26f4e41d89daa14d1f41c8"
+      "upstream_sha256": "a69087359881041e144bb9c6fb84d13699e56e9ea1d1956e937dc0fb6c4c1c11"
     },
-    "nonebot_plugin_skland/schemas/endfield/gacha/__init__.py": {
+    "nonebot_plugin_skland/schemas/endfield/gacha/pool.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "保留本地模型兼容导出；新模型由根 schemas 导出",
+      "reason": "分类逻辑同时供本地分组入口使用",
       "targets": [
-        "skland/schemas/endfield/gacha/__init__.py"
+        "skland/schemas/endfield/gacha/pool.py",
+        "skland/gacha.py"
       ],
-      "upstream_sha256": "c98eb432731a8204f0976ce31e08c403a81d47c9fbf458f58ba59a83ac5e22e8"
+      "upstream_sha256": "7d1b362eeee11507ae3b2209462ae9fc422821d7cfa3baf853ddbe832b819bee"
     },
     "nonebot_plugin_skland/schemas/endfield/gacha/statistics.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "保留本地模型兼容导出；新模型由根 schemas 导出",
+      "reason": "重构池分期与累计奖励，保留本地切片接口",
       "targets": [
         "skland/schemas/endfield/gacha/statistics.py"
       ],
-      "upstream_sha256": "7f3d6d5b58a27f5ebaf26a3b4aa0027c7dc1833825f13784983aad59aff3adfb"
+      "upstream_sha256": "55b39be4675330cf75ce02cdac8324cec693fca45c8ad063a0b54f8ee4f6e529"
     },
     "nonebot_plugin_skland/schemas/endfield/gacha/view.py": {
-      "status": "A",
-      "disposition": "mirror",
-      "reason": "确定性同步及本地兼容叠加",
+      "status": "M",
+      "disposition": "adapted",
+      "reason": "分类分页、重构期次和本地旧视图接口",
       "targets": [
         "skland/schemas/endfield/gacha/view.py"
       ],
-      "upstream_sha256": "96e9cd2ec4de82c54dd8983ea6612f0e423556c99f46869bf93ed54f45757786"
+      "upstream_sha256": "80c2b848f6e7663e71a1dc6d831d3d8959796871a872ca382412b6b1e32fc5a2"
     },
-    "nonebot_plugin_skland/schemas/endfield/war_echoes.py": {
+    "nonebot_plugin_skland/schemas/endfield/item_icons.py": {
       "status": "A",
       "disposition": "mirror",
       "reason": "确定性同步及本地兼容叠加",
       "targets": [
-        "skland/schemas/endfield/war_echoes.py"
+        "skland/schemas/endfield/item_icons.py"
       ],
-      "upstream_sha256": "7d2b35d6e6c326cd2f912c20ad26708fa287b28d6138217b72127670c32bc77c"
+      "upstream_sha256": "029324fda4d9904aeca69339f5739024360b5444daf663faa501cb5025aa45f6"
     },
-    "nonebot_plugin_skland/schemas/sign.py": {
+    "nonebot_plugin_skland/schemas/help.py": {
       "status": "A",
       "disposition": "adapted",
-      "reason": "签到结果采用本地角色主键记录及结构化模型",
+      "reason": "按当前可见菜单编号，支持中文名称和英文子命令",
       "targets": [
-        "skland/store.py",
-        "skland/schemas/sign.py"
+        "skland/schemas/help.py"
       ],
-      "upstream_sha256": "75c564a0fb746e2dde4c16fca49cd0db034250b7739b4c86bb8f67edabe2dce0"
-    },
-    "nonebot_plugin_skland/services/__init__.py": {
-      "status": "A",
-      "disposition": "adapted",
-      "reason": "领域服务保留现有本地分层",
-      "targets": [
-        "skland/service.py"
-      ],
-      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "nonebot_plugin_skland/services/auth.py": {
-      "status": "A",
-      "disposition": "adapted",
-      "reason": "凭证刷新检查账号身份及条件写回",
-      "targets": [
-        "skland/service.py",
-        "skland/store.py"
-      ],
-      "upstream_sha256": "8a732f32e15a4e12b41aa09fbdc99c8866f88060bc9de1485fb08cc99880f2eb"
+      "upstream_sha256": "1153e2849a96941c1269f75cd9cc4b663c34bd71608b44b87f1d79f70fb6b4ed"
     },
     "nonebot_plugin_skland/services/binding.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "adapted",
       "reason": "脱离事务的确认预览、互斥及提交前版本核验",
       "targets": [
@@ -988,29 +1484,59 @@
         "skland/store.py",
         "main.py"
       ],
-      "upstream_sha256": "846e7b85cc5aa66105542a8fe87934762db6fb2a5991f48a2f08109684c7cea8"
+      "upstream_sha256": "ae7e7b879fc44c573fe635976ba48403c886d28632dcad4543aad5871952d05e"
     },
-    "nonebot_plugin_skland/services/gacha.py": {
+    "nonebot_plugin_skland/services/channel_push.py": {
       "status": "A",
       "disposition": "adapted",
-      "reason": "按角色存储、自动同步/缓存回退、免费抽与联合寻访",
+      "reason": "按群增量轮询，区分送达、失败和未知",
+      "targets": [
+        "skland/channel_push.py",
+        "skland/qq_message.py"
+      ],
+      "upstream_sha256": "cdf9c866b91d02dc57b3350642f737beeba86c7c445ad76794307d4ad9b214be"
+    },
+    "nonebot_plugin_skland/services/channel_subscription.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "平台和群双键存储，绑定失效时暂停，退订清除待发",
+      "targets": [
+        "skland/channel_store.py",
+        "skland/store.py"
+      ],
+      "upstream_sha256": "95817475a83f58c8351cd47845329df2d8745e79fa8a180c11905c6924549f4d"
+    },
+    "nonebot_plugin_skland/services/gacha.py": {
+      "status": "M",
+      "disposition": "adapted",
+      "reason": "多类卡池原子写入和期次回填，保留账号隔离与缓存回退",
       "targets": [
         "skland/service.py",
         "skland/gacha.py"
       ],
-      "upstream_sha256": "6e482b41fdf0a9a03aa3c9d6e145854599237f24d444781da2e67732b0477590"
+      "upstream_sha256": "cb6ddcc782860b3a1d170adb9f2f17cfc082964d3c8997925b7b34918b441fce"
+    },
+    "nonebot_plugin_skland/services/garrison.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "本地归档与同局匹配，队友头像失败降级",
+      "targets": [
+        "skland/service.py",
+        "skland/store.py"
+      ],
+      "upstream_sha256": "f12a8b3569d1d1e7a2b63121c3ab15f295b631ef36335d97d1c7f90b9b804e94"
     },
     "nonebot_plugin_skland/services/resources.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "adapted",
       "reason": "启动、手动和每日更新共用互斥服务",
       "targets": [
         "skland/resourcesync.py"
       ],
-      "upstream_sha256": "32aaf519a4b283032ac91c9dfee9d0bdf0610994c0f0892414297df517710b33"
+      "upstream_sha256": "fee7449a65c426d63b91506964293102d9d68649dffefc256603977486a0dca7"
     },
     "nonebot_plugin_skland/services/sign.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "adapted",
       "reason": "双游戏按角色签到，保留中文命令与管理员全体入口",
       "targets": [
@@ -1018,65 +1544,45 @@
         "skland/store.py",
         "main.py"
       ],
-      "upstream_sha256": "5072d44fab67899bb57e838714c31d246fe067043f585b5d9a0ff199b544f8ce"
+      "upstream_sha256": "85e66568265855c5fafa8a0c0c184fed80fbe83afeed600acce50971099269a7"
     },
     "nonebot_plugin_skland/tasks.py": {
       "status": "M",
       "disposition": "adapted",
-      "reason": "服务器本地时区每日数据更新；自动签到默认关闭",
+      "reason": "AstrBot 启停推送任务，保留签到、提醒和资源更新",
       "targets": [
         "main.py"
       ],
-      "upstream_sha256": "169902173de3fc299d8131f8d0a184c62bd17cb85188da34c6d019cc27c1a1ad"
-    },
-    "nonebot_plugin_skland/utils.py": {
-      "status": "D",
-      "disposition": "adapted",
-      "reason": "上游拆分旧工具模块；对应职责迁入本地服务和适配器",
-      "targets": [
-        "skland/service.py",
-        "skland/background.py",
-        "skland/interactions.py"
-      ],
-      "upstream_sha256": null
-    },
-    "nonebot_plugin_skland/utils/__init__.py": {
-      "status": "A",
-      "disposition": "adapted",
-      "reason": "上游包布局调整；本地无需框架工具包",
-      "targets": [
-        "skland/__init__.py"
-      ],
-      "upstream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "upstream_sha256": "c44135c400b3019c18f10c65c1e5b20ba8d6c6870e9c0fda7cc4d48cc88b96f2"
     },
     "nonebot_plugin_skland/utils/background.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "adapted",
       "reason": "默认/随机/CustomSource/Lolicon 与失败回退",
       "targets": [
         "skland/background.py"
       ],
-      "upstream_sha256": "1b472acb19b6bedf594ac120923440522f0d0f83c92c50f315753706a55a0770"
+      "upstream_sha256": "2bc05c0954b543eeb03470397caefa6120ad95ab19c2c2f0f8489a3fa99736eb"
+    },
+    "nonebot_plugin_skland/utils/files.py": {
+      "status": "A",
+      "disposition": "adapted",
+      "reason": "复用同目录临时文件替换、批量回滚与图片缓存校验",
+      "targets": [
+        "skland/resourcesync.py",
+        "skland/image_cache.py"
+      ],
+      "upstream_sha256": "927b07ab063811c1ef63829fb74fb3d110549c2ae4a90095bc6569c21771eb04"
     },
     "nonebot_plugin_skland/utils/message.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "adapted",
       "reason": "回执、多图转发和反应按 AstrBot 平台能力适配",
       "targets": [
         "skland/interactions.py",
         "skland/qq_message.py"
       ],
-      "upstream_sha256": "4d080bd4a34f92f4687d2dc9ae7b330b7357832442b60b4d832361a2fe839663"
-    },
-    "nonebot_plugin_skland/utils/qrcode.py": {
-      "status": "A",
-      "disposition": "adapted",
-      "reason": "保留本地二维码卡、PNG 策略及确认/退出清理",
-      "targets": [
-        "skland/qrcode_card.py",
-        "main.py"
-      ],
-      "upstream_sha256": "454b2ff98d0a6d77ecb62e666f4b75025cafb8715c7ee54ef667c394926eb804"
+      "upstream_sha256": "4a90360d1f858e0f60c21833308b226eda7a6fb805231f033ffadc729c521a79"
     },
     "pyproject.toml": {
       "status": "M",
@@ -1086,7 +1592,7 @@
         "README.md",
         "UPSTREAM_DIFF.md"
       ],
-      "upstream_sha256": "05167fa45858d3ba207c79bcfecd8f853d0a9824bc7a57ab12aed2a9005e288c"
+      "upstream_sha256": "30ba06d986db36b3ebd46472f401f65811b00ac7c50bb1c931af65cd5f52e00c"
     },
     "tailwind.css": {
       "status": "M",
@@ -1096,7 +1602,7 @@
         "README.md",
         "UPSTREAM_DIFF.md"
       ],
-      "upstream_sha256": "b92ae611b9b072c9d4bbc147cb57a3b981afcfefef68536f69b6c186bf0da34b"
+      "upstream_sha256": "8f7d20d5b04172f131eba8479ad9609cfc6d79aa8ab645ef3a4644608a2ba29c"
     },
     "tests/conftest.py": {
       "status": "M",
@@ -1105,70 +1611,151 @@
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "136bc3c396f348639362bfa4d84548e01f43b44621db905537038fe40e635db3"
+      "upstream_sha256": "bc9e1a438d6721da034b17eb161d9b8b7d6998028b671c7fd160fdbc51ef9fb9"
     },
     "tests/test_account_management.py": {
+      "status": "M",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "b04c185daab5c4464fde55e56b281ce118e1d73a85e07d8e98f6ef9c5da98955"
+    },
+    "tests/test_ark_ap.py": {
       "status": "A",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "17c321ce44d957570741bbbd46c70fa66bf08ab14bdc42c173f9dbc622550eba"
+      "upstream_sha256": "6b64750fa091625d271a6aba4a308f44d61d67f15074fd5df687a68efc4951fb"
+    },
+    "tests/test_ark_avatar_api.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "45c4ea367b4cf3adc0b3a64d6ae087ac2b879e63d60b166a9763d243025b1950"
+    },
+    "tests/test_ark_channel_api.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "b1a9cc54726361b37fdce8fc755b61946913bb61d0ff3dd778f4193ad14146a2"
+    },
+    "tests/test_ark_channel_command.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "19ec4c9bbd12040b13cac4deedd633acdbc20013c58048ecb7de5491a0db038b"
+    },
+    "tests/test_ark_channel_models.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "c8914a3d0f45a8f2e8873eb92c3e221f51427fa1f82356b00182f7f415aa6d66"
+    },
+    "tests/test_ark_channel_render.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "a1f72134c02a9c160771d8fa769739564819739d8aa2089428151a6135c47650"
+    },
+    "tests/test_ark_gacha_command.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "61bb2506e2a3d7da2ad0662f7ebdef27c1831337d166593dcd86fa92e48fd391"
     },
     "tests/test_auth.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "2f3010e503b6d971913981590e190ce266330948e5c208ea4c6dac39fbe30e7f"
+      "upstream_sha256": "15af5671928a4198cedefee7012717437d08d623f21d31115a71fbd56a8cc429"
     },
-    "tests/test_bind.py": {
+    "tests/test_channel_push.py": {
       "status": "A",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "4d9cec2e3a662df29d2ba30eee93c81faf1bf2558ddb07674164f0168d05d958"
+      "upstream_sha256": "13df9e1c6951c1669bbd662126ad889f45a1f0d24b65453da8d132faef986722"
     },
-    "tests/test_bound_roles.py": {
+    "tests/test_channel_subscription.py": {
       "status": "A",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "4c66390811ee6fff96ce6cc93bcceb4ec775d8e8c9b07d8dd33c25ee327eab16"
+      "upstream_sha256": "372f2bf40671377329967487d25df9c02e67b11d44d707138d647b5e87c99512"
     },
-    "tests/test_data_source.py": {
+    "tests/test_channel_subscription_commands.py": {
       "status": "A",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "52e153208d498d7623d35418a10377eb41d6fdfc8e3a2b7252358a32535e8138"
+      "upstream_sha256": "68318c9e04d3b213091555e6bfa955a16d79d3c86a4fd7e671268db369577feb"
+    },
+    "tests/test_channel_subscription_migration.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "82b724abc77808385b8514e4b7ca532c6301e9c043efd7785a628b68eee23ff2"
+    },
+    "tests/test_compact.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "924d2344b32698657b6f54aaf0f474aec0c1b2360796273da3f143bbb34ee982"
     },
     "tests/test_download.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "76f64064b29aded7fe0f750db0452c4dc77a345153c15e0eed75ae02f08622c5"
+      "upstream_sha256": "3875faa78712dc1bfa07409a2096bd659169dffbff7807b0dc374dadd15e701d"
     },
     "tests/test_ef_gacha_command.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "ffac58a30af9cb55d431f6739a101e884c81d80a43a0b80e31277383ab573dd7"
+      "upstream_sha256": "d7a82927fcce250e28b6bf142de7ec7022df0e378a11765d305bf1240cef0bb4"
     },
     "tests/test_ef_gacha_joint_pool.py": {
       "status": "M",
@@ -1177,16 +1764,79 @@
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "1ca367495023b133f41eefe8a5e657164a937676861c16c471b8de2631be55f9"
+      "upstream_sha256": "48c2360342714ec670c7edc0ca81f65bfa4bf8bc0316b67cb229fe5971899f11"
     },
-    "tests/test_ef_gacha_view.py": {
+    "tests/test_ef_gacha_migration.py": {
       "status": "A",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "771437f67fe3c6c7b9b60f614fd60899876c040bb45bba9d6b0ead59ab40e827"
+      "upstream_sha256": "ecfe07b6ff875f54cd6fb4d2a014c34c1dccad9bc202eddf02df22d6c6b3ff78"
+    },
+    "tests/test_ef_gacha_rerun.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "e00d11156ba5a403d3c15712e281b399e4ccf53f855e3955194548b8eae0bbdf"
+    },
+    "tests/test_ef_gacha_view.py": {
+      "status": "M",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "606472ca981382e850a58249b6790e8bfa82019d0363836480495746110b1661"
+    },
+    "tests/test_ef_item_icons.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "0f6b0dd9d1733c50174a360ad7cfd2f2d950e75524c9def0f2f483b66f3a24ab"
+    },
+    "tests/test_garrison_api.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "ae146824c74636adead5362328971145baa6b7d8c30671f8404716fff94de638"
+    },
+    "tests/test_garrison_command.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "10094817e3e9c53704d2b613bdee6c75c2319ac8c0ec12532100c552be55f7f2"
+    },
+    "tests/test_garrison_migration.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "adb8e03721f289019193a6ad0af6c6d2e3c1bdd45500034efb81562cbac4f1db"
+    },
+    "tests/test_garrison_models.py": {
+      "status": "A",
+      "disposition": "test",
+      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+      "targets": [
+        "tests"
+      ],
+      "upstream_sha256": "0d2a6c3b84b74e2ce650a9da72ee3243ac37a4c7153a2b14c6087e3474828bce"
     },
     "tests/test_image_cache.py": {
       "status": "M",
@@ -1195,16 +1845,16 @@
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "64173de16e864ad27075ffbd70d948ab60f80d7264f63f2b02a8eb458063c09d"
+      "upstream_sha256": "cdfc988125be00a73015b99d2d060000bdd7d7e66f258620e570fc465aead3fd"
     },
     "tests/test_multi_account_migration.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "0a61b9da5c96cebc4e591c4c7b9df831e86416e28f500594abfd934f82a0503b"
+      "upstream_sha256": "1bdd83dafddeac861c7330d65cc6ba05851dad3b6ba7c521007f37d12da9b260"
     },
     "tests/test_operator_roster.py": {
       "status": "M",
@@ -1213,7 +1863,7 @@
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "57084579c6fc24ae44c384c1e76953fe9b86cd2e747455ad14495bd9e7741f3a"
+      "upstream_sha256": "4effe8f5814589af2101f57b14c8d1388ea130500f827f0fd4df666cc04c5b89"
     },
     "tests/test_player_data.py": {
       "status": "M",
@@ -1222,52 +1872,43 @@
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "cd6a63d770e6f4bcd090613ce7bb7da2150185487f758942ff3ec414b1a9cd47"
+      "upstream_sha256": "37ea057f5254e83d5fbda31adba429fa102dd35afc3a1b205f1ff2b7b0bbf637"
     },
-    "tests/test_qrcode.py": {
+    "tests/test_resource_updates.py": {
       "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "88e6a34a38755bef360bad9e35a74c3a44bd63af3ac11b6a6a5828decfb80803"
+      "upstream_sha256": "a1627f72566b5e59f6341bbd9c0d5ed8a44ec339f4754e9d259863ba9e50bff8"
     },
-    "tests/test_render.py": {
-      "status": "D",
-      "disposition": "test",
-      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
-      "targets": [
-        "tests"
-      ],
-      "upstream_sha256": null
-    },
-    "tests/test_resource_updates.py": {
+    "tests/test_rogue_info.py": {
       "status": "A",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "ab169a3e005629c53042e3338c791a2be8132dd753d8c0ea2799d97950bb237a"
+      "upstream_sha256": "402331d71db92ab632177668a4ed13d307a6258f16c80cf6e4f5d674f7e15477"
     },
     "tests/test_role_selection.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "a27f6ad7ece80bd5edb20cdd2ab240f0800ea7eb61805efb378fc47f13d02825"
+      "upstream_sha256": "90253d84951a5bf0c56ad472f6f9701987e9a200cfb0a65ad6f84ff45b39c45a"
     },
     "tests/test_sign.py": {
-      "status": "A",
+      "status": "M",
       "disposition": "test",
       "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "0dc01be05ab4b7a6f94275763a13e04a67ddd5a517283ca44bcb8212e5a662b4"
+      "upstream_sha256": "f0c74597d50ff2a1855a3fdff43463581f7f914aa5e66a96d5fbc453d61d2a09"
     },
     "tests/test_skland_api.py": {
       "status": "M",
@@ -1276,16 +1917,17 @@
       "targets": [
         "tests"
       ],
-      "upstream_sha256": "c0ed47615b0feb3907956773615a82c20b04f1ef5e796ac4347d8e7c489634ca"
+      "upstream_sha256": "2785f92627c09c17df80ad0434352e8249b3885f1b57b5e65e79133dbe3fd437"
     },
-    "tests/test_war_echoes.py": {
-      "status": "A",
-      "disposition": "test",
-      "reason": "上游测试语义由本地领域测试、模拟 HTTP/事件和浏览器验收覆盖",
+    "uv.lock": {
+      "status": "M",
+      "disposition": "documentation",
+      "reason": "上游说明、构建或开发配置；由本地说明和运行配置承接",
       "targets": [
-        "tests"
+        "README.md",
+        "UPSTREAM_DIFF.md"
       ],
-      "upstream_sha256": "b13c757e793de500a84e603bc52608c387bcaedc015ef030a4f10ef007ea4b7c"
+      "upstream_sha256": "c38bbc3158fe7da5e843fc3a89f37efa52088d86de6ff4beba7d3fff1f8fe549"
     }
   }
 }

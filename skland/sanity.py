@@ -1,13 +1,14 @@
-"""Fresh stamina snapshots and persistent, once-per-recovery private reminders."""
+"""Read fresh role snapshots and deliver persistent stamina and mastery reminders."""
 from __future__ import annotations
 
 import asyncio
 import logging
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
+from .mastery import mastery_delivery_error, parse_training, training_changes, training_title
 from .qq_message import PrivateDeliveryError
 
 logger = logging.getLogger("astrbot")
@@ -43,8 +44,13 @@ def _timestamp(value) -> float:
 
 def sanity_state(game: str, card, *, now: float) -> SanityState:
     if game == "arknights":
-        ap = card.status.ap
-        current, maximum = _integer(ap.current), _integer(ap.max)
+        ap = card["status"]["ap"] if isinstance(card, dict) else card.status.ap
+        if isinstance(ap, dict):
+            current, maximum = _integer(ap.get("current")), _integer(ap.get("max"))
+            recovery_time = ap.get("completeRecoveryTime")
+        else:
+            current, maximum = _integer(ap.current), _integer(ap.max)
+            recovery_time = getattr(ap, "completeRecoveryTime", None)
     elif game == "endfield":
         current, maximum = _integer(card.dungeon.curStamina), _integer(card.dungeon.maxStamina)
     else:
@@ -54,7 +60,7 @@ def sanity_state(game: str, card, *, now: float) -> SanityState:
     if current >= maximum:
         return SanityState(current, maximum, now, 0)
     if game == "arknights":
-        full_at = _timestamp(ap.completeRecoveryTime)
+        full_at = _timestamp(recovery_time)
         remaining = max(0, full_at - now)
         current = max(current, maximum - math.ceil(remaining / 360))
     else:
@@ -75,6 +81,17 @@ def sanity_details(state: SanityState) -> list[str]:
     return [f"当前理智：{state.current}/{state.maximum}",
             f"预计 {minutes} 分钟后满" if minutes else "距离满值：0 分钟（理智已满）",
             f"预计满值时间：{format_sanity_time(state.full_at)}" if minutes else "预计满值时间：已满"]
+
+
+def mastery_details(sub, *, now: float) -> list[str]:
+    if sub.trainee_id is None:
+        return ["训练室空闲或未建造" if sub.last_checked else "暂无训练室记录"]
+    title = training_title(sub)
+    if sub.remaining_seconds == 0:
+        return [title, "已完成，待领取"]
+    minutes = math.ceil(max(0, sub.expected_at - now) / 60)
+    countdown = f"预计还需 {minutes} 分钟" if minutes else "预计已到时，等待森空岛更新"
+    return [title, f"{countdown}（预计 {format_sanity_time(sub.expected_at)} 结束）"]
 
 
 def recovered_data_error(subscription) -> dict:
@@ -106,40 +123,54 @@ class SanityMonitor:
             try:
                 await self.check_once()
             except Exception as exc:
-                logger.warning("理智订阅检查失败：%s", type(exc).__name__)
+                logger.warning("森空岛提醒检查失败：%s", type(exc).__name__)
             await asyncio.sleep(max(0, 60 - (asyncio.get_running_loop().time() - started)))
 
     async def check_once(self) -> None:
         async with self._checking:
-            owners = {}
-            for candidate in await self.store.list_sanity_subscriptions():
-                owners.setdefault(candidate.owner_id, []).append(candidate)
+            subscriptions = [*await self.store.list_sanity_subscriptions(), *await self.store.list_mastery_subscriptions()]
+            owners = dict.fromkeys(sub.owner_id for sub in subscriptions)
             semaphore = asyncio.Semaphore(3)
-            async def check_owner(owner_id, subscriptions):
+
+            async def check_owner(owner_id):
                 # Serialize an owner's credential refreshes; a slow account
                 # must not delay every other user's reminder.
                 async with semaphore, self.owner_lock(owner_id):
-                    for candidate in subscriptions:
+                    version = await self.store.owner_version(owner_id)
+                    sanity = {sub.character_id: sub for sub in await self.store.list_sanity_subscriptions(owner_id)}
+                    mastery = {sub.character_id: sub for sub in await self.store.list_mastery_subscriptions(owner_id)}
+                    for role in await self.store.get_characters(owner_id):
+                        sanity_sub, mastery_sub = sanity.get(role.id), mastery.get(role.id)
+                        if sanity_sub is None and mastery_sub is None:
+                            continue
                         try:
-                            await self._check(candidate)
+                            await self._check_role(role, version, sanity_sub, mastery_sub)
                         except Exception as exc:
-                            logger.warning("角色 %s 理智订阅检查失败：%s", candidate.character_id, type(exc).__name__)
-            await asyncio.gather(*(check_owner(owner, subscriptions) for owner, subscriptions in owners.items()))
+                            logger.warning("角色 %s 森空岛提醒检查失败：%s", role.id, type(exc).__name__)
+            await asyncio.gather(*(check_owner(owner) for owner in owners))
 
-    async def _check(self, candidate) -> None:
-        # Commands may have changed or removed a subscription while its turn waited.
-        sub = next((s for s in await self.store.list_sanity_subscriptions(candidate.owner_id)
-                    if s.character_id == candidate.character_id), None)
+    async def _check_role(self, role, version: int, sanity, mastery) -> None:
         now = self.clock()
-        if sub is None or sub.retry_at > now:
-            return
-        version = await self.store.owner_version(sub.owner_id)
-        roles = await self.store.get_characters(sub.owner_id)
-        role = next((r for r in roles if r.id == sub.character_id), None)
-        if role is None:
-            return
+        card = None
+        if mastery is not None:
+            try:
+                card = await asyncio.wait_for(self.service.arknights_reminder_card(role), timeout=30)
+            except Exception as exc:
+                card = exc
+            now = self.clock()
+        if sanity is not None and sanity.retry_at <= now:
+            await self._check_sanity(sanity, role, version, now, card)
+        if mastery is not None:
+            await self._check_mastery(mastery, role, version, now, card)
+
+    async def _check_sanity(self, sub, role, version: int, now: float, card) -> None:
         try:
-            state = await asyncio.wait_for(self.service.sanity(role, now=now), timeout=30)
+            if isinstance(card, Exception):
+                raise card
+            if card is None:
+                state = await asyncio.wait_for(self.service.sanity(role, now=now), timeout=30)
+            else:
+                state = sanity_state(role.app_code, card, now=now)
         except Exception as exc:
             await self.store.update_sanity_subscription(sub, retry_at=now + 300,
                 last_error=f"{DATA_ERROR_PREFIX}（{type(exc).__name__}），请检查登录或稍后重试。")
@@ -169,14 +200,64 @@ class SanityMonitor:
             return
         await self.store.update_sanity_subscription(sub, notified=True, retry_at=0, last_error="", last_notified=self.clock())
 
-    async def test_private(self, owner_id: str, private_umo: str) -> None:
+    async def _check_mastery(self, sub, role, version: int, observed_at: float, card) -> None:
+        changes = {}
+        confirmed = False
+        if isinstance(card, dict):
+            try:
+                training = parse_training(card)
+            except ValueError:
+                # Keep the saved deadline when the training data is unreadable.
+                pass
+            else:
+                changes = training_changes(sub, training, observed_at=observed_at)
+                confirmed = training is not None and training.remaining_seconds == 0
+
+        current = replace(sub, **changes)
+        now = self.clock()
+        due = confirmed or (current.expected_at is not None and current.expected_at <= now)
+        should_send = due and not current.notified and not current.blocked and current.retry_at <= now
+        if not changes and not should_send:
+            return
+        if await self.store.owner_version(sub.owner_id) != version:
+            return
+        if should_send:
+            # Reserve the retry window before delivery, including after a data failure.
+            changes["retry_at"] = now + 300
+        if not await self.store.update_mastery_subscription(sub, **changes) or not should_send:
+            return
+        if await self.store.owner_version(sub.owner_id) != version:
+            return
+
+        reserved = replace(current, retry_at=changes["retry_at"])
+        status = "已完成，请前往训练室领取。" if confirmed else "预计到时，请在游戏内确认。"
+        text = (f"明日方舟 · {role.nickname}（{role.display_server}）\n"
+                f"{training_title(reserved)}{status}")
         try:
-            await asyncio.wait_for(self.send_private(private_umo, "森空岛理智提醒测试成功。已确认可以向你发送私信。"), timeout=30)
+            await asyncio.wait_for(self.send_private(reserved.private_umo, text), timeout=30)
         except Exception as exc:
-            error = exc if isinstance(exc, PrivateDeliveryError) else PrivateDeliveryError("测试私信发送失败，请稍后重试。")
-            for sub in await self.store.list_sanity_subscriptions(owner_id):
-                await self.store.update_sanity_subscription(sub, blocked=error.blocked,
+            error = mastery_delivery_error(exc, "私信发送失败，请稍后重试。")
+            await self.store.update_mastery_subscription(reserved, blocked=error.blocked,
+                retry_at=0 if error.blocked else self.clock() + 300, last_error=str(error))
+            return
+        await self.store.update_mastery_subscription(reserved, notified=True, retry_at=0, last_error="")
+
+    async def test_private(self, owner_id: str, private_umo: str, *, mastery: bool = False) -> None:
+        if mastery:
+            name, list_subscriptions, update = "专精", self.store.list_mastery_subscriptions, self.store.update_mastery_subscription
+        else:
+            name, list_subscriptions, update = "理智", self.store.list_sanity_subscriptions, self.store.update_sanity_subscription
+        try:
+            await asyncio.wait_for(self.send_private(private_umo, f"森空岛{name}提醒测试成功。已确认可以向你发送私信。"), timeout=30)
+        except Exception as exc:
+            fallback = "测试私信发送失败，请稍后重试。"
+            if mastery:
+                error = mastery_delivery_error(exc, fallback)
+            else:
+                error = exc if isinstance(exc, PrivateDeliveryError) else PrivateDeliveryError(fallback)
+            for sub in await list_subscriptions(owner_id):
+                await update(sub, blocked=error.blocked,
                     retry_at=0 if error.blocked else self.clock() + 300, last_error=str(error))
             raise error from None
-        for sub in await self.store.list_sanity_subscriptions(owner_id):
-            await self.store.update_sanity_subscription(sub, blocked=False, retry_at=0, last_error="")
+        for sub in await list_subscriptions(owner_id):
+            await update(sub, blocked=False, retry_at=0, last_error="")

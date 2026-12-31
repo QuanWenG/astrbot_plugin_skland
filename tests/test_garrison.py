@@ -119,6 +119,7 @@ async def test_official_battle_api_keeps_promoted_equipment_and_unique_favourite
     # Shape and decoding follow the public auto-chess page, rather than the
     # guide editor's flat {records: ...} response.
     record = {"id": "battle-1", "completeState": 1, "passRound": 15, "gameEndTs": 1200,
+              "trophyBefore": 200, "trophyAfter": 208,
               "chessSquad": [{"charId": "char_472_pasngr", "chessId": "chess_char_4_24_b",
                               "mergeLevel": 1, "chessInfo": {"charName": "异客", "chessLevel": 4,
                               "charLevel": 60, "evolvePhase": 2}, "equips": [
@@ -133,13 +134,15 @@ async def test_official_battle_api_keeps_promoted_equipment_and_unique_favourite
 
     def handle(request):
         requests.append(request)
-        return httpx.Response(200, json={"code": 0, "data": data})
+        return httpx.Response(200, json={"code": 0, "timestamp": "1796510400000", "data": data})
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(**kw, transport=httpx.MockTransport(handle)))
     monkeypatch.setattr(SklandAPI, "get_sign_header", AsyncMock(return_value={"cred": "cred"}))
     result = await SklandAPI.garrison_history(CRED("cred", "token"), "12345678")
     assert [item.id for item in result.records] == ["battle-1", "favourite-2"]
     assert result.total_trophies == 1179
+    assert result.fetched_at == 1796510400
+    assert (result.records[0].trophyBefore, result.records[0].trophyAfter) == (200, 208)
     assert build_garrison_pages(result, "博士")[0].records[0]["squad"][0]["equips"] == [
         {"id": "chess_item_1_01_e_b"}, {"id": "chess_item_2_04_e_a"},
     ]
@@ -486,7 +489,9 @@ async def test_garrison_bond_images_and_layers_fit_below_squad(tmp_path, monkeyp
     placeholder = (cards.RES_DIR / "images/garrison/operator_empty.svg").as_uri()
     monkeypatch.setattr(cards, "garrison_avatar_url", lambda _: placeholder)
     monkeypatch.setattr(cards, "garrison_portrait_url", lambda _: placeholder)
-    data = history(1)
+    data = history(2)
+    data.career = {"totalSingleBattleCnt": 19, "totalMultiBattleCnt": 400}
+    data.total_trophies = 2851
     keys = ["swiftShip", "suntShip", "preciShip", "sargonShip", "arcaneShip",
             "yanShip", "docShip", "visiShip", "skillfulShip"]
     data.records[0].bondInfo = [GarrisonBond(bondId=key, layer=i * 123, activate=1) for i, key in enumerate(keys)]
@@ -508,6 +513,9 @@ async def test_garrison_bond_images_and_layers_fit_below_squad(tmp_path, monkeyp
                 original_screenshot = page.screenshot
 
                 async def screenshot(**options):
+                    assert await page.locator(".season-overview .overview-title").inner_text() == "赛季总览"
+                    assert await page.locator(".cup-value strong").inner_text() == "2851"
+                    assert await page.locator(".stat-total").inner_text() == "2"
                     assert await page.locator(".bond").count() == 10
                     assert await page.locator(".records .bond-icon").evaluate_all(
                         "images => images.length === 9 && images.every(image => image.complete && image.naturalWidth > 0)")
@@ -526,9 +534,14 @@ async def test_garrison_bond_images_and_layers_fit_below_squad(tmp_path, monkeyp
                     assert await page.locator('.records .bond[data-bond-id="../missing"] circle').get_attribute("stroke-dasharray") is None
                     assert await page.locator(".records .bond-missing:not([hidden])").inner_text() == "../missing"
                     assert await page.locator('.bond[data-bond-id="egirShip"]').count() == 0
-                    squad = await page.locator(".squad").bounding_box()
-                    bonds = await page.locator(".bonds").bounding_box()
-                    meta = await page.locator(".meta").bounding_box()
+                    for selector in (".record", ".meta"):
+                        left, right = await page.locator(selector).evaluate_all(
+                            "items => items.map(item => item.getBoundingClientRect().bottom)")
+                        assert left == right
+                    wrapped = page.locator(".record:has(.bond)")
+                    squad = await wrapped.locator(".squad").bounding_box()
+                    bonds = await wrapped.locator(".bonds").bounding_box()
+                    meta = await wrapped.locator(".meta").bounding_box()
                     assert squad["y"] + squad["height"] < bonds["y"]
                     assert bonds["y"] + bonds["height"] < meta["y"]
                     assert await page.locator(".bond").evaluate_all("""items => items.every(item => {

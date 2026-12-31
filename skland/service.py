@@ -4,6 +4,7 @@ import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from datetime import datetime, timezone
+from time import time
 from typing import Any, TypeVar
 from weakref import WeakValueDictionary
 
@@ -12,7 +13,11 @@ from pydantic import TypeAdapter
 
 from .api import SklandAPI, SklandLoginAPI
 from .card_cache import ark_card_cache
-from .exception import LoginException, RequestException, UnauthorizedException, RosterExportError
+from .exception import LoginException, RequestException, UnauthorizedException, RosterExportError, SklandError
+from .ef_year import heybox
+from .ef_year.battles import merge_records, monument_records, war_records
+from .ef_year.report import story_of
+from .ef_year.story import Story
 from .models import Account, Character, GachaRecord
 from .resourcesync import game_data
 from .schemas import (
@@ -26,7 +31,7 @@ from .schemas import (
 )
 from .schemas.endfield.gacha.base import EfGachaContentPool
 from .store import SklandStore
-from .binding import AccountBindings, roles_from_apps
+from .binding import AccountBindings, role_key, roles_from_apps
 from .schemas import WarEchoesView, EfGachaView
 from .gacha import group_endfield_records
 from .garrison_ranking import GarrisonGroupMember, GarrisonRanking, GarrisonRankMetric
@@ -34,16 +39,30 @@ from .raw_roster import project_card
 from .recruitment import RecruitmentPoolCache, box_potentials, calculate_recruitment, normalize_tags
 from .schemas.arknights.recruitment import RecruitmentSnapshot, RecruitmentView
 from .sanity import sanity_state
-from .sanity import sanity_state
 
 T = TypeVar("T")
 ARKNIGHTS = "arknights"
 ENDFIELD = "endfield"
+ROLE_PROFILE_SCAN_INTERVAL = 10 * 60
+ROLE_PROFILE_BATCH_SIZE = 20
+ROLE_PROFILE_WAIT_TIMEOUT = 3
+ROLE_PROFILE_REQUEST_TIMEOUT = 20
 logger = logging.getLogger("astrbot")
 
 
 def _ark_card_cache_subject(character: Character) -> str:
     return f"{character.account_id}:{character.app_code}:{character.channel_master_id}:{character.role_id or character.uid}:{character.uid}"
+
+
+def _unique_arknights_roles(roles: list[Character]) -> list[Character]:
+    unique = {}
+    for role in sorted(roles, key=lambda r: (not r.isdefault, r.account_id or 0)):
+        unique.setdefault((role.channel_master_id, role.uid), role)
+    return list(unique.values())
+
+
+def _arknights_role_profile(role: Character) -> dict[str, str]:
+    return {"uid": role.uid, "server_id": role.channel_master_id, "nickname": role.nickname}
 
 
 def _catalog_gaps(characters: list[Character]) -> list[str]:
@@ -71,6 +90,9 @@ class SklandService:
         self._garrison_group_locks = WeakValueDictionary()
         self._garrison_owner_locks = WeakValueDictionary()
         self._garrison_refresh_slots = asyncio.Semaphore(2)
+        self._role_profile_tasks: dict[str, asyncio.Task[None]] = {}
+        self._role_profile_slots = asyncio.Semaphore(2)
+        self._role_profile_stopping = False
 
     async def recruitment_pool(self) -> RecruitmentSnapshot:
         return await self._recruitment_cache.get(SklandAPI.get_recruitment_pool)
@@ -175,6 +197,94 @@ class SklandService:
             raise RequestException("其他账号已独立同步；以下账号保留原角色：" + "；".join(failures))
         return await self.store.get_characters(owner_id)
 
+    async def watch_role_profiles(self) -> None:
+        self._role_profile_stopping = False
+        loop = asyncio.get_running_loop()
+        while True:
+            started = loop.time()
+            try:
+                accounts = await self.store.due_role_profile_accounts(int(time()), limit=ROLE_PROFILE_BATCH_SIZE)
+                by_owner: dict[str, list[int]] = {}
+                for owner_id, account_id in accounts:
+                    by_owner.setdefault(owner_id, []).append(account_id)
+                await asyncio.gather(*(self._start_role_profile_refresh(owner, ids) for owner, ids in by_owner.items()))
+            except Exception:
+                logger.exception("角色昵称刷新扫描失败")
+            await asyncio.sleep(max(0, started + ROLE_PROFILE_SCAN_INTERVAL - loop.time()))
+
+    async def stop_role_profile_refresh(self) -> None:
+        self._role_profile_stopping = True
+        tasks = tuple(self._role_profile_tasks.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._role_profile_tasks.clear()
+
+    def _start_role_profile_refresh(self, owner_id: str, account_ids: list[int] | None = None) -> asyncio.Task[None]:
+        task = self._role_profile_tasks.get(owner_id)
+        if task is None or task.done():
+            task = asyncio.create_task(self._refresh_role_profiles(owner_id, account_ids))
+            self._role_profile_tasks[owner_id] = task
+        return task
+
+    async def refresh_role_profiles_if_due(self, owner_id: str) -> None:
+        if self._role_profile_stopping:
+            return
+        task = self._start_role_profile_refresh(owner_id)
+        try:
+            await asyncio.wait_for(asyncio.shield(task), timeout=ROLE_PROFILE_WAIT_TIMEOUT)
+        except asyncio.TimeoutError:
+            pass
+
+    async def _refresh_role_profiles(self, owner_id: str, account_ids: list[int] | None) -> None:
+        try:
+            if account_ids is None:
+                due = await self.store.due_role_profile_accounts(int(time()), owner_id=owner_id)
+                account_ids = [account_id for _, account_id in due]
+            if not account_ids:
+                return
+            async with self._role_profile_slots:
+                for account_id in account_ids:
+                    if self.bindings.is_busy(owner_id):
+                        break
+                    try:
+                        await self._refresh_role_profile_account(owner_id, account_id)
+                    except Exception as exc:
+                        logger.warning("账号 %s 角色昵称刷新未保存：%s", account_id, type(exc).__name__)
+        except Exception as exc:
+            logger.warning("角色昵称刷新未完成：%s", type(exc).__name__)
+        finally:
+            self._role_profile_tasks.pop(owner_id, None)
+
+    async def _refresh_role_profile_account(self, owner_id: str, account_id: int) -> None:
+        target = await self.store.get_due_role_profile_account(owner_id, account_id, int(time()))
+        if target is None:
+            return
+        account, version, scheduled_at = target
+        nicknames = {}
+        try:
+            apps = await asyncio.wait_for(self._with_refresh(account, SklandAPI.get_binding), ROLE_PROFILE_REQUEST_TIMEOUT)
+            roles = roles_from_apps(account, apps)
+            if len({role_key(role) for role in roles}) != len(roles):
+                raise ValueError("接口返回了重复角色")
+            nicknames = {role_key(role): role.nickname for role in roles if role.is_available}
+        except Exception as exc:
+            logger.warning("账号 %s 获取角色昵称失败：%s", account_id, type(exc).__name__)
+        if self.bindings.is_busy(owner_id):
+            return
+        changed = await self.store.apply_role_profile_check(owner_id, account_id, nicknames,
+            expected_version=version, expected_check_at=scheduled_at, now=int(time()))
+        if changed:
+            await ark_card_cache.invalidate_owner(owner_id)
+            logger.info("账号 %s 已更新角色昵称", account_id)
+
+    async def arknights_role_profiles(self, owner_ids: list[str]) -> dict:
+        by_owner = await self.store.get_arknights_characters_by_owner(owner_ids)
+        return {"schema_version": 1, "roles_by_owner": {
+            owner_id: [_arknights_role_profile(role) for role in _unique_arknights_roles(roles)]
+            for owner_id, roles in by_owner.items()
+        }}
+
     async def require_character(
         self, owner_id: str, game: str, identity: str | None = None
     ) -> Character:
@@ -184,7 +294,8 @@ class SklandService:
                 if identity < 1 or identity > len(chars):
                     raise ValueError("角色序号无效，请查看 /sk char")
                 return chars[identity - 1]
-            chars = [c for c in chars if identity in {c.uid, c.role_id, c.nickname}]
+            ids = [c for c in chars if identity in {c.uid, c.role_id}]
+            chars = ids or [c for c in chars if identity == c.nickname]
             if len(chars) == 1:
                 return chars[0]
             raise ValueError("角色标识不唯一或不存在，请使用 -r 序号")
@@ -200,6 +311,18 @@ class SklandService:
     ) -> tuple[Character, Any]:
         char = await self.require_character(owner_id, game, identity)
         return char, await self._card_for_character(char)
+
+    async def ark_avatar(self, char: Character) -> str:
+        """A missing avatar must not prevent displaying saved records."""
+        try:
+            cached = await ark_card_cache.peek(char.owner_id, _ark_card_cache_subject(char))
+            if cached is not None:
+                return cached.status.avatar.url
+            account = await self.require_account(char.owner_id, char.account_id)
+            return await self._with_refresh(account, lambda cred: SklandAPI.ark_avatar(cred, char.uid))
+        except Exception as exc:
+            logger.debug("角色头像不可用：%s", type(exc).__name__)
+            return ""
 
     async def _card_for_character(self, char: Character):
         owner_id, game = char.owner_id, char.app_code
@@ -219,16 +342,12 @@ class SklandService:
             )
         return card
 
-    async def sanity(self, character: Character, *, now: float):
-        """Fetch a fresh snapshot without the card display cache or rendering."""
+    async def arknights_reminder_card(self, character: Character) -> dict:
+        """Read the shared Arknights reminder data with the role's own account."""
+        if character.app_code != ARKNIGHTS:
+            raise ValueError("专精提醒仅支持明日方舟")
         account = await self.require_account(character.owner_id, character.account_id)
-        if character.app_code == ARKNIGHTS:
-            card = await self._with_refresh(account, lambda cred: SklandAPI.ark_card(cred, character.uid))
-        elif character.app_code == ENDFIELD:
-            card = await self._with_refresh(account, lambda cred: SklandAPI.endfield_card(cred, account.user_id or "", character))
-        else:
-            raise ValueError("不支持的游戏")
-        return sanity_state(character.app_code, card, now=now)
+        return await self._with_refresh(account, lambda cred: SklandAPI.ark_card_raw(cred, character.uid))
 
     async def sanity(self, character: Character, *, now: float):
         """Fetch a fresh snapshot without the card display cache or rendering."""
@@ -282,10 +401,7 @@ class SklandService:
             raise ValueError(f"未找到 {ARKNIGHTS} 角色，请先使用 角色更新")
         role_cards: list[tuple[Character, Any]] = []
         all_characters: list[Any] = []
-        unique = {}
-        for role in sorted(roles, key=lambda r: (not r.isdefault, r.account_id or 0)):
-            unique.setdefault((role.channel_master_id, role.uid), role)
-        for role in unique.values():
+        for role in _unique_arknights_roles(roles):
             account = await self.require_account(owner_id, role.account_id)
             card = await ark_card_cache.get(
                 owner_id,
@@ -321,17 +437,13 @@ class SklandService:
             roles = await self.store.get_characters(owner_id, ARKNIGHTS)
             if not roles and not allow_empty:
                 raise RosterExportError("not_bound", "当前没有可用的明日方舟角色。")
-            unique = {}
-            for role in sorted(roles, key=lambda r: (not r.isdefault, r.account_id or 0)):
-                unique.setdefault((role.channel_master_id, role.uid), role)
             rows = []
-            for role in unique.values():
+            for role in _unique_arknights_roles(roles):
                 account = await self.require_account(owner_id, role.account_id)
                 data = await self._with_refresh(account, lambda cred, r=role: SklandAPI.ark_card_raw(cred, r.uid))
                 # Explicit projection excludes credentials and unrelated account data.
                 rows.append({
-                    "role": {"uid": role.uid, "nickname": role.nickname,
-                             "server_id": role.channel_master_id, "server_name": role.display_server},
+                    "role": {**_arknights_role_profile(role), "server_name": role.display_server},
                     **project_card(data),
                 })
             if await self.store.owner_version(owner_id) != version:
@@ -466,6 +578,66 @@ class SklandService:
             account = await self.require_account(owner_id, char.account_id)
             return char, await self._sync_garrison_role(char, account, group=group)
 
+    async def garrison_view(self, role: Character, history: GarrisonHistory, *,
+                            index: int | None, favored: bool = False):
+        """Single-match detail or career. Extra presentation data is best effort."""
+        from .garrison import ordered_garrison_records
+        from .schemas.arknights.garrison import GARRISON_SEASON
+        from .schemas.arknights.garrison_detail import (
+            GarrisonCareer, GarrisonData, GarrisonMatchStats, GarrisonPlayer, GarrisonResource,
+            GarrisonResources, GarrisonTeammate, GarrisonVersion, GarrisonView,
+        )
+
+        ordered = ordered_garrison_records(history, favored)
+        if index is not None and not 1 <= index <= len(ordered):
+            label = "收藏战绩" if favored else "已归档战绩"
+            raise ValueError(f"{label}编号超出范围，共 {len(ordered)} 局")
+        selected = ordered[index - 1] if index is not None else None
+        activity = (selected.activityId if selected else None) or GARRISON_SEASON
+        account = await self.require_account(role.owner_id, role.account_id)
+        try:
+            resources = await SklandAPI.garrison_resources(
+                CRED(account.cred, account.cred_token, account.user_id), activity)
+            resources.current_resource(activity)
+        except (RequestException, ValueError):
+            resources = GarrisonResources(resources=[GarrisonResource(versionInfo=GarrisonVersion(
+                activityId=activity, versionId=(selected.versionId if selected else None) or "unknown",
+                seasonName="卫戍协议"))])
+
+        async def teammate(peer, match):
+            stats = GarrisonMatchStats.from_record(match)
+            view = GarrisonTeammate.from_match(peer.nickname, resources.for_version(
+                match.versionId, match.activityId), match.bandId, None, stats.bond_layers)
+            # An optional portrait must never refresh another account's credentials.
+            try:
+                source = await self.require_account(peer.owner_id, peer.account_id)
+                view.avatar_url = await SklandAPI.ark_avatar(
+                    CRED(source.cred, source.cred_token, source.user_id), peer.uid)
+            except Exception as exc:
+                logger.debug("卫戍队友头像不可用：%s", type(exc).__name__)
+            return view
+
+        peers = await self.store.garrison_teammates(role, selected) if selected and selected.joint_scene_id else []
+        teammates = await asyncio.gather(*(teammate(peer, match) for peer, match in peers))
+        try:
+            career = GarrisonCareer.model_validate({k: v for k, v in history.career.items() if v is not None})
+        except ValueError:
+            career = GarrisonCareer.model_validate({k: v for k, v in history.career.items()
+                                                     if k.startswith("total") and type(v) is int})
+        try:
+            player = GarrisonPlayer.model_validate({k: v for k, v in history.player.items() if v is not None})
+        except ValueError:
+            player = GarrisonPlayer()
+        player.name = player.name or role.nickname
+        player.level = player.level or role.level or 0
+        data = GarrisonData(history=history.model_copy(update={"records": ordered_garrison_records(history)}),
+                            career=career, gameUserInfo=player)
+        return GarrisonView.from_data(
+            data, resources, uid=role.uid, server_name=role.display_server, channel_master_id=role.channel_master_id,
+            activity_id=activity, record_index=index, favored=favored, teammates=teammates,
+            archived_stats=[GarrisonMatchStats.from_record(record) for record in history.records],
+        )
+
     async def _sync_garrison_role(
         self, role: Character, account: Account, *, group: GarrisonGroupMember | None = None,
         refresh_scope: tuple[str, str] | None = None,
@@ -490,7 +662,7 @@ class SklandService:
     async def group_garrison_ranking(
         self, platform_id: str, group_id: str, members: dict[str, str] | None, *, limit: int, requester: str, personal: bool,
         force: bool = False, refresh: bool = True, metric: GarrisonRankMetric = GarrisonRankMetric.TROPHIES,
-        recorded_only: bool = False, strategy_id: str | None = None,
+        recorded_only: bool = False, strategy_id: str | None = None, bond_id: str | None = None,
     ) -> GarrisonRanking:
         if not platform_id or not group_id:
             raise ValueError("请在群聊中使用卫戍协议排行")
@@ -510,7 +682,7 @@ class SklandService:
                 await asyncio.gather(*tasks, return_exceptions=True)
             return await self.store.garrison_ranking(platform_id, group_id, members,
                 limit=limit, personal_owner=requester, pin_personal=not personal, metric=metric,
-                recorded_only=recorded_only, strategy_id=strategy_id)
+                recorded_only=recorded_only, strategy_id=strategy_id, bond_id=bond_id)
 
     async def arknights_gacha(
         self, owner_id: str, identity: int | None = None
@@ -580,44 +752,105 @@ class SklandService:
     ) -> tuple[Character, list[GachaRecord], int]:
         char = await self.require_character(owner_id, ENDFIELD, identity)
         account = await self.require_account(owner_id, char.account_id)
-        added = 0
-        if update:
-            token = self._require_access_token(account)
-            grant = await SklandLoginAPI.get_grant_code(token, 1)
-            role_token = await SklandLoginAPI.get_role_token_by_uid(char.uid, grant)
-            pool_types = [
-                EndfieldPoolType.STANDARD,
-                EndfieldPoolType.SPECIAL,
-                EndfieldPoolType.BEGINNER,
-                EndfieldPoolType.JOINT,
-                EndfieldPoolType.WEAPON,
-            ]
-            batches = await asyncio.gather(
-                *(self._all_ef_records(pool, char, role_token) for pool in pool_types)
-            )
-            records = [
-                GachaRecord(
-                    owner_id,
-                    char.uid,
-                    ENDFIELD,
-                    item.item_type,
-                    item.poolId,
-                    item.poolName,
-                    item.item_id,
-                    item.item_name,
-                    item.rarity,
-                    item.isNew,
-                    item.is_free_pull,
-                    item.gacha_ts_sec,
-                    item.seq_id_int,
-                    character_id=char.id,
-                )
-                for batch in batches
-                for item in batch
-            ]
-            added = await self.store.save_gacha_records(records)
+        added = await self._sync_endfield_gacha(char, account) if update else 0
         cached = await self.store.get_gacha_records(owner_id, char.uid, ENDFIELD, character_id=char.id)
         return char, cached, added
+
+    async def _sync_endfield_gacha(
+        self, char: Character, account: Account, *, characters_only: bool = False,
+    ) -> int:
+        token = self._require_access_token(account)
+        grant = await SklandLoginAPI.get_grant_code(token, 1)
+        role_token = await SklandLoginAPI.get_role_token_by_uid(char.uid, grant)
+        batches = await asyncio.gather(
+            *(self._all_ef_records(pool, char, role_token) for pool in EndfieldPoolType
+              if not characters_only or pool != EndfieldPoolType.WEAPON)
+        )
+        records = [
+            GachaRecord(
+                char.owner_id,
+                char.uid,
+                ENDFIELD,
+                item.item_type,
+                item.poolId,
+                item.poolName,
+                item.item_id,
+                item.item_name,
+                item.rarity,
+                item.isNew,
+                item.is_free_pull,
+                item.gacha_ts_sec,
+                item.seq_id_int,
+                character_id=char.id,
+                pool_version=item.poolVersion,
+            )
+            for batch in batches
+            for item in batch
+        ]
+        return await self.store.save_gacha_records(records)
+
+    async def import_endfield_year(self, owner_id: str, number: str, *, identity: int | None = None) -> int:
+        char = await self.require_character(owner_id, ENDFIELD, identity)
+        if not char.role_id:
+            raise ValueError("账号身份尚未同步，请执行 /sk char update")
+        pools = await heybox.fetch(number, char.role_id)
+        records = await self.store.get_gacha_records(owner_id, char.uid, ENDFIELD, character_id=char.id)
+        extra, skipped = heybox.supplement(char, pools, records)
+        if skipped:
+            raise ValueError("小黑盒与官方历史有冲突或缺少时间，请更新记录后重试。原数据未修改")
+        await self.store.save_ef_year_source(char, "heybox", pools)
+        return len(extra)
+
+    async def endfield_year(self, owner_id: str, *, identity: int | None = None) -> Story:
+        """Resolve the role once, even if the default changes while collecting the report."""
+        char = await self.require_character(owner_id, ENDFIELD, identity)
+        account = await self.require_account(owner_id, char.account_id)
+        if not account.user_id or not char.role_id:
+            raise ValueError("账号身份尚未同步，请执行 /sk char update")
+        card = await self._with_refresh(account, lambda cred: SklandAPI.endfield_card(
+            cred, account.user_id, char, year_report=True))
+        if card.base.roleId != char.role_id:
+            raise ValueError("森空岛返回的终末地角色不匹配，请执行 /sk char update")
+        sources = await self.store.ef_year_sources(char)
+        params = dict(user_id=account.user_id, role_id=char.role_id, server_id=char.channel_master_id)
+        notices = []
+        unavailable = (SklandError, httpx.HTTPError, ValueError, KeyError, TypeError, asyncio.TimeoutError)
+        try:
+            await asyncio.wait_for(self._sync_endfield_gacha(char, account, characters_only=True), 30)
+        except unavailable:
+            notices.append("抽卡未同步，仅统计本地记录")
+        records = await self.store.get_gacha_records(owner_id, char.uid, ENDFIELD, character_id=char.id)
+
+        if "heybox" in sources:
+            extra, skipped = heybox.supplement(char, sources["heybox"], records)
+            records.extend(extra)
+            if skipped:
+                notices.append(f"{skipped} 个卡池无法核对，仅使用官方历史")
+
+        # Keep authenticated requests sequential so a credential refresh cannot race another.
+        async def battles(key, label, fetch, project, fallback=None):
+            cached = sources.get(key, {})
+            try:
+                data = await asyncio.wait_for(self._with_refresh(account, lambda cred: fetch(cred, **params)), 20)
+                current = project(data)
+            except unavailable:
+                if not fallback:
+                    notices.append(label + ("使用缓存" if cached else "阵容暂缺"))
+                current = {}
+            else:
+                if key == "monuments" and not card.indieHard.indieHardGroups:
+                    card.indieHard = data
+                if not current and cached and not fallback:
+                    notices.append(label + "使用缓存")
+            merged = merge_records(current, fallback or {}, cached)
+            if merged != cached:
+                await self.store.save_ef_year_source(char, key, merged)
+            return merged
+
+        war = await battles("war", "战争回响", SklandAPI.endfield_war_echoes, war_records)
+        hard = await battles("monuments", "影拓丰碑", SklandAPI.endfield_indie_hard, monument_records,
+                             monument_records(card.indieHard))
+        return story_of(card, records, war | hard, notices=tuple(notices))
 
     async def endfield_history_view(self, owner_id: str, *, identity=None, begin=None, limit=None) -> EfGachaView:
         char = await self.require_character(owner_id, ENDFIELD, identity)
@@ -680,6 +913,7 @@ class SklandService:
         if str(payload.get("info", {}).get("uid")) != char.uid:
             raise ValueError("导入的抽卡记录与当前默认角色不匹配")
         records = []
+        unknown = set()
         for timestamp, group in payload.get("data", {}).items():
             gacha_ts = int(timestamp)
             pool_name = group.get("p", "未知寻访")
@@ -688,6 +922,10 @@ class SklandService:
                 pool_name = "未知寻访"
             for pos, item in enumerate(group.get("c", [])):
                 char_name = "麒麟R夜刀" if str(item[0]) == "麒麟X夜刀" else str(item[0])
+                char_id = game_data.char_id(char_name)
+                if not char_id:
+                    unknown.add(char_name)
+                    continue
                 records.append(
                     GachaRecord(
                         owner_id,
@@ -696,7 +934,7 @@ class SklandService:
                         "char",
                         pool_id,
                         pool_name,
-                        game_data.char_id(char_name),
+                        char_id,
                         char_name,
                         int(item[1]),
                         bool(item[2]),
@@ -706,12 +944,14 @@ class SklandService:
                         character_id=char.id,
                     )
                 )
+        if unknown:
+            raise ValueError("存在未识别干员，未导入任何记录，请先更新资源：" + "、".join(sorted(unknown)[:10]))
         return len(records), await self.store.save_gacha_records(records)
 
     async def enrich_endfield_pools(
         self, grouped: EfGroupedGachaRecord, char: Character
     ) -> None:
-        pools = grouped.special_pools + grouped.joint_pools + grouped.weapon_pools
+        pools = grouped.special_pools + grouped.rerun_pools + grouped.joint_pools + grouped.weapon_pools
 
         async def hydrate(pool) -> None:
             try:
@@ -740,15 +980,17 @@ class SklandService:
         page = await SklandAPI.get_ef_gacha_history(
             pool_type, char.channel_master_id, token
         )
-        seen = set()
-        while page is not None:
+        previous = None
+        while True:
+            if page is None:
+                raise RequestException("终末地抽卡分页数据不完整")
             records.extend(page.gacha_list)
             cursor = page.next_seq
             if not page.hasMore:
                 break
-            if not cursor or cursor in seen:
+            if not cursor or not cursor.isdecimal() or (previous is not None and int(cursor) >= previous):
                 raise RequestException("抽卡记录翻页游标缺失或重复，无法确认历史完整性，请稍后重试")
-            seen.add(cursor)
+            previous = int(cursor)
             page = await SklandAPI.get_ef_gacha_history(
                 pool_type, char.channel_master_id, token, seq_id=cursor
             )
