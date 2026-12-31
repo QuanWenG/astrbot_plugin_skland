@@ -489,7 +489,9 @@ async def test_garrison_bond_images_and_layers_fit_below_squad(tmp_path, monkeyp
     placeholder = (cards.RES_DIR / "images/garrison/operator_empty.svg").as_uri()
     monkeypatch.setattr(cards, "garrison_avatar_url", lambda _: placeholder)
     monkeypatch.setattr(cards, "garrison_portrait_url", lambda _: placeholder)
-    data = history(1)
+    data = history(2)
+    data.career = {"totalSingleBattleCnt": 19, "totalMultiBattleCnt": 400}
+    data.total_trophies = 2851
     keys = ["swiftShip", "suntShip", "preciShip", "sargonShip", "arcaneShip",
             "yanShip", "docShip", "visiShip", "skillfulShip"]
     data.records[0].bondInfo = [GarrisonBond(bondId=key, layer=i * 123, activate=1) for i, key in enumerate(keys)]
@@ -511,6 +513,9 @@ async def test_garrison_bond_images_and_layers_fit_below_squad(tmp_path, monkeyp
                 original_screenshot = page.screenshot
 
                 async def screenshot(**options):
+                    assert await page.locator(".season-overview .overview-title").inner_text() == "赛季总览"
+                    assert await page.locator(".cup-value strong").inner_text() == "2851"
+                    assert await page.locator(".stat-total").inner_text() == "2"
                     assert await page.locator(".bond").count() == 10
                     assert await page.locator(".records .bond-icon").evaluate_all(
                         "images => images.length === 9 && images.every(image => image.complete && image.naturalWidth > 0)")
@@ -529,9 +534,14 @@ async def test_garrison_bond_images_and_layers_fit_below_squad(tmp_path, monkeyp
                     assert await page.locator('.records .bond[data-bond-id="../missing"] circle').get_attribute("stroke-dasharray") is None
                     assert await page.locator(".records .bond-missing:not([hidden])").inner_text() == "../missing"
                     assert await page.locator('.bond[data-bond-id="egirShip"]').count() == 0
-                    squad = await page.locator(".squad").bounding_box()
-                    bonds = await page.locator(".bonds").bounding_box()
-                    meta = await page.locator(".meta").bounding_box()
+                    for selector in (".record", ".meta"):
+                        left, right = await page.locator(selector).evaluate_all(
+                            "items => items.map(item => item.getBoundingClientRect().bottom)")
+                        assert left == right
+                    wrapped = page.locator(".record:has(.bond)")
+                    squad = await wrapped.locator(".squad").bounding_box()
+                    bonds = await wrapped.locator(".bonds").bounding_box()
+                    meta = await wrapped.locator(".meta").bounding_box()
                     assert squad["y"] + squad["height"] < bonds["y"]
                     assert bonds["y"] + bonds["height"] < meta["y"]
                     assert await page.locator(".bond").evaluate_all("""items => items.every(item => {

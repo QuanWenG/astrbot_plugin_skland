@@ -73,7 +73,7 @@
     "skland/resources/templates/endfield_macros.html.jinja2": "ea2d79215ef765809c83a648a875b1835a4737e601de56bb03e601791d2fd440",
     "skland/resources/templates/gacha.html.jinja2": "2262f99c0bc84c59f8715a1adf9c783a55e5b7c8d92c21261f39fdbf1a9dc5d4",
     "skland/resources/templates/gacha_macros.html.jinja2": "36441dbf16fea1c4793b23e8e1a4fb31e9b04fb4a428de0ab8329dcb23c998c7",
-    "skland/resources/templates/garrison.html.jinja2": "82eb6ec6ee30ce5518bf2004c9def6ee5db11c0d012b335bcbe591a761c00e59",
+    "skland/resources/templates/garrison.html.jinja2": "41edee8baa3a760df2a267290cdfa591b5fe089ae5df3fc15d31050aa83fd2e2",
     "skland/resources/templates/garrison_badges.html.jinja2": "4665535c1885bd74366a128311fdbee86f5ed5c58910ef20ca688fec4b43ef5a",
     "skland/resources/templates/garrison_detail.html.jinja2": "93859292dcfa82b54c0f98448db516f641b0370788ec8a43bcd1cc9e99feb077",
     "skland/resources/templates/garrison_dps.html.jinja2": "e1e4b825c5d0ec4ddcf53e7bba3543c2872aeeb640bc7245fdc61353806b2df0",
