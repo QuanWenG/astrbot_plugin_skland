@@ -29,6 +29,7 @@ class RuntimeConfig:
     roster_render_format: str = "jpeg"
     roster_jpeg_quality: int = 90
     channel_check_interval: int = 10
+    channel_context_ttl: int = 604_800
     forward_image_limit: int = 8
     qq_image_max_bytes: int = 4 * 1024 * 1024
     qq_image_max_side: int = 4096

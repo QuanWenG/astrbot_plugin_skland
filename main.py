@@ -76,7 +76,7 @@ from .skland.card_cache import ark_card_cache
 from pydantic import TypeAdapter
 from .skland.store import SklandStore
 
-PLUGIN_VERSION = "2.9.0"
+PLUGIN_VERSION = "2.9.1"
 
 HELP = """森空岛助手（sk / skland）
 绑定：森空岛绑定 <token|cred>｜扫码绑定/扫码登录｜森空岛解绑（所有群聊、私聊可用，绑定成功后直接保存，解绑需确认）
@@ -179,6 +179,7 @@ class SklandPlugin(Star):
             1, min(100, int(self.config.get("roster_jpeg_quality", 90)))
         )
         runtime_config.channel_check_interval = max(1, int(self.config.get("channel_check_interval", 10)))
+        runtime_config.channel_context_ttl = max(1, int(self.config.get("channel_context_ttl", 604_800)))
         runtime_config.forward_image_limit = max(1, int(self.config.get("forward_image_limit", 8)))
         runtime_config.qq_image_max_bytes = max(
             1024, int(self.config.get("qq_image_max_bytes", 4194304))
@@ -1204,8 +1205,9 @@ class SklandPlugin(Star):
         result = await self._image_result(event, content, prefix)
         receipt = await send_with_receipt(event, MessageChain(result.chain))
         for kind, payload in contexts.items():
+            ttl = runtime_config.channel_context_ttl if kind == "channel" else runtime_config.context_ttl
             await self.store.save_context(self._owner_id(event), str(event.unified_msg_origin), kind, {**payload, "_has_receipt": receipt is not None},
-                message_id=receipt.message_id if receipt else "", ttl=runtime_config.context_ttl)
+                message_id=receipt.message_id if receipt else "", ttl=ttl)
 
     @classmethod
     def _check_role_target(cls, event, target, index):
@@ -1396,6 +1398,7 @@ class SklandPlugin(Star):
         service_loaded = service_code is not None and "credentials_regenerated" in service_code.co_varnames
         strategy_loaded = ranking_code is not None and "_strategy_entry_matches" in ranking_code.co_names
         lines = [f"森空岛助手运行版本：{PLUGIN_VERSION}",
+                 f"动态频道取图有效期：{runtime_config.channel_context_ttl} 秒",
                  f"角色接口 401 恢复：{'已加载' if api_loaded else '未加载或无法确认'}",
                  f"凭证自动恢复链：{'已加载' if service_loaded else '未加载或无法确认'}",
                  f"策略榜动态场次：{'已加载' if strategy_loaded else '未加载或无法确认'}"]

@@ -160,4 +160,4 @@ class ChannelMonitor:
                 return
             if delivery.receipt and delivery.result == "sent":
                 await self.groups.store.save_context("channel:" + group.platform_id, group.group_id,
-                    "channel_push", media_context(view), message_id=delivery.receipt, ttl=config.context_ttl)
+                    "channel_push", media_context(view), message_id=delivery.receipt, ttl=config.channel_context_ttl)

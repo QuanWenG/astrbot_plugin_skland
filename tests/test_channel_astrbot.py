@@ -1,13 +1,14 @@
 from contextlib import closing
 import sqlite3
+import sys
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
 
-from plugin_harness import At, Event, make_plugin, run, texts
-from skland import channel, channel_push
+from plugin_harness import At, Event, Image, MessageChain, make_plugin, run, texts
+from skland import channel, channel_push, store as store_module
 from skland.channel_store import ChannelGroup, ChannelStore
 from skland.channel_push import ChannelMonitor, Delivery
 from skland.exception import LoginException, RequestException
@@ -46,7 +47,7 @@ async def setup(tmp_path, monkeypatch):
         kwargs.setdefault("admin", True)
         return texts(await run(obj, Event(group=group, **kwargs), ["channel", *args]))
 
-    return SimpleNamespace(store=store, plugin=obj, roles=roles, command=command, groups=ChannelStore(store),
+    return SimpleNamespace(store=store, plugin=obj, ns=ns, roles=roles, command=command, groups=ChannelStore(store),
                            monitor=ChannelMonitor(store, obj.context), confirm=confirm, fetch=fetch, render=render,
                            send=send, account=account)
 
@@ -188,6 +189,72 @@ async def test_personal_queries_and_context_do_not_cross_sessions(setup, monkeyp
     assert "官网" not in await s.command("B", "audio", reply="10")
     assert "官网" not in await s.command("A", "audio", reply="10", platform="other")
     assert "官网" not in await s.command("A", "audio", owner="v")
+
+
+async def test_push_image_after_five_minutes_survives_restart_and_expires_after_seven_days(setup, monkeypatch):
+    s = setup
+    now = 1_800_000_000
+    monkeypatch.setattr(store_module, "time", SimpleNamespace(time=lambda: now))
+    await s.command("A", "sub")
+    source = "https://web.hycdn.cn/arknights/communication_channel/post-image/v1/record-w800.jpg"
+    s.fetch.return_value = (ArkChannelPage(posts=[
+        {"id": "fresh", "type": "pic", "assets": [{"type": "image", "url": source}]}
+    ], hasMore=False), ArkChannelEmojis())
+    await s.monitor.check_once()
+    resolve = AsyncMock(return_value=[source])
+    monkeypatch.setattr(channel, "resolve_ark_channel_illustrations", resolve)
+    monkeypatch.setitem(sys.modules, "astrbot.api.event", SimpleNamespace(MessageChain=MessageChain))
+    monkeypatch.setitem(sys.modules, "astrbot.api.message_components", SimpleNamespace(Image=Image))
+    restarted = SklandStore(s.store.path)
+    await restarted.initialize()
+    plugin, _ = make_plugin(restarted)
+
+    async def img(group="A", reply="42"):
+        event = Event(group=group, owner="other", name="qq_official_webhook", reply=reply, message="/img")
+        result = texts([item async for item in plugin.shortcut_channel_images(event, "")])
+        return result, event.send
+
+    now += 360
+    text, send = await img()
+    assert not text and send.await_count == 1
+    resolve.assert_awaited_once_with([source])
+    assert "未找到" in (await img("B"))[0]
+    assert "未找到" in (await img(reply="incorrect"))[0]
+    assert "请回复" in (await img(reply=""))[0]
+    now += 604_800 - 360 - 1
+    assert (await img())[1].await_count == 1
+    now += 1
+    assert "已过期" in (await img())[0]
+    # A later save cleans expired rows. Never substitute a newer push for an old reply.
+    await restarted.save_context("channel:bot", "A", "channel_push", {"images": [source]}, message_id="99")
+    assert "可能已过期" in (await img())[0]
+    assert resolve.await_count == 2
+
+
+async def test_custom_channel_ttl_is_independent_for_personal_and_group_contexts(setup, monkeypatch):
+    s = setup
+    now = 1_800_000_000
+    monkeypatch.setattr(store_module, "time", SimpleNamespace(time=lambda: now))
+    monkeypatch.setattr(channel_push.config, "channel_context_ttl", 900)
+    await s.command("A", "sub")
+    s.fetch.return_value = feed("new")
+    await s.monitor.check_once()
+    s.ns["send_with_receipt"] = AsyncMock(return_value=SimpleNamespace(message_id="personal"))
+    event = Event(group="A")
+    s.plugin._image_result = AsyncMock(return_value=MessageChain([]))
+    await s.plugin._send_context_image(event, b"card", "channel", {
+        "channel": {"music": True}, "background": {"uri": "example"}
+    })
+    assert await s.plugin._query_context(event, "background")
+    now += 300
+    assert not await s.plugin._query_context(event, "background")
+    assert "官网" in await s.command("A", "audio", reply="personal")
+    assert "官网" not in await s.command("A", "audio", reply="personal", owner="other")
+    assert "官网" not in await s.command("B", "audio", reply="personal")
+    assert await s.store.get_context("channel:bot", "A", "channel_push", "42")
+    now += 600
+    assert "已过期" in await s.command("A", "audio", reply="personal")
+    assert "已过期" in await s.command("A", "img", reply="42")
 
 
 async def test_v16_backup_and_upgrade(tmp_path):
