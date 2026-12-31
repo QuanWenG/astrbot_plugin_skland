@@ -21,6 +21,7 @@ class RuntimeConfig:
     endfield_background_simple: bool = False
     gacha_render_max: int = 30
     ef_gacha_render_max: int = 5
+    ef_year_download_fonts: bool = True
     render_timeout: int = 180_000
     ark_portrait_cache_enabled: bool = False
     ark_card_cache_ttl: int = 120

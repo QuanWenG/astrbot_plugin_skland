@@ -13,6 +13,7 @@ from pydantic import TypeAdapter
 
 from ..exception import LoginException, RequestException, UnauthorizedException
 from ..models import Character
+from ..ef_year.models import Monuments, YearCard
 from ..schemas.arknights.recruitment import RecruitmentPool
 from . import server_clock
 from ..schemas import (
@@ -613,7 +614,9 @@ class SklandAPI:
             return EndfieldSignResponse(**response.json()["data"])
 
     @classmethod
-    async def endfield_card(cls, cred: CRED, uid: str, char: Character) -> EndfieldCard:
+    async def endfield_card(
+        cls, cred: CRED, uid: str, char: Character, *, year_report: bool = False
+    ) -> EndfieldCard | YearCard:
         """获取终末地角色信息"""
         game_info_url = f"https://zonai.skland.com/web/v1/game/endfield/card/detail?roleId={char.role_id}&serverId={char.channel_master_id}&userId={uid}"
         headers = await cls.get_sign_header(
@@ -640,10 +643,36 @@ class SklandAPI:
                         raise RequestException(
                             f"获取终末地角色卡片失败：{response.json().get('message')}"
                         )
-                return EndfieldCard(**response.json()["data"]["detail"])
+                detail = response.json()["data"]["detail"]
+                return YearCard.model_validate(detail) if year_report else EndfieldCard(**detail)
+            except (KeyError, TypeError, ValueError) as e:
+                raise RequestException("终末地角色卡片数据格式异常") from e
             except httpx.HTTPError as e:
                 raise RequestException(f"获取终末地角色卡片失败: {e}") from e
 
+    @classmethod
+    async def endfield_indie_hard(
+        cls, cred: CRED, *, user_id: str, role_id: str, server_id: str,
+    ) -> Monuments:
+        query = urlencode({"roleId": role_id, "serverId": server_id, "userId": user_id})
+        url = f"{base_url}/game/endfield/card/indie-hard?{query}"
+        headers = await cls.get_sign_header(cred, url, method="get")
+        async with httpx.AsyncClient(timeout=12) as client:
+            try:
+                response = await client.get(url, headers=headers)
+                if response.status_code == 401:
+                    raise UnauthorizedException("影拓丰碑认证失效")
+                response.raise_for_status()
+                data = response.json()
+                if data["code"] == 10000:
+                    raise UnauthorizedException("影拓丰碑认证失效")
+                if data["code"] == 10002:
+                    raise LoginException("影拓丰碑登录已过期")
+                if data["code"] != 0:
+                    raise RequestException("获取影拓丰碑失败")
+                return Monuments.model_validate(data["data"]["indieHard"])
+            except (KeyError, TypeError, ValueError, httpx.HTTPError) as e:
+                raise RequestException("影拓丰碑请求或数据格式异常") from e
 
     @classmethod
     async def endfield_war_echoes(

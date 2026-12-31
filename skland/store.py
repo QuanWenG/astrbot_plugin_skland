@@ -18,7 +18,7 @@ from .models import Account, Character, GachaRecord, MasterySubscription, Sanity
 from .schemas.arknights.garrison import GARRISON_SEASON, GarrisonHistory, GarrisonRecord
 
 logger = logging.getLogger("astrbot")
-SCHEMA_VERSION = 17
+SCHEMA_VERSION = 18
 GARRISON_REFRESH_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_INTERVAL = 24 * 60 * 60
 ROLE_PROFILE_RETRY_INTERVAL = 60 * 60
@@ -198,7 +198,7 @@ class SklandStore:
             version = (await (await db.execute("PRAGMA user_version")).fetchone())[0]
             if version == SCHEMA_VERSION:
                 return
-            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
+            if version not in (0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
                 raise RuntimeError(f"不支持的数据库版本：{version}，请保留原库")
             tables = {row[0] for row in await (await db.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
@@ -267,6 +267,10 @@ class SklandStore:
                     await db.execute("ALTER TABLE gacha_records ADD COLUMN pool_version INTEGER")
             for statement in CHANNEL_DDL:
                 await db.execute(statement)
+            await db.execute("""CREATE TABLE IF NOT EXISTS ef_year_sources (
+                character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+                source TEXT NOT NULL, payload TEXT NOT NULL,
+                PRIMARY KEY(character_id, source))""")
             await db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         if self.migration_summary:
             logger.info("森空岛数据库迁移：%s", self.migration_summary)
@@ -752,6 +756,24 @@ class SklandStore:
             params.append(char_uid)
         async with self.connection() as db:
             return [GachaRecord(**dict(r)) for r in await (await db.execute(sql + " ORDER BY gacha_ts DESC,pos DESC", params)).fetchall()]
+
+    async def ef_year_sources(self, char: Character) -> dict:
+        async with self.connection() as db:
+            cursor = await db.execute("""SELECT source, payload FROM ef_year_sources s
+                JOIN characters c ON c.id=s.character_id WHERE c.owner_id=? AND c.id=?
+                AND c.app_code='endfield' AND c.is_available=1""", (char.owner_id, char.id))
+            return {row["source"]: json.loads(row["payload"]) for row in await cursor.fetchall()}
+
+    async def save_ef_year_source(self, char: Character, source: str, payload: dict) -> None:
+        async with self.connection() as db:
+            cursor = await db.execute("""INSERT INTO ef_year_sources(character_id, source, payload)
+                SELECT id, ?, ? FROM characters WHERE owner_id=? AND id=? AND is_available=1
+                AND app_code='endfield' AND role_id=? AND channel_master_id=?
+                ON CONFLICT(character_id, source) DO UPDATE SET payload=excluded.payload""",
+                (source, json.dumps(payload, ensure_ascii=False), char.owner_id, char.id,
+                 char.role_id or "", char.channel_master_id))
+            if not cursor.rowcount:
+                raise ValueError("角色已变化或解绑，请重新查询年报")
 
     async def save_rogue_cache(self, owner_id: str, payload: dict) -> None:
         async with self.connection() as db:

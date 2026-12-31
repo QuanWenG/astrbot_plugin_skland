@@ -13,7 +13,11 @@ from pydantic import TypeAdapter
 
 from .api import SklandAPI, SklandLoginAPI
 from .card_cache import ark_card_cache
-from .exception import LoginException, RequestException, UnauthorizedException, RosterExportError
+from .exception import LoginException, RequestException, UnauthorizedException, RosterExportError, SklandError
+from .ef_year import heybox
+from .ef_year.battles import merge_records, monument_records, war_records
+from .ef_year.report import story_of
+from .ef_year.story import Story
 from .models import Account, Character, GachaRecord
 from .resourcesync import game_data
 from .schemas import (
@@ -748,38 +752,105 @@ class SklandService:
     ) -> tuple[Character, list[GachaRecord], int]:
         char = await self.require_character(owner_id, ENDFIELD, identity)
         account = await self.require_account(owner_id, char.account_id)
-        added = 0
-        if update:
-            token = self._require_access_token(account)
-            grant = await SklandLoginAPI.get_grant_code(token, 1)
-            role_token = await SklandLoginAPI.get_role_token_by_uid(char.uid, grant)
-            batches = await asyncio.gather(
-                *(self._all_ef_records(pool, char, role_token) for pool in EndfieldPoolType)
-            )
-            records = [
-                GachaRecord(
-                    owner_id,
-                    char.uid,
-                    ENDFIELD,
-                    item.item_type,
-                    item.poolId,
-                    item.poolName,
-                    item.item_id,
-                    item.item_name,
-                    item.rarity,
-                    item.isNew,
-                    item.is_free_pull,
-                    item.gacha_ts_sec,
-                    item.seq_id_int,
-                    character_id=char.id,
-                    pool_version=item.poolVersion,
-                )
-                for batch in batches
-                for item in batch
-            ]
-            added = await self.store.save_gacha_records(records)
+        added = await self._sync_endfield_gacha(char, account) if update else 0
         cached = await self.store.get_gacha_records(owner_id, char.uid, ENDFIELD, character_id=char.id)
         return char, cached, added
+
+    async def _sync_endfield_gacha(
+        self, char: Character, account: Account, *, characters_only: bool = False,
+    ) -> int:
+        token = self._require_access_token(account)
+        grant = await SklandLoginAPI.get_grant_code(token, 1)
+        role_token = await SklandLoginAPI.get_role_token_by_uid(char.uid, grant)
+        batches = await asyncio.gather(
+            *(self._all_ef_records(pool, char, role_token) for pool in EndfieldPoolType
+              if not characters_only or pool != EndfieldPoolType.WEAPON)
+        )
+        records = [
+            GachaRecord(
+                char.owner_id,
+                char.uid,
+                ENDFIELD,
+                item.item_type,
+                item.poolId,
+                item.poolName,
+                item.item_id,
+                item.item_name,
+                item.rarity,
+                item.isNew,
+                item.is_free_pull,
+                item.gacha_ts_sec,
+                item.seq_id_int,
+                character_id=char.id,
+                pool_version=item.poolVersion,
+            )
+            for batch in batches
+            for item in batch
+        ]
+        return await self.store.save_gacha_records(records)
+
+    async def import_endfield_year(self, owner_id: str, number: str, *, identity: int | None = None) -> int:
+        char = await self.require_character(owner_id, ENDFIELD, identity)
+        if not char.role_id:
+            raise ValueError("账号身份尚未同步，请执行 /sk char update")
+        pools = await heybox.fetch(number, char.role_id)
+        records = await self.store.get_gacha_records(owner_id, char.uid, ENDFIELD, character_id=char.id)
+        extra, skipped = heybox.supplement(char, pools, records)
+        if skipped:
+            raise ValueError("小黑盒与官方历史有冲突或缺少时间，请更新记录后重试。原数据未修改")
+        await self.store.save_ef_year_source(char, "heybox", pools)
+        return len(extra)
+
+    async def endfield_year(self, owner_id: str, *, identity: int | None = None) -> Story:
+        """Resolve the role once, even if the default changes while collecting the report."""
+        char = await self.require_character(owner_id, ENDFIELD, identity)
+        account = await self.require_account(owner_id, char.account_id)
+        if not account.user_id or not char.role_id:
+            raise ValueError("账号身份尚未同步，请执行 /sk char update")
+        card = await self._with_refresh(account, lambda cred: SklandAPI.endfield_card(
+            cred, account.user_id, char, year_report=True))
+        if card.base.roleId != char.role_id:
+            raise ValueError("森空岛返回的终末地角色不匹配，请执行 /sk char update")
+        sources = await self.store.ef_year_sources(char)
+        params = dict(user_id=account.user_id, role_id=char.role_id, server_id=char.channel_master_id)
+        notices = []
+        unavailable = (SklandError, httpx.HTTPError, ValueError, KeyError, TypeError, asyncio.TimeoutError)
+        try:
+            await asyncio.wait_for(self._sync_endfield_gacha(char, account, characters_only=True), 30)
+        except unavailable:
+            notices.append("抽卡未同步，仅统计本地记录")
+        records = await self.store.get_gacha_records(owner_id, char.uid, ENDFIELD, character_id=char.id)
+
+        if "heybox" in sources:
+            extra, skipped = heybox.supplement(char, sources["heybox"], records)
+            records.extend(extra)
+            if skipped:
+                notices.append(f"{skipped} 个卡池无法核对，仅使用官方历史")
+
+        # Keep authenticated requests sequential so a credential refresh cannot race another.
+        async def battles(key, label, fetch, project, fallback=None):
+            cached = sources.get(key, {})
+            try:
+                data = await asyncio.wait_for(self._with_refresh(account, lambda cred: fetch(cred, **params)), 20)
+                current = project(data)
+            except unavailable:
+                if not fallback:
+                    notices.append(label + ("使用缓存" if cached else "阵容暂缺"))
+                current = {}
+            else:
+                if key == "monuments" and not card.indieHard.indieHardGroups:
+                    card.indieHard = data
+                if not current and cached and not fallback:
+                    notices.append(label + "使用缓存")
+            merged = merge_records(current, fallback or {}, cached)
+            if merged != cached:
+                await self.store.save_ef_year_source(char, key, merged)
+            return merged
+
+        war = await battles("war", "战争回响", SklandAPI.endfield_war_echoes, war_records)
+        hard = await battles("monuments", "影拓丰碑", SklandAPI.endfield_indie_hard, monument_records,
+                             monument_records(card.indieHard))
+        return story_of(card, records, war | hard, notices=tuple(notices))
 
     async def endfield_history_view(self, owner_id: str, *, identity=None, begin=None, limit=None) -> EfGachaView:
         char = await self.require_character(owner_id, ENDFIELD, identity)

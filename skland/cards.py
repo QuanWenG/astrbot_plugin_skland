@@ -4,6 +4,7 @@ from math import ceil, floor, log10
 from pydantic import AnyUrl as Url
 
 from .config import RES_DIR, TEMPLATES_DIR, config
+from .ef_year.render import render_ef_year as render_ef_year
 from .filters import (
     war_echoes_asset, war_echoes_rating_asset, war_echoes_stage_asset,
     war_echoes_potential_asset, format_war_echoes_date, format_war_echoes_duration,

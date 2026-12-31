@@ -79,6 +79,12 @@
     "type": "int",
     "default": 5
   },
+  "ef_year_download_fonts": {
+    "description": "自动获取终末地年报中文字体",
+    "type": "bool",
+    "default": true,
+    "hint": "首次生成年报时从华为下载约 52 MB 的 HarmonyOS Sans 字体包，仅缓存简体中文字体与许可。关闭后使用已有字体。"
+  },
   "render_timeout": {
     "description": "全局图片渲染超时（毫秒）",
     "type": "int",

@@ -23,6 +23,7 @@ from .skland.cards import (
     render_clue_board,
     render_ef_card,
     render_ef_gacha_history,
+    render_ef_year,
     render_gacha_history,
     render_help,
     render_operator_roster,
@@ -100,6 +101,8 @@ HELP = """森空岛助手（sk / skland）
 排行更新：自动刷新本群已绑定成员的战绩，冷却 24 小时，随时可查榜
 抽卡：方舟抽卡记录 [-b 起始] [-l 结束]｜导入抽卡记录 <URL>
       终末地抽卡记录 [-b 起始] [-l 结束]（自动更新，可用负数切片）
+      /zmd2026 [@群友] [-r 序号]（终末地 2026 年报）
+      /导入小黑盒 <小黑盒ID> [-r 序号]（私聊补充终末地年报）
 战争回响：/sk efwar [-s 赛季] [-w 轮换] [-r 角色]（负数赛季回溯）
 动态频道：/sk channel [-p 页码 | -a | -i 序号] [-f 我的赞] [-r 角色序号]，回复详情用 /img 或 /audio
 群推送：订阅动态频道｜取消订阅动态频道｜动态频道订阅状态｜授权动态频道｜取消动态频道授权
@@ -112,7 +115,7 @@ HELP = """森空岛助手（sk / skland）
 
 BUILTIN_COMMANDS = {
     "sk", "skland", "bind", "qrcode", "unbind", "char", "card", "efcard", "box", "clue",
-    "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "import", "arksign", "efsign", "sync", "background", "help",
+    "rogue", "rginfo", "garrison", "gacha", "efgacha", "efwar", "zmd2026", "efyearimport", "import", "arksign", "efsign", "sync", "background", "help",
     "sanity", "理智订阅", "理智取消", "理智订阅状态", "理智提醒测试",
     "mastery", "专精订阅", "专精取消", "专精订阅状态", "专精提醒测试",
     "channel", "动态频道", "订阅动态频道", "授权动态频道", "取消订阅动态频道", "动态频道订阅状态", "取消动态频道授权", "img", "audio",
@@ -122,6 +125,7 @@ BUILTIN_COMMANDS = {
     "方舟抽卡记录", "导入抽卡记录", "终末地抽卡记录", "终末地抽卡更新", "ef", "zmd", "战绩详情", "方舟干员", "收藏战绩详情",
     "树海肉鸽", "界园肉鸽", "萨卡兹肉鸽", "萨米肉鸽", "水月肉鸽", "傀影肉鸽", "战争回响",
     *GARRISON_EXACT_COMMANDS, "森空岛角色", "切换方舟角色", "切换终末地角色", "线索",
+    "ef2026", "终末地2026", "导入小黑盒",
 }
 
 
@@ -161,6 +165,7 @@ class SklandPlugin(Star):
         runtime_config.ef_gacha_render_max = max(
             1, int(self.config.get("ef_gacha_render_max", 5))
         )
+        runtime_config.ef_year_download_fonts = bool(self.config.get("ef_year_download_fonts", True))
         runtime_config.render_timeout = max(1, int(self.config.get("render_timeout", 180000)))
         runtime_config.ark_portrait_cache_enabled = bool(
             self.config.get("ark_portrait_cache_enabled", False)
@@ -454,6 +459,16 @@ class SklandPlugin(Star):
         async for result in self._run(event, ["efgacha", "-u", *shlex.split(str(args))]):
             yield result
 
+    @filter.command("zmd2026", alias={"ef2026", "终末地2026"})
+    async def shortcut_ef_year(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["zmd2026", *str(args).split()]):
+            yield result
+
+    @filter.command("导入小黑盒")
+    async def shortcut_ef_year_import(self, event: AstrMessageEvent, args: GreedyStr):
+        async for result in self._run(event, ["efyearimport", *str(args).split()]):
+            yield result
+
     @filter.command("ef")
     async def shortcut_efcard(self, event: AstrMessageEvent, args: GreedyStr):
         async for result in self._run(event, ["efcard", *shlex.split(str(args))]):
@@ -624,6 +639,11 @@ class SklandPlugin(Star):
         owner_id = self._owner_id(event)
         try:
             command = argv[0].lower() if argv else "card"
+            if command in {"ef2026", "终末地2026"}:
+                command = "zmd2026"
+            if command in {"zmd2026", "efyearimport"}:
+                argv = [command, *(f"-r={arg[2:]}" if arg.startswith("-r") and arg[2:].isdigit() else arg
+                                   for arg in argv[1:])]
             mastery_status = command == "mastery" and (len(argv) == 1 or argv[1].lower() == "status")
             await self._remember_garrison_sender(event)
             if not event.get_group_id() and not mastery_status:
@@ -631,7 +651,7 @@ class SklandPlugin(Star):
                     await self.store.remember_private_session(owner_id, str(event.unified_msg_origin))
             role_index = None
             rank_query = command == "garrison" and argv[1:2] == ["rank"]
-            if not rank_query and command in {"card", "efcard", "rogue", "garrison", "box", "recruit", "gacha", "efgacha", "efwar", "import", "clue", "rginfo", "arksign", "efsign"}:
+            if not rank_query and command in {"card", "efcard", "rogue", "garrison", "box", "recruit", "gacha", "efgacha", "efwar", "zmd2026", "efyearimport", "import", "clue", "rginfo", "arksign", "efsign"}:
                 role_index, remainder = take_role(argv[1:])
                 argv = [command, *remainder]
             await react(event, "processing")
@@ -840,6 +860,20 @@ class SklandPlugin(Star):
                 begin, limit = self._range_options(args)
                 view = await self.service.endfield_history_view(target_owner, identity=role_index, begin=begin, limit=limit)
                 await send_images(event, await render_ef_gacha_history(view), prepare=image_output.prepare, title=view.nickname)
+            elif command == "efyearimport":
+                if event.get_group_id():
+                    raise ValueError("请私聊机器人使用 /导入小黑盒，小黑盒 ID 不要发在群里")
+                if len(argv) != 2:
+                    raise ValueError("用法：/导入小黑盒 小黑盒ID [-r 角色序号]")
+                count = await self.service.import_endfield_year(owner_id, argv[1], identity=role_index)
+                yield event.plain_result(f"已保存终末地年报历史，可补充 {count} 抽。使用 /zmd2026 查看。")
+            elif command == "zmd2026":
+                target_owner, args = self._target_owner(event, argv[1:])
+                self._check_role_target(event, target_owner, role_index)
+                if args:
+                    raise ValueError("用法：/zmd2026 [@群友] [-r 角色序号]")
+                story = await self.service.endfield_year(target_owner, identity=role_index)
+                yield await self._image_result(event, await render_ef_year(story), "zmd2026")
             elif command == "efwar":
                 target_owner, args = self._target_owner(event, argv[1:])
                 self._check_role_target(event, target_owner, role_index)
